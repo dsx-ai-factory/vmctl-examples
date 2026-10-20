@@ -16,10 +16,6 @@ if ! awk '
   echo 'Both modeled host-link networks must support MTU 9000' >&2
   exit 1
 fi
-if ! grep -Fxq 'MTUBytes=9000' "$example_dir/dpu/build/00-vm-nico-host.network"; then
-  echo 'DPU host0 networkd configuration must preserve MTU 9000' >&2
-  exit 1
-fi
 awk '
   /^  nico-local-dpf-uplink-[12]b?:$/ {
     count++; getline
@@ -34,5 +30,5 @@ awk '
   }
   END {exit !(count==3 && !bad)}
 ' "$example_dir/vm.yaml"
-grep -Fxq 'DHCP=no' "$example_dir/dpu/build/00-vm-nico-host.network"
+grep -Fq native-v1 "$example_dir/dpu/build/Image.pkr.hcl"
 echo 'Jumbo-capable modeled host wires; existing uplink capacity and management MTUs preserved'

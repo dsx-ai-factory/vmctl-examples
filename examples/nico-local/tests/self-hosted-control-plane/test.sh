@@ -192,7 +192,7 @@ fi
 grep -Fq 'get dpuflavors' "$lab_dir/configure-static-dpf.sh"
 grep -Fq 'rawConfigScript' "$lab_dir/configure-static-dpf.sh"
 grep -Fq 'native_spec=' "$lab_dir/configure-static-dpf.sh"
-grep -Fq 'datapath_type=netdev' "$example_dir/dpu/build/native-ovs.sh"
+grep -Fq native-v1 "$example_dir/dpu/build/Image.pkr.hcl"
 if rg -n 'resourceType[=:].*veth|DPUServiceNAD.*veth' \
     "$example_dir/provision-dpf.sh" "$lab_dir"; then
   echo 'example rewrites a DPF service resource type' >&2
@@ -208,7 +208,7 @@ bash -n \
   "$lab_dir/provision-lab.sh" \
   "$control_plane/configure-runtime.sh"
 sh -n "$lab_dir/configure-vpc.sh" \
-  "$example_dir/fabric/build/first-boot.sh" "$example_dir/dpu/build/configure-hbn-apparmor.sh"
+  "$example_dir/fabric/build/first-boot.sh"
 
 keycloak_hostname_line=$(grep -n 'KC_HOSTNAME_URL=http://keycloak.nico-rest:8082' \
   "$lab_dir/finalize.sh" | cut -d: -f1)

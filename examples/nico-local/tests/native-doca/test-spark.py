@@ -41,20 +41,7 @@ class Spark(unittest.TestCase):
         self.assertIn({'network': 'nico-local-dpf-fabric', 'mac': '52:54:00:30:00:fe'},
                       stack['vms']['nico-local-dpf-tor']['nics'])
 
-    def test_native_sf_does_not_inherit_dhcp(self):
-        config = configparser.ConfigParser()
-        config.read(EXAMPLE / 'dpu/build/00-vm-nico-pf.network')
-        patterns = config['Match']['Name'].split()
-        for name in ['en3f0pf0sf4', 'en3f1pf0sf17', 'hostpf0']:
-            self.assertTrue(any(fnmatch.fnmatchcase(name, p) for p in patterns), name)
-        self.assertEqual(config['Network']['DHCP'], 'no')
-        self.assertEqual(config['Network']['LinkLocalAddressing'], 'no')
-
-    def test_native_image_owns_vendor_startup(self):
-        gate = (EXAMPLE / 'dpu/build/30-initial-config.conf').read_text()
-        self.assertIn('ConditionPathExists=/run/nico-native-ovs-configured', gate)
-        unit = (EXAMPLE / 'dpu/build/20-nico-doca.conf').read_text()
-        self.assertIn('ExecStart=/usr/sbin/ovs-vswitchd ', unit)
+    def test_flavor_uses_library_native_initializer(self):
         flavor = yaml.safe_load((EXAMPLE / 'flavors/doca-on-v1.yaml').read_text())
         self.assertEqual(flavor['spec']['ovs']['rawConfigScript'],
                          '#!/bin/bash\nset -euo pipefail\n/usr/local/libexec/nico-local-native-ovs\n')

@@ -43,3 +43,11 @@ Each executable import must record exact source provenance and any local source 
 ## Initial copy versus subsequent adaptation
 
 This PR copies the selected source trees without changing their behavior. The sequence above describes follow-up adaptation and validation, not work claimed complete by this import. Core paths and internal-package imports remain unresolved. No root core module, base OS images, core bootstrap services, core CI, or core build tooling is copied. Core is unchanged.
+
+## Native DPU consumption
+
+The NICo-local and DPF DPU children now contain only site defaults, a hook into the library-owned first-boot implementation, and lab debug policy. Kubernetes, DOCA OVS, firmware/hardware services, and native networking are built by `library/dpu`. Child recipes require `/usr/share/vm/dpu-runtime` to contain `native-v1`; rebuild that parent before building children. The old cleanup scripts and duplicated runtime assets are removed.
+
+DPF no longer compiles/replaces Scout or DPU firmware/hardware binaries in its child build. Its installer-media/BMC artifact tooling remains separate. Runtime-specific regression tests moved to library; example tests retain topology, parent-contract, flavor, and bootstrap-consumption checks. Shared runtime now includes the NICo-local RDMA namespace setup and IPv6-capable firmware status path. No stack schema fields change.
+
+The parent and child changes are coupled and must be adopted together. Existing cross-repository build tooling and device-package dependencies remain migration work; the changes are not a claim of an independently qualified end-to-end deployment.

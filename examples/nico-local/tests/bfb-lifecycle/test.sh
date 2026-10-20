@@ -219,10 +219,6 @@ NICO_LOCAL_KUBECONFIG=$work_dir/kubeconfig \
 grep -Fq 'exec "$firmware_installer"' "$lab_dir/boot-artifacts/disk-imaging.sh"
 grep -Fq 'nico-local-dpf-firmware-installer' "$lab_dir/build-pxe-artifacts.sh"
 # The same binary must survive the installer reboot in read-only status mode.
-grep -Fq 'sudo systemctl enable nico-local-firmware-status.service' "$example_dir/dpu/build/Image.pkr.hcl"
-grep -Fxq 'ExecStart=/usr/local/libexec/nico-local-firmware-installer status' "$example_dir/dpu/build/nico-local-firmware-status.service"
-grep -Fxq 'RequiresMountsFor=/boot/efi' "$example_dir/dpu/build/nico-local-firmware-status.service"
-grep -Fxq 'ProtectSystem=strict' "$example_dir/dpu/build/nico-local-firmware-status.service"
 if rg -n 'nico-local-disk-imaging.service|cloud-final.service.wants' \
     "$lab_dir/build-pxe-artifacts.sh" "$lab_dir/provision.sh"; then
   echo 'lab PXE build must use NICo qcow-imager disk-imaging.service exactly once' >&2

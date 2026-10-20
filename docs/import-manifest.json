@@ -78,7 +78,8 @@
     {
       "path": "examples/dpf/README.md",
       "sha256": "cbb42cabf7433547f5c84608d33534a96bd9ed5a466693eaf9b56de49333693c",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/dpf/VALIDATION.md",
@@ -98,7 +99,8 @@
     {
       "path": "examples/dpf/build.sh",
       "sha256": "60876f0f1dd57f0937e99174408955ab5feaa3839762dc76974d6534e11ad492",
-      "executable": true
+      "executable": true,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/dpf/config/doca-on-v1.yaml",
@@ -148,12 +150,14 @@
     {
       "path": "examples/dpf/images/dpu/00-vm-nico-host.network",
       "sha256": "e5139e154c768e368410f4a8e8772aa9285eda121583b8337d27cc3b72e07955",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/00-vm-nico-pf.network",
       "sha256": "f0cf1daaadc35c49e7af532deeaef02676cc46e9df7e487ae6984c035e1fa28e",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/01-nico-local-debug.conf",
@@ -163,142 +167,170 @@
     {
       "path": "examples/dpf/images/dpu/10-nico-local-netplan-timeout.conf",
       "sha256": "74f6686da886fb0a3824da4cb79e57da9af49eda2d0e45267b5cd48637a9b11e",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/10-nico-local-runtime-dns.conf",
       "sha256": "9ddc536f021cbd055e4f682adbcdeee1a9796a38f6c735a4193060cb0aac50b2",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/20-nico-doca.conf",
       "sha256": "d4e3f78d55371488f17577691ac58a6ea8f0006569cab69d2b83f2b930b80d2d",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/30-initial-config.conf",
       "sha256": "7ed9f1bb90a2f405db6c8dd7f7146dd7b05e6ff09ba0cc3763b8634dbd167a59",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/90-nico-local-needrestart.conf",
       "sha256": "d77a440052e6f557c852d0644587715a108f763b20141d9e6ee8451f422cd4c2",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/99-loopback.conf",
       "sha256": "5084a5bba6143c4b0fb5cd582ddbdca39a1ef353ae914fb1894fc87df35373cb",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/99-loopback.conf.license",
       "sha256": "e0c96f89c20161b74081e8dcba21efd4fc94ce9cdc9a72e08835fd061b2ab0ff",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/Image.pkr.hcl",
       "sha256": "72047b77bca33d4adecb8da4f351c0a8ce1fc1da2e28527d806ea01e03325f95",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/dpf/images/dpu/configure-hbn-apparmor.sh",
       "sha256": "afe591ea6e8cf7cc4c591a2fd0566792c6bfaed87f0489d531d5394172ef4855",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/configure-kubelet-node-ip.sh",
       "sha256": "4f144e899c6721b5f8fdebaf00d4b82f9037390d4ba775fe6b881db6aa6cd475",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/disable-gro.py",
       "sha256": "19c0b1d8fa28ccb8bca3c81cbd28afdd711d089a56379647c2186193c103370a",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/install-doca-openvswitch.sh",
       "sha256": "50f1101082be12fea64296a973dfadc62278bbcf93838a671841c6b6867a0501",
-      "executable": true
+      "executable": true,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/install-kubernetes.sh",
       "sha256": "0c1e765925fad49c32e1e8bede28a1a0320d69ef5154b59374865639f6677e95",
-      "executable": true
+      "executable": true,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/interface-discovery.sh",
       "sha256": "3386e780097783e1c55783ef2fd81ad81b7fb2ea5e1ef2af3facf32f5686baa5",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/machine-interface-id.sh",
       "sha256": "7805b9f1dbf50644c2a3567b4e73a969e87a532ef4828dfe3620a74a0c9692bf",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/native-ovs.sh",
       "sha256": "30458b97e6081c64b34a155d9ba9ada887aa57138450da4359e2aadc17856ffb",
-      "executable": true
+      "executable": true,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-disable-gro.service",
       "sha256": "8dc9e4b804c1ba88bc03b30e1c006185a16f180fe2181dbeabfb8bf55225a4c2",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-disable-gro.timer",
       "sha256": "056dcfd4877660039c7fa473ee70439573523f1e44560e41eab3fc301e04b3e8",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-dpf-media-seed.service",
       "sha256": "9472deda50119371af1deadba3007bf8e9d8f5e81e6ec0abcc387228db538f2a",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-dpf.modules.conf",
       "sha256": "0c56dbd9e36a8c4a19a1d6e6b30aaea138d0673724a607df48ee7e2807c9f695",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-dpf.tmpfiles.conf",
       "sha256": "053c1fdd12f1399e02b80d7f2eea8fd965266141ba26198fa97baa6d8679539f",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-firmware-status.service",
       "sha256": "5b81b18159db035ad0c7c81cd77b3c23f85b3eb0c18c197f71cb05edd3b68f56",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-hardware-init.service",
       "sha256": "08552580e9f346cd8f69a9e3b187e5d6688356bd65f67257a23d968bf3637958",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-native-network",
       "sha256": "3125e0292f899725c5df0a4a15bc29432ecfb5798f60387d024aa20624e7d03b",
-      "executable": true
+      "executable": true,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-native-network.service",
       "sha256": "a25a17c3b2fe915d7f93d713f8bfa3fc41f162d369eb42f0e83524d7adce350f",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/nico-local-ovs-sockets.service",
       "sha256": "de363a689bee5e2ad8ca6fa42f2e61cc9616707c0333776a9109dc0a7fb4e881",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/remove-software-stack.sh",
       "sha256": "595894952cb0332755c2e69e580952dc825d9b927bcb7a9e785c894cb27df3cb",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/run-scout.sh",
       "sha256": "e496ae22c9adfcd48810ff256e52179896a38e205cec9d469d21419f87d93c92",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/images/dpu/wait-dpf-health.sh",
@@ -468,27 +500,32 @@
     {
       "path": "examples/dpf/src/firmware-media/main.go",
       "sha256": "4b9bad749c3445f3ebc22ccbc779ed1c844a8f1d1684f0df57174e3125c57326",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/src/firmware-media/main_test.go",
       "sha256": "909d594ba106364cf0842740ef6e43c5ebf1de8baf6583ab95d7e78276115512",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/src/firmware-media/testdata/installer.efi.hex",
       "sha256": "4dadc7e4e228511a04337debb19e3d23c8823c5d4e389b94e803c659cf70ebfb",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/src/hardware-init/main.go",
       "sha256": "60f2a57a63e29dcd223eb6e88c9162c021e55cc3e54accce5c5dfc9f79f2febf",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/src/hardware-init/main_test.go",
       "sha256": "cf0466d268c93c4ecc0352064e37302cbacf600a1f522d291a3b3dff4ca98c5a",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/dpf/src/installer-media/main.go",
@@ -663,7 +700,8 @@
     {
       "path": "examples/nico-local/README.md",
       "sha256": "86b0a2b1ffbaa9e614aef64785b03df7595f82c680404d9d09a20468623b6792",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/bmc/build/Image.pkr.hcl",
@@ -763,12 +801,14 @@
     {
       "path": "examples/nico-local/dpu/build/00-vm-nico-host.network",
       "sha256": "e5139e154c768e368410f4a8e8772aa9285eda121583b8337d27cc3b72e07955",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/00-vm-nico-pf.network",
       "sha256": "f0cf1daaadc35c49e7af532deeaef02676cc46e9df7e487ae6984c035e1fa28e",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/01-nico-local-debug.conf",
@@ -778,57 +818,68 @@
     {
       "path": "examples/nico-local/dpu/build/10-nico-local-netplan-timeout.conf",
       "sha256": "74f6686da886fb0a3824da4cb79e57da9af49eda2d0e45267b5cd48637a9b11e",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/10-nico-local-runtime-dns.conf",
       "sha256": "9ddc536f021cbd055e4f682adbcdeee1a9796a38f6c735a4193060cb0aac50b2",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/20-nico-doca.conf",
       "sha256": "d4e3f78d55371488f17577691ac58a6ea8f0006569cab69d2b83f2b930b80d2d",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/30-initial-config.conf",
       "sha256": "7ed9f1bb90a2f405db6c8dd7f7146dd7b05e6ff09ba0cc3763b8634dbd167a59",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/90-nico-local-needrestart.conf",
       "sha256": "d77a440052e6f557c852d0644587715a108f763b20141d9e6ee8451f422cd4c2",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/99-loopback.conf",
       "sha256": "5084a5bba6143c4b0fb5cd582ddbdca39a1ef353ae914fb1894fc87df35373cb",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/99-loopback.conf.license",
       "sha256": "e0c96f89c20161b74081e8dcba21efd4fc94ce9cdc9a72e08835fd061b2ab0ff",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/Image.pkr.hcl",
       "sha256": "f120b86f75f4c9d2d9a4d6ad71f2a6c00cadd4997fef5b0c89c4fab9fd9dba38",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/dpu/build/configure-hbn-apparmor.sh",
       "sha256": "afe591ea6e8cf7cc4c591a2fd0566792c6bfaed87f0489d531d5394172ef4855",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/configure-kubelet-node-ip.sh",
       "sha256": "4f144e899c6721b5f8fdebaf00d4b82f9037390d4ba775fe6b881db6aa6cd475",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/disable-gro.py",
       "sha256": "19c0b1d8fa28ccb8bca3c81cbd28afdd711d089a56379647c2186193c103370a",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/external-fmds.awk",
@@ -843,22 +894,26 @@
     {
       "path": "examples/nico-local/dpu/build/install-doca-openvswitch.sh",
       "sha256": "50f1101082be12fea64296a973dfadc62278bbcf93838a671841c6b6867a0501",
-      "executable": true
+      "executable": true,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/install-kubernetes.sh",
       "sha256": "a169ee59781ada9a60ce43fb5f28852b5c6e3b982f933664f38d568a72a3a633",
-      "executable": true
+      "executable": true,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/interface-discovery.sh",
       "sha256": "3386e780097783e1c55783ef2fd81ad81b7fb2ea5e1ef2af3facf32f5686baa5",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/machine-interface-id.sh",
       "sha256": "7805b9f1dbf50644c2a3567b4e73a969e87a532ef4828dfe3620a74a0c9692bf",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/native-dpf-topology.jq",
@@ -868,7 +923,8 @@
     {
       "path": "examples/nico-local/dpu/build/native-ovs.sh",
       "sha256": "30458b97e6081c64b34a155d9ba9ada887aa57138450da4359e2aadc17856ffb",
-      "executable": true
+      "executable": true,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/native-stack.jq",
@@ -878,62 +934,74 @@
     {
       "path": "examples/nico-local/dpu/build/nico-local-disable-gro.service",
       "sha256": "8dc9e4b804c1ba88bc03b30e1c006185a16f180fe2181dbeabfb8bf55225a4c2",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/nico-local-disable-gro.timer",
       "sha256": "056dcfd4877660039c7fa473ee70439573523f1e44560e41eab3fc301e04b3e8",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/nico-local-dpf-media-seed.service",
       "sha256": "9472deda50119371af1deadba3007bf8e9d8f5e81e6ec0abcc387228db538f2a",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/nico-local-dpf.modules.conf",
       "sha256": "0c56dbd9e36a8c4a19a1d6e6b30aaea138d0673724a607df48ee7e2807c9f695",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/nico-local-dpf.tmpfiles.conf",
       "sha256": "053c1fdd12f1399e02b80d7f2eea8fd965266141ba26198fa97baa6d8679539f",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/nico-local-firmware-status.service",
       "sha256": "91e24887d5baead4583c5fb620ed7919297cc15e16e7ed7cdfc0b4b07974df02",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/nico-local-hardware-init.service",
       "sha256": "08552580e9f346cd8f69a9e3b187e5d6688356bd65f67257a23d968bf3637958",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/nico-local-native-network",
       "sha256": "3125e0292f899725c5df0a4a15bc29432ecfb5798f60387d024aa20624e7d03b",
-      "executable": true
+      "executable": true,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/nico-local-native-network.service",
       "sha256": "a25a17c3b2fe915d7f93d713f8bfa3fc41f162d369eb42f0e83524d7adce350f",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/nico-local-ovs-sockets.service",
       "sha256": "de363a689bee5e2ad8ca6fa42f2e61cc9616707c0333776a9109dc0a7fb4e881",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/remove-software-stack.sh",
       "sha256": "595894952cb0332755c2e69e580952dc825d9b927bcb7a9e785c894cb27df3cb",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/run-scout.sh",
       "sha256": "e496ae22c9adfcd48810ff256e52179896a38e205cec9d469d21419f87d93c92",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/dpu/build/wait-dpf-health.sh",
@@ -1218,12 +1286,14 @@
     {
       "path": "examples/nico-local/tests/apt-lock/test.sh",
       "sha256": "5b71accbfffc296afab36daa7c45093c150c8d96c2c39bb8b2dc651879eb3748",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/bfb-lifecycle/test.sh",
       "sha256": "ce0c08c3f6ab5a80a654d0dcc85e4f663caa079b1ac307b1da140c8f0036e7d8",
-      "executable": true
+      "executable": true,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/bmc-credentials/test.py",
@@ -1238,7 +1308,8 @@
     {
       "path": "examples/nico-local/tests/bmc-image/test.py",
       "sha256": "c0a8a182a5b1cbe4f12df745fc5fff805b5b42b39a4e70bd7af3dd5a45663e14",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/bmc-image/test.sh",
@@ -1263,7 +1334,8 @@
     {
       "path": "examples/nico-local/tests/bootstrap-cni/test.sh",
       "sha256": "e9717172966f8e2eee76ff89a20ab4de104531f9d25de753bebd705d87aea4ab",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/build-context/test-go-source.py",
@@ -1318,12 +1390,14 @@
     {
       "path": "examples/nico-local/tests/containerd-durability/test.sh",
       "sha256": "80958ada5dec5a4ba59e1fb793a83672dda31a2ed00d3e4eaf8c9aaec4bb6f00",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/cp-uplink/test-admin-gateway.py",
       "sha256": "dcdfff348e6b90e7d5a7665670f487d0e9dca0f227c589763fee562b13fc96c4",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/cp-uplink/test-bgp.py",
@@ -1353,7 +1427,8 @@
     {
       "path": "examples/nico-local/tests/disable-gro/test.py",
       "sha256": "7ae31734af2032a0ab1990bc2503dbd5d561160f6ba6c4a19a85489ec5dd3c18",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/dpf-enrollment/test.sh",
@@ -1373,7 +1448,8 @@
     {
       "path": "examples/nico-local/tests/dpf-lifecycle/test.sh",
       "sha256": "28322106d41f1c73f814a99fa72abd5af556d6c19244514691f1c3012f762d78",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/dpf-owner-topology/test.sh",
@@ -1383,12 +1459,14 @@
     {
       "path": "examples/nico-local/tests/dpu-host-port/test.sh",
       "sha256": "5c918e92f46db5497d50a1f7670ff2e07223c4f6e6961916ea07132e9d5f848c",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/dpu-image/test.sh",
       "sha256": "880d633b438d5e07728f18a7d8f0c8a0741ecf6df7fafe1b7fb1da9498296eb5",
-      "executable": true
+      "executable": true,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/dual-uplink/discovery.sh",
@@ -1448,7 +1526,8 @@
     {
       "path": "examples/nico-local/tests/factory-identity/test.sh",
       "sha256": "a09b36efa8b7f0732877238bdc0095fca17401914e2fff69ab573f1dd5dc48db",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/finalization-diagnostics/test-collector.py",
@@ -1543,7 +1622,8 @@
     {
       "path": "examples/nico-local/tests/jumbo-host-link/test.sh",
       "sha256": "8d05411f8c284b3ff638bf7940f2c417b3528c6c777073bce99b7cc370897f6f",
-      "executable": true
+      "executable": true,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/kine-debug/test.sh",
@@ -1563,7 +1643,8 @@
     {
       "path": "examples/nico-local/tests/lldp-mountpoint/test.sh",
       "sha256": "73f168af20d5f5ab4ed54cb42cf310a5cdec91e7cd0513c6b0857a440509066a",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/native-doca/supervisor.fixture",
@@ -1578,22 +1659,26 @@
     {
       "path": "examples/nico-local/tests/native-doca/test-image-cleanup.py",
       "sha256": "fef6ef10cb096e9a1e4fa21aa1f74263d5affd7cb3f1569cd6bb3c21ee74ea99",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/native-doca/test-native-network.py",
       "sha256": "67cd2a81ff6b00b205b377044eae6a7478bd1a8a0c65231a305ebee230c0b82c",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/native-doca/test-native-ovs.py",
       "sha256": "263ccacf2cec92f3f7c32533c8bd11c3fa0422a3936db6b8685d0e34fbf4e2fe",
-      "executable": false
+      "executable": false,
+      "current_status": "removed or moved during ownership/native DPU consolidation"
     },
     {
       "path": "examples/nico-local/tests/native-doca/test-spark.py",
       "sha256": "fc2851149d48d85f98199ce11700255b000f013d74dea29109f3e634fd4fe042",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/native-doca/test-stock-cni.py",
@@ -1613,7 +1698,8 @@
     {
       "path": "examples/nico-local/tests/native-hbn/test.sh",
       "sha256": "d8c3ddc1d5fc1c3af638f4dd1aef33dc61252dcd8c0f666761e56d5af38dd3c7",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/native-pci/live-test.sh",
@@ -1673,7 +1759,8 @@
     {
       "path": "examples/nico-local/tests/scout-lifecycle/test.sh",
       "sha256": "4de25c114ba8eb259676d09746cc332e8eab819a2c2470d588f29caed1531db2",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/self-hosted-control-plane/test-site-config.py",
@@ -1683,7 +1770,8 @@
     {
       "path": "examples/nico-local/tests/self-hosted-control-plane/test.sh",
       "sha256": "b4578c4d938dac01e8a813015a7a36c961520231c854aacff0648a76d9f6d43a",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/self-hosted-control-plane/testdata/nico-core-blank.yaml",
@@ -1753,7 +1841,8 @@
     {
       "path": "examples/nico-local/tests/upstream-hardware/test.sh",
       "sha256": "b843dac72919934d00ef6b067b592cf439d1cd2f628b1bbcbe2349045aa1eee9",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/tests/vendor-flint/guest.sh",
@@ -1773,7 +1862,8 @@
     {
       "path": "examples/nico-local/trusted-host-investigation.md",
       "sha256": "5c15dab81c2e18b03d4ec545e859f1294ae48f9624e217540afccd3695e42a71",
-      "executable": false
+      "executable": false,
+      "current_status": "modified after import"
     },
     {
       "path": "examples/nico-local/verify-admin-routes.py",
@@ -1845,5 +1935,6 @@
       "sha256": "8a31bc0b24b65b6fc05c53aba6f4f3dd1aac42f91231de16454daeb198d73aba",
       "executable": false
     }
-  ]
+  ],
+  "provenance_note": "Original source hashes are retained. current_status records subsequent removals and modifications; newly consolidated assets are additional files."
 }

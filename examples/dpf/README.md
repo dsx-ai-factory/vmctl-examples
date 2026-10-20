@@ -75,7 +75,7 @@ services use `10.97.0.0/16`; DPU pods use `10.244.0.0/16` and services use
 | dpf/host | images/node/Image.pkr.hcl | dpf_role=host |
 | dpf/probe | images/node/Image.pkr.hcl | dpf_role=probe |
 | dpf/bmc | images/bmc/Image.pkr.hcl | native library/bmc-arm64 parent |
-| dpf/dpu-os | images/dpu/Image.pkr.hcl | library/dpu, Scout, repository firmware helpers |
+| dpf/dpu-os | images/dpu/Image.pkr.hcl | native-v1 library/dpu; site defaults and debug policy only |
 
 `build.sh` builds both Ubuntu parents, all five role images, the BMC parent
 and child, the DPU parent and child, the ARM UEFI ROM, and both native device
@@ -209,3 +209,5 @@ See [validation](VALIDATION.md) for the verified scope of the build workflow,
 [upstream test configurations](test-configs/README.md) for environment
 requirements, and [test results](test-configs/RESULTS.md) for coverage and
 limitations.
+
+The DPU parent owns the native OS runtime, Scout, vendor tools, and firmware helpers. Rebuild `library/dpu` before the DPU child. The child checks the `native-v1` marker and no longer strips a software dataplane or installs its own runtime. Library and example migration dependencies still apply.

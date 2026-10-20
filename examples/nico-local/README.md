@@ -468,3 +468,7 @@ started. These NICo lifecycle issues are not fixed by this profile. Host 2's
 REST instance status was still Provisioning at test completion, despite a
 working tenant network. The locally updated build workflow has regression
 coverage but has not yet undergone a fresh full image build and deployment.
+
+## Shared native DPU parent
+
+`library/dpu` now provides the native driver/MFT, DOCA OVS, Kubernetes/containerd prerequisites, Scout, firmware services, and first-boot implementation. The DPU child supplies only site defaults, the hook invoking that implementation, and lab debug settings. Rebuild the library parent first: the child requires its `native-v1` marker and never converts an old software parent. Runtime-specific tests live with the library; topology and consumer tests remain here. Full cross-repository deployment qualification is still outstanding.

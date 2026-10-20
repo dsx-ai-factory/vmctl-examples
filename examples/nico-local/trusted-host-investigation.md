@@ -143,7 +143,7 @@ reserves VF0 for provisioning. The current
 includes VF0 among fourteen tenant-side VF endpoints. The trusted profile
 must remove that ownership conflict and supply the management connection
 before HBN or tenant networking becomes a bootstrap dependency. The
-[kubelet address helper](dpu/build/configure-kubelet-node-ip.sh) currently defaults
+[kubelet address helper](https://github.com/NVIDIA-dev/vmctl-library/blob/migration/copy-assets/library/dpu/build/configure-kubelet-node-ip.sh) currently defaults
 to `oob_net0`; its selection and all related readiness checks need review.
 
 Host boot ordering also needs an explicit design: the host must run its

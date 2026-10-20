@@ -3,22 +3,14 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# PR draft: Copy NICo, DPF, and BMC Redfish examples from core
+# Import lab examples and consume the shared native DPU runtime
 
-Target: `NVIDIA-dev/vmctl-examples`
+Copy NICo-local, DPF, and BMC Redfish into vmctl-examples while leaving core unchanged. Product components belong to vmctl-library; generic ToR/FRR and bootstrap networking stay in core.
 
-This change copies the agreed source assets into their destination repository so adaptation and review can proceed without changing core. Existing core workflows remain available during adoption.
+NICo-local and DPF now inherit the complete native DPU runtime from the companion vmctl-library PR #1. Each 148-line child recipe contains build metadata, deployment defaults, a small hook into the shared first-boot implementation, and lab debug policy. Remove duplicated Kubernetes/DOCA installers, native runtime scripts/services, and software-stack cleanup. DPF no longer compiles or overwrites Scout/firmware/hardware binaries when building its DPU child.
 
-Copied trees:
+Children check the parent's `native-v1` marker before applying configuration. Rebuild the library parent first; the two PRs must be adopted together. Runtime implementation tests move into library, while topology, flavor, deployment-default, and parent-contract checks remain with examples. No stack YAML schema changes are introduced.
 
-- `examples/nico-local`
-- `examples/dpf`
-- `examples/bmc-redfish`
-- `examples/test-support`
-- `examples/run-test.sh`
+Validation: both child HCL recipes parse; consumer, Spark topology, control-plane routing, firmware-status delegation, and selected topology/bootstrap shell tests pass. Python/shell syntax checks pass. New consumer regression checks fail against the old recipes. See `docs/import-validation.md` for details.
 
-The import contains 367 source files and fixtures, with a SHA-256 and executable-flag manifest. Recipes, tests, documentation, and licenses remain with their owning assets. Generated images, caches, and ignored inputs are excluded; LICENSE and ignore rules accompany the import.
-
-This is a source snapshot, not a runnable independent release. Original core-relative paths, Go internal imports, and build assumptions remain. The migration plan identifies the required follow-up work. No CI workflow or artifact publication is enabled. The snapshot comes from the current local working tree and is not asserted to match a committed core revision.
-
-Validation: source/destination hashes and executable flags checked for every manifest entry. Shell and Python syntax checks are recorded in `docs/import-validation.md`. VM execution and independent Go builds have not been validated.
+Existing cross-repository build/dependency migration work remains. No standalone image build, VM boot, live qualification, or artifact publication was performed. Core and current deployments are unchanged. Original import hashes remain provenance records, with subsequent changes annotated.

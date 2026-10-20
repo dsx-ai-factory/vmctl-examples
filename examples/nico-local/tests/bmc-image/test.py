@@ -59,12 +59,9 @@ class BMCImageTest(unittest.TestCase):
         self.assertIn('networkctl reconfigure nico-vm-oob', script)
 
     def test_status_network_survives_installer_reboot(self):
-        for relative in ('library/nico/lab/build/boot-artifacts/dhcp.network', 'examples/nico-local/dpu/build/Image.pkr.hcl'):
-            contents = (REPO / relative).read_text()
-            self.assertIn('IPv6LinkLocalAddressGenerationMode=eui64', contents)
-            self.assertIn('LinkLocalAddressing=ipv6', contents)
-        service = (EXAMPLE / 'dpu/build/nico-local-firmware-status.service').read_text()
-        self.assertIn('RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX', service)
+        contents = (EXAMPLE / 'dpu/build/Image.pkr.hcl').read_text()
+        self.assertIn('native-v1', contents)
+        self.assertIn('/usr/local/libexec/vm-dpu-first-boot', contents)
 
     def test_proxy_and_assets_belong_to_library_derived_bmc(self):
         recipe = (EXAMPLE / 'bmc/build/Image.pkr.hcl').read_text()
