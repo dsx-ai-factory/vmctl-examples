@@ -51,3 +51,11 @@ The NICo-local and DPF DPU children now contain only site defaults, a hook into 
 DPF no longer compiles/replaces Scout or DPU firmware/hardware binaries in its child build. Its installer-media/BMC artifact tooling remains separate. Runtime-specific regression tests moved to library; example tests retain topology, parent-contract, flavor, and bootstrap-consumption checks. Shared runtime now includes the NICo-local RDMA namespace setup and IPv6-capable firmware status path. No stack schema fields change.
 
 The parent and child changes are coupled and must be adopted together. Existing cross-repository build tooling and device-package dependencies remain migration work; the changes are not a claim of an independently qualified end-to-end deployment.
+
+## Source-submodule adoption
+
+The interim acceptance gate is now a recursive clone that builds and tests
+without manually arranged sibling repositories. See [source dependencies](source-dependencies.md).
+Earlier published-artifact requirements describe the eventual CD model, not a
+prerequisite for this phase. The source workspace supplies pinned dependencies
+without changing core. Live builds and deployment acceptance remain required.

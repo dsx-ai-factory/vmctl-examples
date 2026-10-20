@@ -21,3 +21,7 @@ __pycache__/
 
 # Local working notes.
 /HANDOFF.md
+
+# Local source composition; submodules under deps/ remain tracked.
+/.source-workspace/
+/.source-workspace.lock
