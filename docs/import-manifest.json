@@ -1,0 +1,1849 @@
+{
+  "source_repository": "https://github.com/NVIDIA-dev/vmctl",
+  "source_kind": "local working-tree snapshot; not asserted to match a committed revision",
+  "source_roots": [
+    "examples/nico-local",
+    "examples/dpf",
+    "examples/bmc-redfish",
+    "examples/test-support",
+    "examples/run-test.sh"
+  ],
+  "selection": "rg --files --hidden, honoring source ignore rules; includes nonignored local files",
+  "files": [
+    {
+      "path": "examples/bmc-redfish/README.md",
+      "sha256": "3b4c8ee51a554923f0f9c740518fef807e9f87edfc1453c59a002763be1ca7b4",
+      "executable": false
+    },
+    {
+      "path": "examples/bmc-redfish/SOURCES.md",
+      "sha256": "b7dfcf57ba5b35d3c289aef5005616c5db1d09fde999e20cd435b612dd693ef7",
+      "executable": false
+    },
+    {
+      "path": "examples/bmc-redfish/bmc/Image.pkr.hcl",
+      "sha256": "455468ccf71ab642c5fe0652b960273a68a074e33a9e847954efbbb1eb81a2d4",
+      "executable": false
+    },
+    {
+      "path": "examples/bmc-redfish/bmc/redfish-service.py",
+      "sha256": "6725766ae60de407f05edd7157ccb2d5f3b130b1c93f8bc375512e82c00e9bab",
+      "executable": true
+    },
+    {
+      "path": "examples/bmc-redfish/nat-gateway/Image.pkr.hcl",
+      "sha256": "ddb1ef1dd866ef27a2d88b4ea5bb6232be6c2f1fb879fb74d877dbe935f61134",
+      "executable": false
+    },
+    {
+      "path": "examples/bmc-redfish/node/Image.pkr.hcl",
+      "sha256": "04af3129f4e138cd07d3fe23122e08db4f4d6818aff2cf6d1f8c8897e1d4d72a",
+      "executable": false
+    },
+    {
+      "path": "examples/bmc-redfish/pxe-server/Image.pkr.hcl",
+      "sha256": "7e06f23bab9dca4a3a07def8a46592b5f7f23cfc31f4005ae6545b9c5670b196",
+      "executable": false
+    },
+    {
+      "path": "examples/bmc-redfish/pxe-server/pxe-controller.py",
+      "sha256": "4445d800bf0aed7f8ce5d5dc4421e38eacf2bf72465aa688a7c986432f3bc46b",
+      "executable": true
+    },
+    {
+      "path": "examples/bmc-redfish/run.sh",
+      "sha256": "4c600b8e3612faf8669d1ca37fc776d1c3aa96af2c9b0812d9831ad4bd7ca659",
+      "executable": true
+    },
+    {
+      "path": "examples/bmc-redfish/tests/dns-forwarding/test.py",
+      "sha256": "97ff352dd026b5df8ba8e076fdf2c1fa60085b24feb097372fcfb65bc05f09ae",
+      "executable": false
+    },
+    {
+      "path": "examples/bmc-redfish/tests/dns-forwarding/test.sh",
+      "sha256": "13c42b228abb4f0e245c5d54f9e0eae575eab271819f1094b8d9937d59fb317e",
+      "executable": false
+    },
+    {
+      "path": "examples/bmc-redfish/verify.sh",
+      "sha256": "29a5cf41a2734c781dde3cbb5da19047a0e7022b64bbe65a4a136b834547f8ce",
+      "executable": true
+    },
+    {
+      "path": "examples/bmc-redfish/vm.yaml",
+      "sha256": "0d936b6b7176d16e374fe0b8ff7359c4c7092c52addc025ba917f0a169431162",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/README.md",
+      "sha256": "cbb42cabf7433547f5c84608d33534a96bd9ed5a466693eaf9b56de49333693c",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/VALIDATION.md",
+      "sha256": "21f2b798c360bb115f3dc8f08f1e57c2d68a834fd6932f5b33552dd177b6f213",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/bootstrap.sh",
+      "sha256": "af2255e497ece79eb7cafea7d148d094596991323bcc31678478a8095664d98b",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/build-provisioning.sh",
+      "sha256": "ce47720ceb2f28f8660dc7847f640649b1b63a7663fd919a8592147661d4ad65",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/build.sh",
+      "sha256": "60876f0f1dd57f0937e99174408955ab5feaa3839762dc76974d6534e11ad492",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/config/doca-on-v1.yaml",
+      "sha256": "5d7dcda7a940b33e8e198ed54dbf3d79a56621c07351caeb6059f3f44eb024e1",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/config/dpuset.yaml",
+      "sha256": "a2ef50d20d8276f251914d771a7d30b43afff0e0aef50578f7df31a2181e365d",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/config/inventory.yaml",
+      "sha256": "cd9fc714fd093c8209d01a195e3e8015d51789dc1199e1d5bdc20fb675cefa1f",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/config/provisioning.yaml",
+      "sha256": "0f3a8d30d94d1637df0f459e01da6d0d1c5e0e756b54e3458a8adcd61eadbc55",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/configure-provisioning.sh",
+      "sha256": "ae934fd17d6f3fa3698646f2c449ae9f0847a8b69fecff04ac2c2b997a8eacc9",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/down.sh",
+      "sha256": "471105239776758c7ae7aa876ce6decc86d328bcb55786933f4cb3b8d5f56355",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/images/bmc/Image.pkr.hcl",
+      "sha256": "5126204f98e32999ebb7b754c614c2dc1c33fd1fd6654ea4861cccff87ce81aa",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/bmc/first-boot.sh",
+      "sha256": "5c1574fcb6a2f6a7d9ff0b81fb3256bad5cb474598b2f0e60d67f130f91e9ad6",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/images/bmc/interface-discovery.sh",
+      "sha256": "688eaad19106f530705a651d5ca4991e205d4ecd61de9800bb2d65268f76119b",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/00-vm-nico-host.network",
+      "sha256": "e5139e154c768e368410f4a8e8772aa9285eda121583b8337d27cc3b72e07955",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/00-vm-nico-pf.network",
+      "sha256": "f0cf1daaadc35c49e7af532deeaef02676cc46e9df7e487ae6984c035e1fa28e",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/01-nico-local-debug.conf",
+      "sha256": "c436cf00718507ef2d6fa10e317c423ee83bbbf799eb83135d4e1aa4fea20d02",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/10-nico-local-netplan-timeout.conf",
+      "sha256": "74f6686da886fb0a3824da4cb79e57da9af49eda2d0e45267b5cd48637a9b11e",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/10-nico-local-runtime-dns.conf",
+      "sha256": "9ddc536f021cbd055e4f682adbcdeee1a9796a38f6c735a4193060cb0aac50b2",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/20-nico-doca.conf",
+      "sha256": "d4e3f78d55371488f17577691ac58a6ea8f0006569cab69d2b83f2b930b80d2d",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/30-initial-config.conf",
+      "sha256": "7ed9f1bb90a2f405db6c8dd7f7146dd7b05e6ff09ba0cc3763b8634dbd167a59",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/90-nico-local-needrestart.conf",
+      "sha256": "d77a440052e6f557c852d0644587715a108f763b20141d9e6ee8451f422cd4c2",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/99-loopback.conf",
+      "sha256": "5084a5bba6143c4b0fb5cd582ddbdca39a1ef353ae914fb1894fc87df35373cb",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/99-loopback.conf.license",
+      "sha256": "e0c96f89c20161b74081e8dcba21efd4fc94ce9cdc9a72e08835fd061b2ab0ff",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/Image.pkr.hcl",
+      "sha256": "72047b77bca33d4adecb8da4f351c0a8ce1fc1da2e28527d806ea01e03325f95",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/configure-hbn-apparmor.sh",
+      "sha256": "afe591ea6e8cf7cc4c591a2fd0566792c6bfaed87f0489d531d5394172ef4855",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/configure-kubelet-node-ip.sh",
+      "sha256": "4f144e899c6721b5f8fdebaf00d4b82f9037390d4ba775fe6b881db6aa6cd475",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/disable-gro.py",
+      "sha256": "19c0b1d8fa28ccb8bca3c81cbd28afdd711d089a56379647c2186193c103370a",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/install-doca-openvswitch.sh",
+      "sha256": "50f1101082be12fea64296a973dfadc62278bbcf93838a671841c6b6867a0501",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/images/dpu/install-kubernetes.sh",
+      "sha256": "0c1e765925fad49c32e1e8bede28a1a0320d69ef5154b59374865639f6677e95",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/images/dpu/interface-discovery.sh",
+      "sha256": "3386e780097783e1c55783ef2fd81ad81b7fb2ea5e1ef2af3facf32f5686baa5",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/machine-interface-id.sh",
+      "sha256": "7805b9f1dbf50644c2a3567b4e73a969e87a532ef4828dfe3620a74a0c9692bf",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/native-ovs.sh",
+      "sha256": "30458b97e6081c64b34a155d9ba9ada887aa57138450da4359e2aadc17856ffb",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-disable-gro.service",
+      "sha256": "8dc9e4b804c1ba88bc03b30e1c006185a16f180fe2181dbeabfb8bf55225a4c2",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-disable-gro.timer",
+      "sha256": "056dcfd4877660039c7fa473ee70439573523f1e44560e41eab3fc301e04b3e8",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-dpf-media-seed.service",
+      "sha256": "9472deda50119371af1deadba3007bf8e9d8f5e81e6ec0abcc387228db538f2a",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-dpf.modules.conf",
+      "sha256": "0c56dbd9e36a8c4a19a1d6e6b30aaea138d0673724a607df48ee7e2807c9f695",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-dpf.tmpfiles.conf",
+      "sha256": "053c1fdd12f1399e02b80d7f2eea8fd965266141ba26198fa97baa6d8679539f",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-firmware-status.service",
+      "sha256": "5b81b18159db035ad0c7c81cd77b3c23f85b3eb0c18c197f71cb05edd3b68f56",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-hardware-init.service",
+      "sha256": "08552580e9f346cd8f69a9e3b187e5d6688356bd65f67257a23d968bf3637958",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-native-network",
+      "sha256": "3125e0292f899725c5df0a4a15bc29432ecfb5798f60387d024aa20624e7d03b",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-native-network.service",
+      "sha256": "a25a17c3b2fe915d7f93d713f8bfa3fc41f162d369eb42f0e83524d7adce350f",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/nico-local-ovs-sockets.service",
+      "sha256": "de363a689bee5e2ad8ca6fa42f2e61cc9616707c0333776a9109dc0a7fb4e881",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/remove-software-stack.sh",
+      "sha256": "595894952cb0332755c2e69e580952dc825d9b927bcb7a9e785c894cb27df3cb",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/run-scout.sh",
+      "sha256": "e496ae22c9adfcd48810ff256e52179896a38e205cec9d469d21419f87d93c92",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/dpu/wait-dpf-health.sh",
+      "sha256": "e84a7cb5a06ff61b69a4bb1cb7fd540990742c24429988e46b041ded908f3351",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/node/Image.pkr.hcl",
+      "sha256": "b93958f9a833077ce462fd1107ac1bb1b19de755b961233a3ee5d1ad53654291",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/node/install.sh",
+      "sha256": "7f847cf2c3cd0e228c91d746c2ab3b767c972a95e51800dbe5b94322f71d724d",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/images/provisioning/Image.pkr.hcl",
+      "sha256": "3e890fa5762b37a4f742dfeade9fd2a4364446b8e98c4b5a53de02c51ccfaa92",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/images/provisioning/package.sh",
+      "sha256": "79901ac9d20166635a8445a7790e2c49bf352c9e18a826d7cff562adb2dcbb12",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/provision-dpus.sh",
+      "sha256": "e83f170378d3810de9a8d622f833caccd133c2c319e9c2c922cda9fa308fa2b6",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/provision-infrastructure.sh",
+      "sha256": "8d74175fbbb5c69bbad477293fbbe6352e04ea84b4657d931459820a79513918",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/scripts/bootstrap-node.sh",
+      "sha256": "46ddbf5d8fffc1494ca749b1a89c067318d11e382b04e684bdd16672efbe5f89",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/scripts/check-host.sh",
+      "sha256": "572d7c7817c0394b49146e6757da7591d11460f72198d20256fb0879b2b73ee2",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/scripts/configure-admin.sh",
+      "sha256": "7502d9ce36415ff47dd0ab431394611aaf3740652f8b3b14977f4183dc635246",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/scripts/configure-infrastructure.sh",
+      "sha256": "941065f1af921382a0f4c5c54ce83b6b48cbe65fd7b2eb8087b83e4e8a1a5edc",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/scripts/create-bmc-secret.py",
+      "sha256": "03f418788838b1d31b5fae17a3fd4c97d78c2bf331803d30887d21fb9135dfc8",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/scripts/install-operator.sh",
+      "sha256": "e3a189ff50a9325fb4b2fa0a019777807476b448869ce3075a0dce954b29e797",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/scripts/install-provisioning-services.sh",
+      "sha256": "44c72cd368fca76d3fb58de357d5b7862ad06ed2015ec2b35e1ed954042c9348",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/scripts/reset-host-redfish.py",
+      "sha256": "18fe94c28b3d2128ac4f2159a137df6ff4e327ae1caa7ed58bdfa8c0297b1727",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/scripts/wait-provisioning.py",
+      "sha256": "3a000564614a017ba332afe704687d408246d9a234241b29e94b47cd72ffb390",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/bmc-proxy/main.go",
+      "sha256": "c471534e1f3733b3a2ba63739144c0b876a8a353f81e6c628e69e7abdcc591af",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/bmc-proxy/main_test.go",
+      "sha256": "eeb99950a40c4bebed98d1481db12919b48683438bf3607abf8259b92d3e76d4",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/bmc-proxy/media.go",
+      "sha256": "e7afa88f194761febac92347ebfbdd41716bacf090ec48ec59b9eb222ca4ce52",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/bmc-proxy/status.go",
+      "sha256": "27e055c91200889975ddb0aaea8a90aaa208ad27d0653b3ac74987253dd1b22c",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/bmc-proxy/status_test.go",
+      "sha256": "0678924bcb15bdbc30d341645f1e9459f6094b32b66a1314e4737c3328f5345a",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/bmc-proxy/testdata/installer.efi.hex",
+      "sha256": "4dadc7e4e228511a04337debb19e3d23c8823c5d4e389b94e803c659cf70ebfb",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/download.go",
+      "sha256": "7e9901a0302df3d3ed7383af241377867aa0bbd19fac4003cec923f630e602b7",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/download_test.go",
+      "sha256": "32804abe0af630c77a803f0ce8db59787278b05a977df618f449868c35801079",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/main.go",
+      "sha256": "a80bca6161ac1bbeba3cef6241f59e9092043d056e8747bd13603805d2620059",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/main_test.go",
+      "sha256": "7b6b059b33c4be1bc2f8646fa7c839b11b12b2bcb1e1f12594425e84f4916174",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/raw.go",
+      "sha256": "f3acd2a4c1f3caec36559c9cf452787b012311ea7ed69ca57c330e763c3b00d9",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/raw_test.go",
+      "sha256": "740a69165aab4155787d44163db1ebcc6e45d207260cb0e3629e9b2a87d19208",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/status.go",
+      "sha256": "e188d69ef0f6adc0b80087f8bc6df2793aec35f31b569aaa9e4c4e4cd81aeff4",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/status_test.go",
+      "sha256": "86a8b56fd8e6cee4a08a58fa69f00d4f893ffbff293a033385002fcf8d7cfe84",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/target.go",
+      "sha256": "3326475b1b4a2d12842c312fd1d799039c797a67438cb42218829bfbbe11a715",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/target_test.go",
+      "sha256": "7e50b8b198756939a78943590640166f5109725b30e69da4d84c5ee03a3fcb41",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-installer/testdata/installer.efi.hex",
+      "sha256": "4dadc7e4e228511a04337debb19e3d23c8823c5d4e389b94e803c659cf70ebfb",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-media/main.go",
+      "sha256": "4b9bad749c3445f3ebc22ccbc779ed1c844a8f1d1684f0df57174e3125c57326",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-media/main_test.go",
+      "sha256": "909d594ba106364cf0842740ef6e43c5ebf1de8baf6583ab95d7e78276115512",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/firmware-media/testdata/installer.efi.hex",
+      "sha256": "4dadc7e4e228511a04337debb19e3d23c8823c5d4e389b94e803c659cf70ebfb",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/hardware-init/main.go",
+      "sha256": "60f2a57a63e29dcd223eb6e88c9162c021e55cc3e54accce5c5dfc9f79f2febf",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/hardware-init/main_test.go",
+      "sha256": "cf0466d268c93c4ecc0352064e37302cbacf600a1f522d291a3b3dff4ca98c5a",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/installer-media/main.go",
+      "sha256": "f14019e5e536423d37742871e8dca74cfb62dd28543c01dfbadf06ea164f7c8f",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/installer-media/main_test.go",
+      "sha256": "921645f0ee195f2ab7430a5380589525978eafb90d0108596be9fd2103598f45",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/bfb.go",
+      "sha256": "0e8726499e6b34c038927e340c2d71fc0eb556222b19069ba31affd414c1b6b0",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/bfb_test.go",
+      "sha256": "d87d956aa58f875c40729845b5833fefe8925414b2c7a4471f55fff5395d9862",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/completion.go",
+      "sha256": "6e6631fd9f064b96cf757a7e009f8364ad39a711943d7468b8e34782c086d1c1",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/completion_test.go",
+      "sha256": "d00969f3e9d3b69d67b50550fe419d1ec029be2233db7544fa98d918c4ca6d63",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/disk_linux.go",
+      "sha256": "d4f0b965baa893f707c72736e67063475f92e0e7e3c716876bbea2a1b523cf91",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/disk_linux_test.go",
+      "sha256": "c2976c7f71fc25aa2e183a95d4ae2c4f3cccb4a74e894c08d96740f98989af41",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/disk_other.go",
+      "sha256": "d3ba35d03a3d92ee7ea03cf9aaaa1c4a01bc88370a17082126c5fce5ec1da284",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/media.go",
+      "sha256": "0ead5616fc053ad4c63a5d011c7d788ce6c20a64201be72fe2e46afa7597a8a8",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/media_test.go",
+      "sha256": "a1302f4414ad23c8d9dd8b437740f95568ea365a8da02a7208574e69181d556f",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/request.go",
+      "sha256": "43111a2eb98298386acb1131897df31573cda94dfd485fd8fa08443a655e564f",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/status.go",
+      "sha256": "b8eeaa18d8c953fd19a6ce07795b8d0a6c06f88f4a0c4f5d630a9dfc5a15f586",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/src/internal/installermedia/testdata/installer.efi.hex",
+      "sha256": "4dadc7e4e228511a04337debb19e3d23c8823c5d4e389b94e803c659cf70ebfb",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/README.md",
+      "sha256": "6fcedb6eee706d0fbfe339ac580c80345409d112f3b30354356f9d8f29536552",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/RESULTS.md",
+      "sha256": "ba1b2724f0b48550e65b3e9ec3e18bf8564a8dd63b204aa0b3c3db4a33df667e",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/build-images.sh",
+      "sha256": "a8bb301ef545b47a0ddb60ff76c6c61c28805099d394ee22e10da12cb61539e4",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/test-configs/build-runner.sh",
+      "sha256": "cafba3788702f91c6b824183fa255f358aa039a75587935a9d1c27ddcfaea817",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/test-configs/coverage.csv",
+      "sha256": "8d0518f1253c1dc8e2c5efb799686999766c7ea94cf6cd8960a119879300124f",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/logging/loki-values.yaml",
+      "sha256": "5225a76e16dd4c1df9b3d24b865b18226d579bf017a5cf6e524323ef0da324d2",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/logging/otel-values.yaml",
+      "sha256": "a86028fbfa04556527401c45eabcbf39f83e23111ac2ee1ce2222e2f72ccb7d6",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/non-rdma/example-2.patch.json",
+      "sha256": "29a19035c9fa36eac0e040ab90537fd954d83becd4fc350df1d869bad3b55e88",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/non-rdma/example.patch.json",
+      "sha256": "52ff9b141535af4169d67020320b8b79fdd8fee983cb83fc1b27b225dc2529e7",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/non-rdma/network.yaml",
+      "sha256": "c3a181fc2517350ca39b178620baf44526a2204c53b297f2dcb18d8e26c3494b",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/rdma-netns/flavor-fragment.yaml",
+      "sha256": "2307fa18f734adab0aff6b9569c261aecb940b1baabf143a8793f173f95763a1",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/run-core-smoke.sh",
+      "sha256": "0ff3d72cfd4103090c26db2ce6530dd936cf77534c61a0373db8e0ab138fa8de",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/test-configs/sfc/configure-uplink.sh",
+      "sha256": "fcc3e34f7378b3dd9a8203dc7b77db73fc8417fb88fbec05dd64f0fb359b485e",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/test-configs/vpc/README.md",
+      "sha256": "de2d4278eed3cf5b7499dc16d8c3dabc5262e5b59b7a05fb349fbc8f3f15a8fd",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/tests/bootstrap-smoke.sh",
+      "sha256": "5eb74d671edfb5a25292fef15ea164252ae7834d6f41f2d1faa3b749fafea1a7",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/tests/image-smoke.sh",
+      "sha256": "548c109e6f4efb0b8779af9902372d3605ed8062aaad6d6a3d071d99b46cc548",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/tests/provisioning-smoke.sh",
+      "sha256": "79d7d26501aac16e5ba5ff973d8175c563cdeaa21d57af2ba30200983f0da320",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/up.sh",
+      "sha256": "ecac0d7600093118c2a3c48b1a2cda668815e994e62b04828eeb619610d2100e",
+      "executable": true
+    },
+    {
+      "path": "examples/dpf/versions.env",
+      "sha256": "aeacc45fd4b5e02ec699dab7a68d3a90443374c26438462784be3aee2d29f159",
+      "executable": false
+    },
+    {
+      "path": "examples/dpf/vm.yaml",
+      "sha256": "4cdf05b4ff0d7965b4c336225fc0974bfdf41207a3d764e160addce0d436f02f",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/README.md",
+      "sha256": "86b0a2b1ffbaa9e614aef64785b03df7595f82c680404d9d09a20468623b6792",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/bmc/build/Image.pkr.hcl",
+      "sha256": "a71d8bf8756886dd459e8221f629d91c6bb16b3361153eced0f5963118bf6168",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/bmc/build/build-go-tools.sh",
+      "sha256": "17a0529690c234fb1a9a942642324482323dd675214bb0e33290044dbbbfc826",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/bmc/build/build-inputs.json",
+      "sha256": "e8fa27fcbf81e64e039178dafe550e32614459f36740130bbb833a9231f72553",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/bmc/build/build-installer-template.sh",
+      "sha256": "f218d83aaf5f0ef4279c550be5f528c78d1880675a57575c87fc8f985aa858af",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/bmc/build/first-boot.sh",
+      "sha256": "ef4689db5a7b723e9d61737032a0b3d62525668ffcdac028249e0444e2c4f24f",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/bmc/build/installer/dhcp.network",
+      "sha256": "ed3c98644b29eb6d429a5dc5ba5f1babeedc66948d5ece1f45319c1ae4008794",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/bmc/build/installer/disk-imaging.sh",
+      "sha256": "4ff316f225f0ebd72f680904fd18729f0d939dd48455740bc0ed91921d05bfad",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/bmc/build/interface-discovery.sh",
+      "sha256": "688eaad19106f530705a651d5ca4991e205d4ecd61de9800bb2d65268f76119b",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/bmc/build/nico-local-bmc-proxy.service",
+      "sha256": "20e6b60ace3476533cb8adf99c9d0a4154e5082d0827c02c8e4d479757ec4f49",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/bmc/build/run-proxy.sh",
+      "sha256": "5daca19cc82596724f3638a35bbeab22ca0962c538e2d03fed2b6c9b9b1c86fa",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/check-native-stack.sh",
+      "sha256": "5b5a97c2763a355f3e97a4e2ee45f50ef72aa4385bbc3a42af6ff10b6d672366",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/configure-admin-gateway.py",
+      "sha256": "182759e14228a3266def684cc3cecfc0ea28a2fa128e4e16318a460514e4fb04",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/configure-dpf-topology.sh",
+      "sha256": "b1d1223afd24f49eefa9e51ec123a0d615d5fc17d68cd53ede7ffc32dec9bd88",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/configure-routed-pxe.py",
+      "sha256": "6310edb9133bc2a02fcc32d5f238e3404b975b9bfbe73584d17418de20a8071e",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/configure-service-bgp.py",
+      "sha256": "d4d785b893d09e641becded496748086536a4a477a51984759547f85de3c7c54",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/configure-service-uplink.py",
+      "sha256": "e3671a4a34a94ada8c2a8c4d1fd912872df575bcc011170daaf3d78a5b79d74e",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/configure-tenant.sh",
+      "sha256": "a522a21a91f8d1029ddf817f026ec702d680b8818418f7c57b0dab7ffe6f1e74",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/down.sh",
+      "sha256": "926d005cc97023c039814915ccaca0d925494124522fc68669887b14d4f20501",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/dpu-target/build/Image.pkr.hcl",
+      "sha256": "47d1b22ed9b0f4ffde9d243bcf82a04ab9b8c4d0f4fcec3e1371491fd917fd27",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/00-vm-nico-host.network",
+      "sha256": "e5139e154c768e368410f4a8e8772aa9285eda121583b8337d27cc3b72e07955",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/00-vm-nico-pf.network",
+      "sha256": "f0cf1daaadc35c49e7af532deeaef02676cc46e9df7e487ae6984c035e1fa28e",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/01-nico-local-debug.conf",
+      "sha256": "c436cf00718507ef2d6fa10e317c423ee83bbbf799eb83135d4e1aa4fea20d02",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/10-nico-local-netplan-timeout.conf",
+      "sha256": "74f6686da886fb0a3824da4cb79e57da9af49eda2d0e45267b5cd48637a9b11e",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/10-nico-local-runtime-dns.conf",
+      "sha256": "9ddc536f021cbd055e4f682adbcdeee1a9796a38f6c735a4193060cb0aac50b2",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/20-nico-doca.conf",
+      "sha256": "d4e3f78d55371488f17577691ac58a6ea8f0006569cab69d2b83f2b930b80d2d",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/30-initial-config.conf",
+      "sha256": "7ed9f1bb90a2f405db6c8dd7f7146dd7b05e6ff09ba0cc3763b8634dbd167a59",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/90-nico-local-needrestart.conf",
+      "sha256": "d77a440052e6f557c852d0644587715a108f763b20141d9e6ee8451f422cd4c2",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/99-loopback.conf",
+      "sha256": "5084a5bba6143c4b0fb5cd582ddbdca39a1ef353ae914fb1894fc87df35373cb",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/99-loopback.conf.license",
+      "sha256": "e0c96f89c20161b74081e8dcba21efd4fc94ce9cdc9a72e08835fd061b2ab0ff",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/Image.pkr.hcl",
+      "sha256": "f120b86f75f4c9d2d9a4d6ad71f2a6c00cadd4997fef5b0c89c4fab9fd9dba38",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/configure-hbn-apparmor.sh",
+      "sha256": "afe591ea6e8cf7cc4c591a2fd0566792c6bfaed87f0489d531d5394172ef4855",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/configure-kubelet-node-ip.sh",
+      "sha256": "4f144e899c6721b5f8fdebaf00d4b82f9037390d4ba775fe6b881db6aa6cd475",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/disable-gro.py",
+      "sha256": "19c0b1d8fa28ccb8bca3c81cbd28afdd711d089a56379647c2186193c103370a",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/external-fmds.awk",
+      "sha256": "56e92ce9633c531cc505762bb438cf0d7d05947b27828fb659c08908f879d113",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/health-ready.jq",
+      "sha256": "145cce0d69429eb311a96d73ef68d33f559358e4e4b84981870ea5081a347cb6",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/install-doca-openvswitch.sh",
+      "sha256": "50f1101082be12fea64296a973dfadc62278bbcf93838a671841c6b6867a0501",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/dpu/build/install-kubernetes.sh",
+      "sha256": "a169ee59781ada9a60ce43fb5f28852b5c6e3b982f933664f38d568a72a3a633",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/dpu/build/interface-discovery.sh",
+      "sha256": "3386e780097783e1c55783ef2fd81ad81b7fb2ea5e1ef2af3facf32f5686baa5",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/machine-interface-id.sh",
+      "sha256": "7805b9f1dbf50644c2a3567b4e73a969e87a532ef4828dfe3620a74a0c9692bf",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/native-dpf-topology.jq",
+      "sha256": "b1344d503b5d00214600d214c73681755ae045b872d8c395a28d5e556ee68003",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/native-ovs.sh",
+      "sha256": "30458b97e6081c64b34a155d9ba9ada887aa57138450da4359e2aadc17856ffb",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/dpu/build/native-stack.jq",
+      "sha256": "af9cbafe4b59bdad843c263edda6ea0e8564576f2e39ab5177b053dbba691413",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-disable-gro.service",
+      "sha256": "8dc9e4b804c1ba88bc03b30e1c006185a16f180fe2181dbeabfb8bf55225a4c2",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-disable-gro.timer",
+      "sha256": "056dcfd4877660039c7fa473ee70439573523f1e44560e41eab3fc301e04b3e8",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-dpf-media-seed.service",
+      "sha256": "9472deda50119371af1deadba3007bf8e9d8f5e81e6ec0abcc387228db538f2a",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-dpf.modules.conf",
+      "sha256": "0c56dbd9e36a8c4a19a1d6e6b30aaea138d0673724a607df48ee7e2807c9f695",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-dpf.tmpfiles.conf",
+      "sha256": "053c1fdd12f1399e02b80d7f2eea8fd965266141ba26198fa97baa6d8679539f",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-firmware-status.service",
+      "sha256": "91e24887d5baead4583c5fb620ed7919297cc15e16e7ed7cdfc0b4b07974df02",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-hardware-init.service",
+      "sha256": "08552580e9f346cd8f69a9e3b187e5d6688356bd65f67257a23d968bf3637958",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-native-network",
+      "sha256": "3125e0292f899725c5df0a4a15bc29432ecfb5798f60387d024aa20624e7d03b",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-native-network.service",
+      "sha256": "a25a17c3b2fe915d7f93d713f8bfa3fc41f162d369eb42f0e83524d7adce350f",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/nico-local-ovs-sockets.service",
+      "sha256": "de363a689bee5e2ad8ca6fa42f2e61cc9616707c0333776a9109dc0a7fb4e881",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/remove-software-stack.sh",
+      "sha256": "595894952cb0332755c2e69e580952dc825d9b927bcb7a9e785c894cb27df3cb",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/run-scout.sh",
+      "sha256": "e496ae22c9adfcd48810ff256e52179896a38e205cec9d469d21419f87d93c92",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/dpu/build/wait-dpf-health.sh",
+      "sha256": "73001af8dfe4538eb9e12b1323261afbd7764e32a75c52368c5dd03c2a10ed7c",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/enroll.sh",
+      "sha256": "acf0db06b9148eed546e8868cc4a48ffe6d9246e2d7bd2e8e30254adb56e69ec",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/fabric/build/05-nico-cp-uplink.network",
+      "sha256": "ca6d547ffde60494841dc1afb8f1ca0775cea654e7e632dc760ca790f2622fb1",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/05-nico-fabric.network",
+      "sha256": "e596b4597c6422288ba59121f8c8713dcf3047edfc9f43af0346b41bfb9b4251",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/Image.pkr.hcl",
+      "sha256": "b9af934c98aa33d5ff19f3a05b04a2673bfe5ff89f08d2156bfeb4910d4e5937",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/evpn-gateway.py",
+      "sha256": "f3056390907500ffe4582ac4befb63abd648205e9f38c540185548b52299f445",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/first-boot.sh",
+      "sha256": "018dd2848d634a5abaed7b0aa41e76acc9016cd9e0a195c6b61bff0dcacd084e",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/frr.conf",
+      "sha256": "196d2bdfa13472f5f40ff3c71cc5d6a4b849e09d09d1a7a4d75757cbe7c14e36",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/nat.py",
+      "sha256": "348f28b4133ec6786f480fdd26262b73c6c7c1bed04c7958bf9b66f592decb3f",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/nico-local-evpn-gateway.service",
+      "sha256": "fa21b530ee44e2e1eba2b73a692ee2194d59ed329d57e6922668b0abe8d63134",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/nico-local-evpn-gateway.timer",
+      "sha256": "d9978b12dcceb3b2c24724fa4b3c39b0e245798c7a3edb5d4d1851e8ed567ddb",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/nico-local-fabric.service",
+      "sha256": "062ac947f2df8bb12ffdd443f8fb5198aa8e0747966c45b8c5d7efe3cb44067f",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/peers.awk",
+      "sha256": "2417b7f6bbf002138985d6633c86eead7db780f91f3dfff787d6fcbcef1076c7",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/fabric/build/service-bgp.py",
+      "sha256": "db5c8e91409eb9f2d96cf2f8e9eb54bc7776157e1e08c0a5121df7dd11fcc64f",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/flavors/README.md",
+      "sha256": "deb9a23a0b48a9a5eb69851237ec3283cfe71bd3bf3dfc1a5ceb0bb955922a1f",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/flavors/doca-on-v1.yaml",
+      "sha256": "5d7dcda7a940b33e8e198ed54dbf3d79a56621c07351caeb6059f3f44eb024e1",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/get-token.sh",
+      "sha256": "fd2c3bb07f0bd23c7cab9c3e50ed0ce25ee901aba5def9e90949840eee095720",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/guest-dpu-kubectl.sh",
+      "sha256": "0f7a07e9b1f4ad59c5938135148bdd160a63434ca4b8083f89e16f7826beee90",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/guest-kubectl.sh",
+      "sha256": "6082be49fd0e9fe6760ed805ad8c2e711966e3ec0782b5738558780fe31376eb",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/host-os/build/05-nico-local-admin.network",
+      "sha256": "b0d8e8126b7df701707b6fdb0e95bcf354604a796c10cf748f746065212ecf5b",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/host-os/build/91-nico-local-fmds.cfg",
+      "sha256": "8c1c3029f35276b6c8ddd796435d7545c4204cea14968c3f4fd91007c1d836d6",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/host-os/build/Image.pkr.hcl",
+      "sha256": "0d4f70dd9b7343fd18a7196ffb6cdb736a6bcbbb6204880d14f9876f02b1bc8c",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/host-os/build/build-go-tools.sh",
+      "sha256": "a997ce5cf4192c3a67c03e75abc3511f558ff99a13f5448ebd26680805766865",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/host-os/build/build-inputs.json",
+      "sha256": "31c3ac3f76a241278a5d55dc00e86b9289fc955de8c7337935f23da0c574aff3",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/host-os/build/nico-local-tenant-bgp.service",
+      "sha256": "f906fb454dfd89d5c0b89b41dc29961d30ea4e44bcd46e00dc6135c2138463f0",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/host-platform.sh",
+      "sha256": "879a14aa0f73254bf1f068d490e318a774cee916854936e15eb75996857a5779",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/host/build/Image.pkr.hcl",
+      "sha256": "82651158d7f22aff6a56df534b90642e8d1ed27c8ff0714596c35e8af15a43e6",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/install-ovs-cni.sh",
+      "sha256": "00c1c598b5976f2bf3a932e6992d4b3c096e3b9fa137a4517dc1f840966327a6",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/native-doca-acceptance.md",
+      "sha256": "8957703bcc2a65ea67d17d4441a4b89cd20919c84fbb555a8312ca4062a1e6ef",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/prepare.sh",
+      "sha256": "1f4b836597e51c6cb96c19f15c908907c32f3fbec4725eb9a60794a2f3d4027f",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/progress.sh",
+      "sha256": "0517eb50ce1ab599e290bb1ec70ea464530f208d67335b6f3b1bfa94e67b167c",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/provision-dpf.sh",
+      "sha256": "e885a01e876ddea25e40580fe8e306f44683fd8f36f256796f0b23d662b1f7f1",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/render-spark.py",
+      "sha256": "4b296eff36621e89b641f199fb5b1b68ee7c40ab9272783e5c152223f994661c",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/render-stack.py",
+      "sha256": "6f13811c0de303f470d71da5570abcea2a6a669c1df088a7e265b9fa3eabbded",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/run.sh",
+      "sha256": "c1c26a28160992d61a648dfa8cdfdf4a9f1813ba15937c3bf2e73686a98754f8",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/src/bmc-proxy/main.go",
+      "sha256": "c546ae0554ea8461ef08943ebd4ab29b710eb558564caf78dfc87be0d773e4ad",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/bmc-proxy/main_test.go",
+      "sha256": "cd5ce6b4bfbb246fed00eb79d926779f2f72fb5d4558ace51b380a653e76e39a",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/bmc-proxy/media.go",
+      "sha256": "c02a6404a7ea8999493b01ad3b8b06813e0e8a73772d74126bbf44401f1d013a",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/bmc-proxy/status.go",
+      "sha256": "195d69b0345f58e02cd6a1f1ebc9faafc463d6a2b6cbbd7b27f89ce00c6efc39",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/bmc-proxy/status_test.go",
+      "sha256": "bd168d62f21892ce39d9ca496c4f1a18b34e64c9a3248b6e7dc2edd7712977ad",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/bmc-proxy/testdata/installer.efi.hex",
+      "sha256": "4dadc7e4e228511a04337debb19e3d23c8823c5d4e389b94e803c659cf70ebfb",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/dhcp-relay/main.go",
+      "sha256": "68bb987fe00852062c8645bc76115faa4ca8b12a792fbaad3191cbb4ab15cc6d",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/dhcp-relay/main_test.go",
+      "sha256": "1540b17829be8d7d02aa77e1d6b2dd4715ea420954e7ccd3162d4892d146779c",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/host-firmware-installer/main.go",
+      "sha256": "7928322e7bbd597b14605a3119b60820d2654c0159c6e0ba587a421834266683",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/host-firmware-installer/main_test.go",
+      "sha256": "a27ded1de402e911ed2794343d042cc31af1ea667e5713fafc752991adb9c5b5",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/installer-media/main.go",
+      "sha256": "cb65b6aabc34d251687f11345b03f4f1bc9efbe82812f228e548d81a4236cc6e",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/installer-media/main_test.go",
+      "sha256": "921645f0ee195f2ab7430a5380589525978eafb90d0108596be9fd2103598f45",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/registry-proxy/main.go",
+      "sha256": "3ac76704d0d780db86de835552d8a6157f93d2e71348fed7b1cd4d6820ff0ea6",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/tenant-bgp/main.go",
+      "sha256": "bff9f1ac59a8ce2a777b593ed3e5459c8b16b204353c03e37518364d41e5fb1d",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/src/tenant-bgp/main_test.go",
+      "sha256": "d18aa9ec415c2233e79b2713bca8af640f12acb6d5f00ff9108fdf7a6d7b50d7",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/stage-build-inputs.py",
+      "sha256": "b01e78aa58580e4a55c74876f655526a9a834eb9e28b7e50052fd1dad40f7a70",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/start-power-controller.sh",
+      "sha256": "ee0abb389eede83fc5da19d1d014a79625b7571e846704bf553e8e0c586f7c25",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/stop-power-controller.sh",
+      "sha256": "e499766c262110dd279f002c5175f60e475d8a990a1c8d65ac9da6b1171e3b91",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/test.sh",
+      "sha256": "ee237bce75224a175f02886b07842d4ac9be99adbca2dc8078934c1f71f7431e",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/admin-readiness/test.py",
+      "sha256": "00dde57d6ae73c6da623de63b8f3add5380879fc8ec5cc8abbd8c58ea536a9f1",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/admin-readiness/test.sh",
+      "sha256": "9b0dbda313d03354a250975d14c64144ec18666b66a842fe83f2e5d83481dbd8",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/apt-lock/test.sh",
+      "sha256": "5b71accbfffc296afab36daa7c45093c150c8d96c2c39bb8b2dc651879eb3748",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/bfb-lifecycle/test.sh",
+      "sha256": "ce0c08c3f6ab5a80a654d0dcc85e4f663caa079b1ac307b1da140c8f0036e7d8",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/bmc-credentials/test.py",
+      "sha256": "8edacddd698b5d230080d3d7fae5ffe9ee6c8f7a17fb2bdcf38a50101e65eb75",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/bmc-credentials/test.sh",
+      "sha256": "b9a39aa31ec7b5942be15fe430a407c2b918aa7b9c1c4e1fa876216aa34b8684",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/bmc-image/test.py",
+      "sha256": "c0a8a182a5b1cbe4f12df745fc5fff805b5b42b39a4e70bd7af3dd5a45663e14",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/bmc-image/test.sh",
+      "sha256": "9b0dbda313d03354a250975d14c64144ec18666b66a842fe83f2e5d83481dbd8",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/bmc-patch-staging/test.sh",
+      "sha256": "83fa5b8f677e1ab7552ddea2b6d8d7349e4dac97f54b57db743436ae962de02d",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/bmc-template/test.sh",
+      "sha256": "53ee82fccc6754f9c6fce3fbd8b9f7fa19032656e5e8af2be464399856e21817",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/bmc-template/test_template.py",
+      "sha256": "9d18c584fe0c5b338b908df921397aa9e4c8e8fd5ffe41709e209361d28a4258",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/bootstrap-cni/test.sh",
+      "sha256": "e9717172966f8e2eee76ff89a20ab4de104531f9d25de753bebd705d87aea4ab",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/build-context/test-go-source.py",
+      "sha256": "21296dd28ae07258e79411bc2eec5e67d1a64f23a7e8005a00219dd960e5245d",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/build-context/test.py",
+      "sha256": "9ab6cd7d7900b1fa7f04182bfcd1b7b3c5d298cf7b1f7540d438a6e683b91ee6",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/build-context/test.sh",
+      "sha256": "631e80de6d11afb91d40d78c271f3463a3977dcfc05d422c500999dec9627655",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/build-inputs/command.sh",
+      "sha256": "9573f708ed2bbd39cdc0bddf810c959c4992ded3a6d8a7fe0154130aa040622a",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/build-inputs/test.sh",
+      "sha256": "910a94eb84f32e50cc46a1d3d57785ff88618f9cfd40283b1cf151e8b450c357",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/cleanup/test.sh",
+      "sha256": "430718c5558f3d84240aea0348925a3963b8e6992989e2b8b2437341f817c1fd",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/cni-image/install-vm-fixture.sh",
+      "sha256": "3dec694d3ab90ba27cbe329309f1f90f6a087e022970a1d5683e4a1fbde69e09",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/cni-image/kubectl-fixture.sh",
+      "sha256": "d555eb098799e1b37901f2688c3e7b2416884cffbf586d0ccf1b9419188e2b80",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/cni-image/registry-fixture.sh",
+      "sha256": "98d219ac61660702a286d4e439a65d7a5ade6748e65bf995b86ae8aa95763956",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/cni-image/test.sh",
+      "sha256": "a2c4a31c65710c6bd7c5a7db38b9c759c9bb4e14bbf24b24e1b72648af91306a",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/containerd-durability/test.sh",
+      "sha256": "80958ada5dec5a4ba59e1fb793a83672dda31a2ed00d3e4eaf8c9aaec4bb6f00",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/cp-uplink/test-admin-gateway.py",
+      "sha256": "dcdfff348e6b90e7d5a7665670f487d0e9dca0f227c589763fee562b13fc96c4",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/cp-uplink/test-bgp.py",
+      "sha256": "e7ceac502a359e73919426c05206151cc98df598252d1175501e6468eb0971f4",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/cp-uplink/test-routing.py",
+      "sha256": "80220146030bf63b406c2725615241ddcfcaa297f3c0eea34e46654903ee0ae2",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/cp-uplink/test.py",
+      "sha256": "d81b4fe1b04d484bda492172b047e850215e4b6f4131e2ec24b879653abc843b",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/cp-uplink/test.sh",
+      "sha256": "84a4089a7c4dec84485a87b843fd5c89eaa8de51a6704222fb8d53ae2f46b429",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/daemonset-selection/test.sh",
+      "sha256": "1ff4b9ac0c8efe6869ecb3a777ea6803fa201b00c2c77b5cc007da28c857e6d1",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/disable-gro/test.py",
+      "sha256": "7ae31734af2032a0ab1990bc2503dbd5d561160f6ba6c4a19a85489ec5dd3c18",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/dpf-enrollment/test.sh",
+      "sha256": "3172c0b3c2af8c2c36ca724dcb7ba6b9a3795a0e998021098f1cdd7e4bf33c94",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/dpf-flannel/test.sh",
+      "sha256": "1f174d2c504febbea1afabe48398bbe8f073944d677a0af57cbbb285a8d3c734",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/dpf-health/test.sh",
+      "sha256": "8d1681ef0fded90cd854e79c5c5dc6b41ef0f25a5aa19a67cf215ea2c636a797",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/dpf-lifecycle/test.sh",
+      "sha256": "28322106d41f1c73f814a99fa72abd5af556d6c19244514691f1c3012f762d78",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/dpf-owner-topology/test.sh",
+      "sha256": "fd64210696ada606cf6432021b9b029accddd018580b91b110db5c22eab5fe31",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/dpu-host-port/test.sh",
+      "sha256": "5c918e92f46db5497d50a1f7670ff2e07223c4f6e6961916ea07132e9d5f848c",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/dpu-image/test.sh",
+      "sha256": "880d633b438d5e07728f18a7d8f0c8a0741ecf6df7fafe1b7fb1da9498296eb5",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/dual-uplink/discovery.sh",
+      "sha256": "b3bf91fc66375e4b0ead2ff7462b138a09b19ae2096c3e8201042efa5a527dbe",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/dual-uplink/test.py",
+      "sha256": "c63d6ea61ab419dfffdbcf04a21c57a4359dfd4b66685deea8cf40452dd27c16",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/evpn-gateway/test.sh",
+      "sha256": "a19f81d7b1fd99b95e26666992be147d257ef347eee919fe8f020dee022b0bcd",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/evpn-gateway/test_gateway.py",
+      "sha256": "98a76e98eb8d7e748007f4dad876770c62cdea1bf5e1651a558cfec9289f7f03",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/evpn-gateway/testdata/tenant-route.json",
+      "sha256": "9b0f176602012d47ecdbae702bb9008b5d9da5ead2fdebf32c148733441972dc",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/external-fmds/test.sh",
+      "sha256": "effe9a4c5a1ec51822865134372d3285bbad5a6632c186e032092ee5bc9fed0a",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/fabric-nat/test.py",
+      "sha256": "9112bff6edbd915a63e494fc0dbad37e1474a39c00d2f90fd775862a389eda61",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/fabric-routing/README.md",
+      "sha256": "54203d239d1da99d66c3bfb160c246738476a6ef4ce15c84da9d30008c0bf688",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/fabric-routing/peer.sh",
+      "sha256": "c2786314d1ac19122790c9550428467e21d61b0d4735a6d0313c9f9f6d86edc2",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/fabric-routing/run.py",
+      "sha256": "4dae5a3a46c9dae0c8054eafa389b3966da88cfbd2674c47e1b6a76b5f1ddb4c",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/fabric-routing/vm.yaml",
+      "sha256": "771cee1c5c30bdb4baf44c3563f45bd4748a160f7738fc86efc88a483740c3ed",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/factory-identity/test.sh",
+      "sha256": "a09b36efa8b7f0732877238bdc0095fca17401914e2fff69ab573f1dd5dc48db",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/finalization-diagnostics/test-collector.py",
+      "sha256": "f7e9be9c4f7cc70b1220b6a7dea38184b3cfbaed90e54b221da3decf4b681776",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/finalization-diagnostics/test.sh",
+      "sha256": "c610afbcb69ccaf956aeaad761b7a0a4db77f218ce8fea6d5945758abd79eddf",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/finalization-diagnostics/testdata/command.sh",
+      "sha256": "2d029d00b164106f70b511d6eeca40aea70f016d4651b86123172b5988d49f6e",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/first-boot-activation/test-unit-ordering.py",
+      "sha256": "157c912440ff8ab2acb81e9c5fa2ea2d92c16e53e6926566c08ef25c87b6f75e",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/first-boot-activation/test.sh",
+      "sha256": "5fbf1c4ee07bb74dd3d263539d425ba08464fe67cac08e441273e93204bfe7fa",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/flavor-live/README.md",
+      "sha256": "273623a90ac9c262324451c26ff491a47e06dc50e9ed2d919749783c4e06ddcc",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/flavor-live/guest-test.py",
+      "sha256": "9312994ddbae4149737660d703e9d7dbd710446be798f335aa857c935e0fe2d2",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/hbn-chart/test.py",
+      "sha256": "99574b38bdd8b8e3ae0e68e23bd128673357cfdc6f007ed0edaad2d371d36fa1",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/hbn-chart/test.sh",
+      "sha256": "c8683aecf53faaf2887f8bd9153e7e131c7e47dde7e02e0a12df286e490780f2",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/host-count/test.py",
+      "sha256": "f257a60ead78ba505a7b43f78a5a613372037e8d959996c1d850ffb875827ed5",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/host-count/test.sh",
+      "sha256": "13c42b228abb4f0e245c5d54f9e0eae575eab271819f1094b8d9937d59fb317e",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/host-os-config/test.sh",
+      "sha256": "4d5c87abe83aecb012bdc5de10e77807558a18276418810f4ec33a96179fa8e6",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/host-platform/test.sh",
+      "sha256": "b2fcdc19c62ed8f5254aedab97f2bbe6b6c9605b02bbd8e738f1e14c28a84229",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/image-cleanup/test.sh",
+      "sha256": "469f5d1078d57840de000e0cc02cdd264298e6584f0371e696d8ed4768bfe9d5",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/image-split/test.sh",
+      "sha256": "84e069d384d876057e9e53bc8e405a87741a97e20d5cb4fdea5f33a19dbd192b",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/image-topology/kubectl-fixture.py",
+      "sha256": "fe3c0b432f32c266a6941074bdab6daa8f22904dcaeebd865d78b2b3f3906333",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/image-topology/test-topology.py",
+      "sha256": "4979b35eadb27cdee610be107975fde6f5f343296d8035ca4b86816c96b8b6d0",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/image-topology/test.sh",
+      "sha256": "b8905f7a38ba12202dc766fdb151daca86c053bc7ff6ecffa13895d14e9471c4",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/jumbo-host-link/test.sh",
+      "sha256": "8d05411f8c284b3ff638bf7940f2c417b3528c6c777073bce99b7cc370897f6f",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/kine-debug/test.sh",
+      "sha256": "b6656011a99c148f3b53fd87fb7d8b13522eb50182e9e23f8a17085e26b5d365",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/lab-lifecycle/test.py",
+      "sha256": "778b5b726df25169e4f2b96c036904a80ac06e84f6b586dd3481b287c019167a",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/lab-lifecycle/test.sh",
+      "sha256": "9b0dbda313d03354a250975d14c64144ec18666b66a842fe83f2e5d83481dbd8",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/lldp-mountpoint/test.sh",
+      "sha256": "73f168af20d5f5ab4ed54cb42cf310a5cdec91e7cd0513c6b0857a440509066a",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-doca/supervisor.fixture",
+      "sha256": "8a6aaa09e030566fa6289e16e13bee79a1fec2d617cfbee2cfcfa29d47fd72a4",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-doca/test-flavor-selection.py",
+      "sha256": "a20158d00821e89f9a5d340a7e4b50c0ed4e5120f2d47ad10bc110051ccebda1",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-doca/test-image-cleanup.py",
+      "sha256": "fef6ef10cb096e9a1e4fa21aa1f74263d5affd7cb3f1569cd6bb3c21ee74ea99",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-doca/test-native-network.py",
+      "sha256": "67cd2a81ff6b00b205b377044eae6a7478bd1a8a0c65231a305ebee230c0b82c",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-doca/test-native-ovs.py",
+      "sha256": "263ccacf2cec92f3f7c32533c8bd11c3fa0422a3936db6b8685d0e34fbf4e2fe",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-doca/test-spark.py",
+      "sha256": "fc2851149d48d85f98199ce11700255b000f013d74dea29109f3e634fd4fe042",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-doca/test-stock-cni.py",
+      "sha256": "c2aaf7346ec914bc8c4c5c1f83ef96ad186576fda104602ac0b9d82960539723",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-doca/test-verification.py",
+      "sha256": "64d8e0558f7e0bf47398393024c8b104c523c9b19b24306696198d0e3ec06551",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-doca/test.sh",
+      "sha256": "5f46dac086b51e6091be71d5f8aa557a8c96f85993f75dc46afca1d1612152c5",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-hbn/test.sh",
+      "sha256": "d8c3ddc1d5fc1c3af638f4dd1aef33dc61252dcd8c0f666761e56d5af38dd3c7",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/native-pci/live-test.sh",
+      "sha256": "0eb0e0fd2e5269682c98db779c7750baa7566b4c1bca544fd5925c6bd8b1d9f8",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/native-switchdev/live-test.sh",
+      "sha256": "3dd4b04eca500b8f8bdf901758cab7700301c0d4850b284343faf3e25e319065",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/native-test-discovery/test.sh",
+      "sha256": "f8a7359c2275462523aab80da0321b82c0b945772f270d75737d209fd9f76af8",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/normal-discovery/test.sh",
+      "sha256": "14103aaf1d3937390ede70d6421b90dc94021b7babe99ff048f6605120b0bec7",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/power-readiness/test.sh",
+      "sha256": "1e6612e43ac90e07b2ad23710b7395ccf507e16b0a253e4727e021f9518f229d",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/probe-budgets/test.py",
+      "sha256": "277ebc255ab36c2ab2efd90524c3ae48b4c6006b9f3f3bd5983410bf19494f88",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/probe-budgets/test.sh",
+      "sha256": "fcd1079877d343255308727c5a76465fe85fdede54f510c7307e0d3d868d5648",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/progress/test.sh",
+      "sha256": "ba5c55e35907513feaa4257f9aa98b1b3de12edff03c6ab42328532949dc4237",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/published-service-readiness/test-port-map.py",
+      "sha256": "1bdaaac71c3f50f440e75031b03f0108ce73b26bc95268fbd00ef99291c3cf36",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/published-service-readiness/test.sh",
+      "sha256": "69881fad050ef8306ade8c514ff5e4eeb671e81d1c7f68c8fa29718fe7b61f16",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/runtime-network-persistence/test.sh",
+      "sha256": "12028e79615bc882bfa6ec87eacd829470f9a4f9ea8ed4a0c384acee122ec551",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/scout-lifecycle/test.sh",
+      "sha256": "4de25c114ba8eb259676d09746cc332e8eab819a2c2470d588f29caed1531db2",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/self-hosted-control-plane/test-site-config.py",
+      "sha256": "2d81fc7aa0fe7fb8163b6ed9def46f2333799b8fb11165c8a0b2cc23286df861",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/self-hosted-control-plane/test.sh",
+      "sha256": "b4578c4d938dac01e8a813015a7a36c961520231c854aacff0648a76d9f6d43a",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/self-hosted-control-plane/testdata/nico-core-blank.yaml",
+      "sha256": "7e2b024000213f181fc510a4c945fa70cd91583867f4bf6040072f673c1dfe00",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/service-bgp/run.py",
+      "sha256": "190b4dcaa40e79e8df67e0e0566d11a5c396e163c687af6c4a00b603dfe908c5",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/site-agent-startup/test.sh",
+      "sha256": "d5121c90633eee7f47d4a8e1e6f6eb3da9c99f186c4663be11ea7a8b129f4b35",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/site-agent-startup/testdata/kubectl.sh",
+      "sha256": "2e5bebdde35ce08c3e32db5bbee7f1bdda5280d1116d3c2bac827b26e3b322fe",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/static-dpf-flavor/test.sh",
+      "sha256": "191069478c7f1757196da7d1955365aaa54e1209a235bc0bf1d18b0e157b45d6",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/tenant-bgp/test.sh",
+      "sha256": "98ab3d07194165cb297cf35b63fa5cd340d6842fdee3ad151b7cd71a6e4067ba",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/tenant-pair/test-rest.py",
+      "sha256": "4d6101b462980cd71a413a245bdfa411765544a6d111f32002ac7d85eed38826",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/tenant-pair/test-wrapper.py",
+      "sha256": "e5b39c872aaba1025f60ed6d6fd785c4c9c2cc5890c694cc00fec1e629a98791",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/tenant-pair/test.sh",
+      "sha256": "8c9fbcedd4acc36660fd10ee9b866b3ae75c9ba13df0973c93213bf3da30f3e3",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/tenant-pair/testdata/curl",
+      "sha256": "cf9ad8c240753cbf1c38123aa3920aaff1f857d3ff482c6e9bdb9510d654fca6",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/tenant-readiness/test.py",
+      "sha256": "362b94799997f30f15397bbdba32a967698f371099e5a7d20163d0e2fc748393",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/tenant-readiness/test.sh",
+      "sha256": "9b0dbda313d03354a250975d14c64144ec18666b66a842fe83f2e5d83481dbd8",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/tenant-readiness/testdata/command.py",
+      "sha256": "b41b81ededaa95788e9e4f795f9c0db90ac92ce07685d3fa9ba0fd272fd93d88",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/upstream-hardware/test.sh",
+      "sha256": "b843dac72919934d00ef6b067b592cf439d1cd2f628b1bbcbe2349045aa1eee9",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/tests/vendor-flint/guest.sh",
+      "sha256": "90d91e60bf24b07bfa084556996e85a737ba37b9c94239c836fdefef44dbad6d",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/tests/vendor-flint/test.sh",
+      "sha256": "89965c4e41e5bfe0cf8db199d60342a4e4f5ec4a324437ed3c95b02165d14e99",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/topology.sh",
+      "sha256": "e007395991138458e335c31444a56d6c14940db9eaae14d8be4d6c452ca6ba04",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/trusted-host-investigation.md",
+      "sha256": "5c15dab81c2e18b03d4ec545e859f1294ae48f9624e217540afccd3695e42a71",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/verify-admin-routes.py",
+      "sha256": "4e36d0c15b5d2d9098db880b88b2f4d4e6a657f6c7fac8e3fcd9e210c878487d",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/verify-control-plane-restart.sh",
+      "sha256": "2bcc20e50946303951c5bbc985c816540532a654837d8f2dab755c52a7389169",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/verify-dpf.sh",
+      "sha256": "515995ee77b51321a288da69183f2afa793bc1c7def890870bf4b50b0fe60ffc",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/verify-firmware.sh",
+      "sha256": "2d25a5925a3d37594754a7ebe4b427cb9562d105e41996717f2222e04b337652",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/verify-flint.sh",
+      "sha256": "b47b210264960fb9acd2ad0754d6801ef6dd966d35db7047297ad0cecbf05c41",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/verify-power-control.sh",
+      "sha256": "8e474a368bb53152312ea258964ce3a598db32aef74e97b3c86cf97c876679ab",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/verify-service-bgp.py",
+      "sha256": "7d90f931bd67efe48961575c46c2bd7a47da9f805b50775c7fae3e809d027ade",
+      "executable": false
+    },
+    {
+      "path": "examples/nico-local/verify-tenant.sh",
+      "sha256": "835459fc02558092638bd5a4ad0c8f25e0091f944471844f6f6c778b502838dc",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/verify.sh",
+      "sha256": "22147c9f46a4185679f5a88c872adc20ea6d0cf83f886c41625ab1aa5726955a",
+      "executable": true
+    },
+    {
+      "path": "examples/nico-local/vm.yaml",
+      "sha256": "d3693f3f47610c2c4a258a1272e8830da819145e6f3090a7b31af4343538e15b",
+      "executable": false
+    },
+    {
+      "path": "examples/run-test.sh",
+      "sha256": "e187229e0c9d11414c0284a73c6bbd3c1c0895ccaf6362ce17cd801c70eb7e87",
+      "executable": true
+    },
+    {
+      "path": "examples/test-support/error-reporting.sh",
+      "sha256": "9066954b8b24d7f793880324585d9ca10c77103b5a825c79d01b3c4df6819200",
+      "executable": false
+    },
+    {
+      "path": "examples/test-support/tests/error-reporting/test.sh",
+      "sha256": "5e27d900c84598b6ee464e7df88017ff7c56d1f1aeb63ee7f3b10b6ae773deab",
+      "executable": false
+    },
+    {
+      "path": "examples/test-support/tests/error-reporting/testdata/failure.sh",
+      "sha256": "8a31bc0b24b65b6fc05c53aba6f4f3dd1aac42f91231de16454daeb198d73aba",
+      "executable": false
+    }
+  ]
+}
