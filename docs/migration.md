@@ -14,7 +14,7 @@ Keep core unchanged until people have migrated. Copy and validate examples here 
 1. **Establish scope and migration gates (documented here).** Document ownership and current source coupling.
 2. **Add independent dependency and test tooling.** Define supported core releases and immutable library inputs using existing vm interfaces. Adapt the example harness for this checkout. Keep test fixtures local. Do not introduce stack YAML fields.
 3. **Import BMC Redfish.** Use it as a bounded first consumer of base images, BMC appliances, and packaged device/firmware dependencies where needed. Document build, startup, verification, and teardown.
-4. **Import NICo-local.** Include topology, example-specific images, scripts, configuration, and tests. Move example-only NICo lab configuration here; consume reusable NICo/BMC/DPU/ToR components from library.
+4. **Import NICo-local.** Include topology, example-specific images, scripts, configuration, and tests. Move example-only NICo lab configuration here; consume reusable NICo/BMC/DPU components from vmctl-library and generic ToR images from core.
 5. **Import DPF.** Include topology, configuration, provisioning, validation documentation, and example-specific child images. Consume packaged library devices and firmware. Consolidate reusable guest helpers in library where appropriate.
 6. **Verify migration and publish adoption instructions.** Reproduce the documented paths from independent checkouts and record known limitations, architecture requirements, and cleanup behavior. Core removal remains out of scope.
 

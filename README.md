@@ -17,7 +17,7 @@ This repository is being established alongside [vmctl](https://github.com/NVIDIA
 | Standalone DPF lab | `examples/dpf/` | Topology, DPF configuration, lab-specific child images, provisioning, validation, cleanup |
 | BMC Redfish lab | `examples/bmc-redfish/` | End-to-end BMC demonstration consuming library appliances |
 
-Reusable images, devices, and firmware belong in vmctl-library. Minimal tutorials for core features remain in vmctl: getting started, network services, port publishing, PXE, network links, pairing, and volumes. The disposition of `k8s-vm-runtime` and `ubuntu-worker` remains open and is excluded from the initial imports.
+Product images, devices, and firmware belong in vmctl-library. Base OS and generic DHCP/NAT/PXE/ToR images remain in core. Minimal tutorials for core features remain in vmctl: getting started, network services, port publishing, PXE, network links, pairing, and volumes. The disposition of `k8s-vm-runtime` and `ubuntu-worker` remains open and is excluded from the initial imports.
 
 ## Usage contract
 
