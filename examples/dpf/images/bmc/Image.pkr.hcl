@@ -100,7 +100,7 @@ source "qemu" "bmc" {
   format               = "qcow2"
   use_backing_file     = true
   skip_compaction      = true
-  disk_size            = "8G"
+  disk_size            = "${max(8, ceil(var.vm_parent_virtual_size_bytes / 1073741824))}G"
   output_directory     = "output/bmc"
   vm_name              = "bmc.qcow2"
   memory               = 1024

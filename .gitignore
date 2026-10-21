@@ -25,3 +25,4 @@ __pycache__/
 # Local source composition; submodules under deps/ remain tracked.
 /.source-workspace/
 /.source-workspace.lock
+/examples/dpf/images/node/inputs/

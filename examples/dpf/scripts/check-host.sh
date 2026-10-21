@@ -7,6 +7,5 @@ set -euo pipefail
 client=$(readlink -f "$(command -v vm)")
 pid=$(systemctl --user show vm-daemon.service -p MainPID --value)
 [[ $pid =~ ^[1-9][0-9]*$ ]] || { echo 'vm-daemon.service is not running.' >&2; exit 1; }
-daemon=$(readlink -f "/proc/$pid/exe")
-[[ $client == "$daemon" ]] || { printf 'vm client and daemon differ: %s / %s\n' "$client" "$daemon" >&2; exit 1; }
+python3 "$(dirname -- "$0")/check-daemon.py" "$client"
 printf 'Using %s with native KVM\n' "$client"

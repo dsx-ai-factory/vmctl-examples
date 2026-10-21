@@ -73,7 +73,7 @@ source "qemu" "node" {
 build {
   sources = ["source.qemu.node"]
   provisioner "file" {
-    source = "../../versions.env"
+    source = "inputs/versions.env"
     destination = "/tmp/dpf-versions.env"
   }
   provisioner "file" {
