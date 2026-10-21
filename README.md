@@ -3,37 +3,41 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# vmctl-examples
+# Example labs
 
-## Source dependency workflow
+These labs show what's possible with vmctl: networks of machines, management
+controllers, and virtual devices working together. Browse them for ideas, then
+adapt a topology to the behavior you want to explore.
 
-Use a recursive clone and `./source-workspace -- COMMAND ...` for source builds.
-See [pinned source dependencies](docs/source-dependencies.md) for setup,
-commands, prerequisites, and the validation boundary. Published artifacts are
-not required for this interim source workflow.
+Each example includes a runnable starting point. When you want to try one,
+follow its setup, verification, and cleanup instructions.
 
-Complete labs built with vmctl and reusable vmctl-library components.
+## Choose a lab
 
-This repository is being established alongside [vmctl](https://github.com/NVIDIA-dev/vmctl) and [vmctl-library](https://github.com/NVIDIA-dev/vmctl-library). It contains initial source copies of NICo-local, DPF, and BMC Redfish, including their tests and shared example test support. The source workspace supplies core/library paths from pinned submodules. Existing examples in core remain available until live qualification and migration are complete.
+| Lab | What you can do |
+| --- | --- |
+| [NICo local](docs/user/nico.md) | Build a local topology, enroll machines, and configure tenant networking |
+| [DPF](docs/user/dpf.md) | Run DPF provisioning and management workflows |
+| [BMC Redfish](docs/user/bmc.md) | Exercise an end-to-end BMC and Redfish workflow |
 
-## Initial scope
+For a smaller introduction to vmctl, start with the core
+[first-VM tutorial](https://github.com/NVIDIA-dev/vmctl/blob/main/docs/user/first-vm.md).
 
-| Example | Intended location | Ownership |
-| --- | --- | --- |
-| NICo local lab | `examples/nico-local/` | Topology, lab-specific child images, enrollment, tenant configuration, validation, cleanup |
-| Standalone DPF lab | `examples/dpf/` | Topology, DPF configuration, lab-specific child images, provisioning, validation, cleanup |
-| BMC Redfish lab | `examples/bmc-redfish/` | End-to-end BMC demonstration consuming library appliances |
+## Prepare to run
 
-Product images, devices, and firmware belong in vmctl-library. Base OS and generic DHCP/NAT/PXE/ToR images remain in core. Minimal tutorials for core features remain in vmctl: getting started, network services, port publishing, PXE, network links, pairing, and volumes. The disposition of `k8s-vm-runtime` and `ubuntu-worker` remains open and is excluded from the initial imports.
+Follow [source workspace setup](docs/source-dependencies.md) to obtain the
+pinned library and core sources. Each lab describes its topology, inputs, and
+tested behavior.
 
-## Usage contract
+Use the installed `vm` command. Run commands from the
+source workspace when the guide requires core or library paths. Build parent
+images before child images, then follow the lab's startup and validation steps.
 
-Each migrated example must identify supported `vm` versions, host prerequisites, pinned source dependencies, expected resource needs, execution steps, validation, and cleanup. A recursive clone supplies library and core sources; unrelated sibling checkouts are not required. Published artifacts can replace these source builds when CD supports them.
+## Verify and clean up
 
-Examples use `vm` from PATH. Each image recipe owns a self-contained `build/` context. Preserve existing stack YAML semantics and logical artifact names during extraction.
+Use the checks in the selected lab's guide to verify the behavior you need.
+A successful image build alone does not establish that provisioning or network
+forwarding works. Each lab records its tested scope and remaining limitations.
 
-See [the migration plan](docs/migration.md) and [the source-copy review](docs/initial-pr.md).
-
-## Source-copy status
-
-See [the import manifest](docs/import-manifest.json) for file hashes and executable flags. Source files are copied without behavioral changes from the local working tree; the manifest does not assert that the snapshot matches a committed core revision. Generated VM images, caches, and ignored build inputs are excluded. Binary device test fixtures are retained. No build, boot, publication, or migration-completion claim is made by this import.
+Use that lab's cleanup commands when finished. Removing the source workspace
+does not stop or remove running VMs.
