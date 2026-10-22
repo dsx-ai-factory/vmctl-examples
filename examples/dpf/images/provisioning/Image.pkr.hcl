@@ -32,7 +32,6 @@ source "qemu" "node" {
   iso_checksum = var.vm_parent_checksum
   disk_image = true
   qemu_binary = "qemu-system-aarch64"
-  accelerator = "kvm"
   machine_type = "virt"
   cpu_model = "host"
   efi_boot = true
