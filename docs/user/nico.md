@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# NICo local lab
+# NICo lab
 
 Model a small fleet with a control plane, a top-of-rack switch, and compute
 systems that each have a DPU and management controllers.

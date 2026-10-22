@@ -41,8 +41,8 @@ topologies to explore rack-scale workflows:
 
 | Lab | Why you might choose it |
 | --- | --- |
-| [NICo local](docs/user/nico.md) | Explore discovery, provisioning, and tenant networking across a control plane, switch, compute systems, DPUs, and BMCs |
 | [DPF](docs/user/dpf.md) | Follow DPF provisioning and DPU software management across management and DPU clusters |
+| [NICo](docs/user/nico.md) | Explore discovery, provisioning, and tenant networking across a control plane, switch, compute systems, DPUs, and BMCs |
 
 ## Prepare to run
 
