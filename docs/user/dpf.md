@@ -20,3 +20,8 @@ The [lab sources](../../examples/dpf/) provide the stack and workflows. Start
 with that topology, then adapt it to the provisioning question you want to
 answer. Its validation records distinguish build checks from live provisioning
 and forwarding checks.
+
+Direct builds from the [examples](https://github.com/NVIDIA-dev/vmctl-examples) checkout currently need dependency-path
+updates: `build.sh` expects `library/nico/source.env` at the repository
+root, where it is absent. End-to-end deployment from this checkout has not
+been qualified.
