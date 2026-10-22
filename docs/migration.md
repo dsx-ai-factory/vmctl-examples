@@ -54,8 +54,7 @@ The parent and child changes are coupled and must be adopted together. Existing 
 
 ## Source-submodule adoption
 
-The interim acceptance gate is now a recursive clone that builds and tests
-without manually arranged sibling repositories. See [source dependencies](source-dependencies.md).
-Earlier published-artifact requirements describe the eventual CD model, not a
-prerequisite for this phase. The source workspace supplies pinned dependencies
-without changing core. Live builds and deployment acceptance remain required.
+Recursive clones record the pinned source dependencies. See
+[source dependencies](source-dependencies.md). Direct checkout builds still
+require dependency-path fixes; a recursive clone alone does not establish
+build or deployment acceptance.
