@@ -29,7 +29,7 @@ software image layer, then deploy a workload on it.
 | [Getting started with vmctl](https://github.com/NVIDIA-dev/vmctl/blob/main/GETTING_STARTED.md) | Connect an Ubuntu VM to a private network with DHCP and NAT |
 | [Four-VM PXE lab](https://github.com/NVIDIA-dev/vmctl/blob/main/examples/simple-pxe/README.md) | Learn how DHCP and PXE install an Ubuntu VM over the network |
 | [BMC and Redfish](docs/user/bmc.md) | Explore out-of-band management and automated provisioning |
-| [Extend Ubuntu with MicroK8s](https://github.com/NVIDIA-dev/vmctl/blob/main/examples/microk8s/README.md) | On x86_64 or AArch64, extend vmctl's reusable Ubuntu library image with MicroK8s, then deploy and publish an nginx workload |
+| [Extend Ubuntu with MicroK8s](https://github.com/NVIDIA-dev/vmctl/blob/main/examples/microk8s/README.md) | Extend vmctl's reusable Ubuntu library image with MicroK8s, then deploy and publish an nginx workload |
 
 For the smallest introduction to vmctl, start with the core
 [first-VM tutorial](https://github.com/NVIDIA-dev/vmctl/blob/main/docs/user/first-vm.md).
