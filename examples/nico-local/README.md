@@ -5,6 +5,9 @@ SPDX-License-Identifier: Apache-2.0
 
 # NICo DPF bare-hardware lab
 
+The optional [stock-BFB RShim profile](rshim/README.md) uses the unchanged NVIDIA
+bundle while retaining NICo's Redfish provisioning flow.
+
 A prepared NICo/DPF control plane, an FRR ToR, and three modeled systems on
 Spark: each has a tenant host, an ARM64 DPU, and two BMCs. Hosts and DPUs start
 with empty disks and use native discovery, provisioning, and tenant allocation.

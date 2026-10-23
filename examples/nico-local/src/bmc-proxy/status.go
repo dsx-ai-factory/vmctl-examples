@@ -27,6 +27,9 @@ func (p *proxy) installStatus(ctx context.Context) (status installermedia.Status
 		}
 	}()
 	status.Phase = "waiting"
+	if p.rshim != nil {
+		return p.rshim.status(), nil
+	}
 	if p.media == nil {
 		return status, nil
 	}

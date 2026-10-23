@@ -5,6 +5,9 @@ SPDX-License-Identifier: Apache-2.0
 
 # Standalone DPF lab
 
+For installation of the unchanged NVIDIA BFB through HostAgent and RShim,
+use the [stock-BFB profile](rshim/README.md).
+
 This example defines the ARM64 hardware and Kubernetes foundation for testing
 DPF against vmctl's mock mlx5 device and the repository DPU OS. It has one
 [stack file](vm.yaml), a [role image recipe](images/node/Image.pkr.hcl), and

@@ -140,8 +140,9 @@ if rg -n 'systemResetPath|BootSourceOverride|BFB-URL:' "$example_dir/src/bmc-pro
   exit 1
 fi
 grep -Fq 'mediaAddress:' "$example_dir/src/bmc-proxy/main.go"
-grep -Fq 'dhcp_relay_manifest=/tmp/nico-local-dhcp-relay-dpf.yaml' \
+grep -Fq 'install -m 0644 /tmp/nico-local-dhcp-relay-dpf.yaml' \
   "$lab_dir/provision.sh"
+grep -Fq '/usr/share/nico-local/k8s/dhcp-relay.yaml' "$lab_dir/provision.sh"
 grep -Fq 'command: [/nico-local-dhcp-relay]' \
   "$lab_dir/k8s/dhcp-relay-dpf.yaml"
 if rg -n 'python|relay.py|ConfigMap|NICO_LOCAL_REGISTRY' \

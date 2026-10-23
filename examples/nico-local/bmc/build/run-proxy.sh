@@ -3,6 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 . /etc/vm/environment
+if [ "${NICO_LOCAL_BFB_MODE:-}" = stock-rshim ]; then
+  export NICO_LOCAL_BFB_MODE
+fi
 . /usr/local/libexec/vm-interface-discovery
 case "$(uname -m)" in
   x86_64|amd64) slot=01:00.0 ;;

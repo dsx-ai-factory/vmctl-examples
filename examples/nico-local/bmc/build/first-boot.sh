@@ -94,5 +94,9 @@ fi
 netplan apply
 systemctl enable --now vm-bmc-mock.service
 if [ "$BMC_MACHINE_ROLE" = dpu ]; then
+  if [ "${NICO_LOCAL_BFB_MODE:-}" = stock-rshim ]; then
+    systemctl enable --now nico-local-rshim.service
+    timeout 30s sh -c 'until test -c /dev/rshim0/boot; do sleep 1; done'
+  fi
   systemctl enable --now nico-local-bmc-proxy.service
 fi

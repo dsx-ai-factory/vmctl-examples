@@ -6,6 +6,13 @@ set -euo pipefail
 
 readonly EXAMPLES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
+example_source_files() {
+  # Generated contexts can contain imported library recipes and tests. They
+  # are build inputs, not additional example sources or catalog entries.
+  find "$EXAMPLES_DIR" -type d \
+    \( -name output -o -path '*/build/inputs' \) -prune -o -type f "$@"
+}
+
 validate_image_checksums() {
   local template checksum_line checksum_count=0
   while IFS= read -r template; do
@@ -21,7 +28,7 @@ validate_image_checksums() {
       printf '  hint: use the source-local checksum manifest or vm_parent_checksum\n' >&2
       return 1
     done < <(grep -E '^[[:space:]]*iso_checksum[[:space:]]*=' "$template" || true)
-  done < <(find "$EXAMPLES_DIR" -type f -name 'Image.pkr.hcl' -print | LC_ALL=C sort)
+  done < <(example_source_files -name 'Image.pkr.hcl' -print | LC_ALL=C sort)
   if (( checksum_count == 0 )); then
     printf 'Example Packer image checksum declarations are missing.\n' >&2
     return 1
@@ -52,7 +59,7 @@ validate_state_directory_defaults() {
       printf '  declaration: %s\n' "${line#*:}" >&2
       printf '  hint: use the default user state directory or VM_STATE_DIR\n' >&2
       return 1
-    done < <(find "$EXAMPLES_DIR" -type f \
+    done < <(example_source_files \
       \( -name '*.sh' -o -name '*.md' -o -name '.Just' \) -print0)
   done
 }
@@ -64,7 +71,7 @@ example_test_cases() {
     relative=${case_dir#"$EXAMPLES_DIR"/}
     key=${relative/\/tests\//\/}
     printf '%s\t%s\n' "$key" "$script"
-  done < <(find "$EXAMPLES_DIR" -type f -path '*/tests/*/test.sh' -print | LC_ALL=C sort)
+  done < <(example_source_files -path '*/tests/*/test.sh' -print | LC_ALL=C sort)
 }
 
 list_tests() {

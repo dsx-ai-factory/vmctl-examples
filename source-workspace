@@ -3,7 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run a command against the pinned source dependency workspace."""
 import os
+import fcntl
+import importlib.util
 from pathlib import Path
+import subprocess
 import sys
 
 root = Path(__file__).resolve().parent
@@ -12,8 +15,29 @@ helper = library / 'scripts/source-workspace.py'
 if not helper.is_file():
     sys.exit('Missing source-workspace tooling in the pinned library.\n'
              'Initialize the required submodules: git submodule update --init --recursive')
+core = root / 'deps/vmctl'
+if not (core / 'devices/rshim/main.go').is_file():
+    sys.exit('Missing the pinned core with RShim support.\n'
+             'Initialize the required submodules: git submodule update --init --recursive')
 try:
-    os.execv(sys.executable, [sys.executable, str(helper), '--consumer', str(root),
-                             '--kind', 'examples', *sys.argv[1:]])
-except OSError as error:
-    sys.exit(f'Cannot start source workspace: {error}')
+    # Keep composition and cleanup in the shared library helper, while letting
+    # examples select their own minimum core independently of the library pin.
+    spec = importlib.util.spec_from_file_location('workspace', helper)
+    workspace = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(workspace)
+    destination = root / '.source-workspace'
+    with (root / '.source-workspace.lock').open('w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        workspace.materialize(destination, workspace.plan(core, library, root, 'examples'))
+        command = sys.argv[1:]
+        if command[:1] == ['--']:
+            command = command[1:]
+        if command:
+            subprocess.run(command, cwd=destination,
+                           env=dict(os.environ, VMCTL_SOURCE_ROOT=str(destination)), check=True)
+        else:
+            print(destination)
+except subprocess.CalledProcessError as error:
+    sys.exit(error.returncode if error.returncode > 0 else 1)
+except (OSError, ValueError) as error:
+    sys.exit(f'Cannot prepare source workspace: {error}')
