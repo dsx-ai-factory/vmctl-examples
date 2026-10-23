@@ -56,11 +56,11 @@ console, waits for cloud-init, and checks the boot ID against the paired DPU.
 The existing DPF, tenant, power-control and restart checks remain required.
 Native ARM64 validation has passed the image builds, stock-BFB artifact
 publication, DPF's BFB Ready check, and runtime control-plane startup. Full
-qualification is currently blocked by a core vmctl network-namespace ownership
-failure during DPU restart and failed-launch recovery. Redfish installation,
-serial login, native HBN, tenant traffic and restart recovery have not yet
-passed this profile's live test. Local tests do not establish HBN dataplane
-compatibility.
+qualification initially stopped on core vmctl namespace startup and failed-launch
+recovery errors. PR #284 fixes those paths; recovery and removal of the retained
+stack passed, and a clean NICo rerun is in progress. Redfish installation, serial
+login, native HBN, tenant traffic and restart recovery have not yet passed this
+profile's live test. Local tests do not establish HBN dataplane compatibility.
 
 For recovery, enter `vm shell nico-local-dpf-dpu-bmc-1`, then run
 `sudo screen /dev/rshim0/console` (install `screen` if needed). The public lab
