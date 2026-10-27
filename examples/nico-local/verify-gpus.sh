@@ -32,7 +32,7 @@ check_host() {
   if ! jq -e --argjson slot "$number" --argjson tray "$((number - 1))" '
       length == 4
       and all(.[]; (.name | test("GB200"))
-        and .platform_info.chassis_serial == "NVLOCAL-RACK-1"
+        and .platform_info.chassis_serial == "NVLOCALRACK01"
         and .platform_info.slot_number == $slot
         and .platform_info.tray_index == $tray
         and .platform_info.host_id == 1

@@ -35,7 +35,7 @@ def add_gpu_tray(stack, number):
     stack["devices"][source] = {
         "build": "../../devices/nvidia_gpu",
         "parameters": {
-            "chassis_serial": "NVLOCAL-RACK-1",
+            "chassis_serial": "NVLOCALRACK01",
             "slot_number": str(number),
             "tray_index": str(number - 1),
             "host_id": "1",

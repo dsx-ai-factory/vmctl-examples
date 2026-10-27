@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+import unittest.mock
 
 import yaml
 
@@ -38,6 +39,22 @@ class ControlPlaneUplinkTest(unittest.TestCase):
         for count in range(1, 8):
             with self.subTest(count=count):
                 self.check_topology(RENDERER.render(count), count)
+
+    def test_gpu_tray_parameters_survive_nvidia_smi(self):
+        # nvidia-smi on Blackwell reports at most 13 chassis serial characters;
+        # a longer serial reaches NICo cut short and misses the switch inventory.
+        with unittest.mock.patch.dict(os.environ, {'NICO_LOCAL_GPU_HOSTS': '1,2'}):
+            stack = RENDERER.render(2)
+        for number in (1, 2):
+            with self.subTest(host=number):
+                parameters = stack['devices'][f'gpu-tray-{number}']['parameters']
+                self.assertLessEqual(len(parameters['chassis_serial']), 13)
+                self.assertEqual((parameters['slot_number'], parameters['tray_index']),
+                                 (str(number), str(number - 1)))
+                bindings = sorted(stack['vms'][f'nico-local-dpf-host-{number}']['devices'])
+                # GPU bindings sort after the host's NIC, which keeps its PCI slot.
+                self.assertEqual(bindings[-4:], [f'tray_gpu{gpu}' for gpu in range(4)])
+                self.assertLess(bindings.index('nic'), bindings.index('tray_gpu0'))
 
     def test_fresh_deployment_inventory_limit_is_independent_of_switch_capacity(self):
         for count in (0, 8):
