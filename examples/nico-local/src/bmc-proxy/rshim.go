@@ -35,6 +35,7 @@ type rshimInstaller struct {
 	digest string
 	client *http.Client
 	mu     sync.Mutex
+	closed bool
 	job    installermedia.Status
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -73,7 +74,7 @@ func newRshimInstaller(root string, pin []byte, client *http.Client) (*rshimInst
 		return nil, err
 	}
 	if r.job.Phase == "installing" || r.job.Phase == "waiting" {
-		r.job.Phase, r.job.Error = "failed", "BMC restarted during installation; submit a new provisioning request"
+		r.job.Phase, r.job.Error = "failed", "BMC restarted during installation; resubmit the provisioning request"
 		if err := r.save(); err != nil {
 			return nil, err
 		}
@@ -111,15 +112,23 @@ func (r *rshimInstaller) save() error {
 func (r *rshimInstaller) start(selection dpfSelection, config []byte) (installermedia.Status, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.closed {
+		return installermedia.Status{}, errors.New("RShim installer is closed")
+	}
 	identity := sha256.Sum256([]byte(selection.bfbURL + "\x00" + selection.configURL + "\x00" + string(config)))
 	id := hex.EncodeToString(identity[:16])
-	if r.job.RequestID == id {
+	// Preserve successful-request idempotency: an HTTP retry must not reflash
+	// an installed DPU. Failed attempts, including BMC recovery, can be retried.
+	if r.job.RequestID == id && r.job.Phase == "booted" {
 		return r.job, nil
 	}
 	if r.done != nil {
 		select {
 		case <-r.done:
 		default:
+			if r.job.RequestID == id {
+				return r.job, nil
+			}
 			return installermedia.Status{}, errors.New("another RShim installation is still running")
 		}
 	}
@@ -137,13 +146,16 @@ func (r *rshimInstaller) start(selection dpfSelection, config []byte) (installer
 		return installermedia.Status{}, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Minute)
-	r.cancel, r.done = cancel, make(chan struct{})
+	done := make(chan struct{})
+	r.cancel, r.done = cancel, done
 	go func() {
-		defer close(r.done)
 		defer cancel()
 		err := r.install(ctx, selection.bfbURL, configPath)
 		r.mu.Lock()
 		defer r.mu.Unlock()
+		// Publish completion before releasing the mutex so a failed status is
+		// immediately retryable, and close only this attempt's channel.
+		defer close(done)
 		if err != nil {
 			log.Printf("bmc-proxy: stock BFB installation failed: %v", err)
 			r.job.Phase, r.job.Error = "failed", "RShim installation failed; inspect the BMC installation log"
@@ -160,6 +172,7 @@ func (r *rshimInstaller) start(selection dpfSelection, config []byte) (installer
 
 func (r *rshimInstaller) close() {
 	r.mu.Lock()
+	r.closed = true
 	cancel, done := r.cancel, r.done
 	r.mu.Unlock()
 	if cancel != nil {

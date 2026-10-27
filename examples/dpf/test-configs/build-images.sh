@@ -23,7 +23,13 @@ ENTRYPOINT ["/dummydpuservice"]
 DOCKER
 docker build --platform linux/arm64 -t "$dummy" "$output/dummy"
 docker build --platform linux/arm64 -t "$netutils" -f Dockerfile.netutils .
-docker save -o "$output/images.tar" "$dummy" "$netutils"
-printf '%s\n%s\n' "$dummy" "$netutils" >"$output/references"
+# Stage infrastructure images with the service images. Deployment must not
+# depend on a public pull, and the registry cannot pull its own first image.
+registry=docker.io/library/registry:2.8.3
+forwarder=docker.io/alpine/socat:1.8.0.3
+docker pull --platform linux/arm64 "$registry"
+docker pull --platform linux/arm64 "$forwarder"
+docker save -o "$output/images.tar" "$dummy" "$netutils" "$registry" "$forwarder"
+printf '%s\n' "$dummy" "$netutils" "$registry" "$forwarder" >"$output/references"
 (cd "$output" && sha256sum images.tar >SHA256SUMS)
 printf 'Native DPF test images: %s\n' "$output"

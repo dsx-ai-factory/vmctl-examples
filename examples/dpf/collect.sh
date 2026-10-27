@@ -64,7 +64,9 @@ for pod in $names; do
 done
 GUEST
 then echo 'Could not collect complete BFB registry diagnostics.' >&2; status=1; fi
-if vm shell dpf-stock-management -- sudo bash -se >"$artifacts/reports.tgz" <<'GUEST'
+reports=$(mktemp "$artifacts/.reports.XXXXXX")
+trap 'rm -f -- "$reports"' EXIT
+if vm shell dpf-stock-management -- sudo bash -se >"$reports" <<'GUEST'
 set -euo pipefail
 # A DPUSet-only provisioning run does not create upstream Ginkgo reports.
 if [[ -d /var/lib/dpf/reports ]]; then
@@ -74,7 +76,13 @@ else
 fi
 GUEST
 then
-    if [[ ! -s $artifacts/reports.tgz ]]; then rm -- "$artifacts/reports.tgz"; fi
+    if [[ ! -s $reports ]]; then
+        rm -f -- "$artifacts/reports.tgz"
+    elif tar -tzf "$reports" >/dev/null; then
+        mv -- "$reports" "$artifacts/reports.tgz"
+    else
+        echo 'Could not collect upstream test reports: invalid archive.' >&2; status=1
+    fi
 else
     echo 'Could not collect upstream test reports.' >&2; status=1
 fi

@@ -20,8 +20,10 @@ NICo's separate stock profile retains vendor DOCA OVS/HBN/CNI.
 The stack has six VMs: management, DPU control plane, two hosts and two DPUs.
 Allow at least 64 GiB guest RAM plus host/build overhead, native ARM64 KVM,
 and the installed `vm` client matching its user daemon. The core dependency
-must include merged PR #274, and the library must include its native mlx5
-bridge fix (PR #9). Both are pinned by this checkout. Build and operate from
+must include the RShim feature from [PR #274](https://github.com/NVIDIA-dev/vmctl/pull/274)
+and startup/recovery fixes from [PR #284](https://github.com/NVIDIA-dev/vmctl/pull/284).
+The library must include its native mlx5 bridge fix (PR #9).
+These dependencies are pinned by this checkout. Build and operate from
 the composed workspace:
 
 ```sh
@@ -35,6 +37,23 @@ bash examples/dpf/bootstrap.sh
 bash examples/dpf/configure.sh /absolute/path/dpf-images
 bash examples/dpf/provision.sh /absolute/path/reboot-evidence
 ```
+
+The test-image archive includes the registry and API-forwarder images; rebuild
+older archives with `test-configs/build-images.sh` if configuration reports a
+missing image. Registry startup uses the imported image, and the forwarder
+uses its imported image under the lab-registry reference. See
+[image preparation](test-configs/README.md).
+
+New registry certificates last 365 days. Reconfiguration validates and reuses
+the existing certificate/key pair; it rejects invalid pairs or certificates
+expiring within 24 hours. Restore the correct pair or recreate the disposable
+lab and DPU flavor. Automatic trust rotation would invalidate the certificate
+already embedded in installed DPUs, so configuration leaves that trust intact.
+
+`bootstrap.sh` inspects both DPUs before preparing their initial configuration
+drives. A rerun leaves running DPUs without a configuration drive untouched.
+Stopped targets are started, including when an earlier attempt detached the
+drive but failed to restart the target. Run bootstrap before provisioning.
 
 `provision.sh` creates the example DPUSet, handles DPF's external reboot
 requests, waits for both DPUs to reach Ready, and checks the installed OS
@@ -59,6 +78,10 @@ Collect evidence before teardown, including after a failure:
 bash examples/dpf/collect.sh /absolute/path/dpf-evidence
 bash examples/dpf/down.sh
 ```
+
+`down.sh` requests graceful teardown and forwards additional CLI arguments.
+If teardown reports that forced removal is required, collect diagnostics first
+and explicitly run `bash examples/dpf/down.sh --force`.
 
 For interactive recovery, enter `vm shell dpf-stock-host-1`, then run
 `sudo screen /dev/rshim0/console` (install `screen` in that host if needed).

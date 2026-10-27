@@ -21,10 +21,28 @@ bash examples/dpf/test-configs/build-images.sh /var/tmp/dpf-e2e /var/tmp/dpf-tes
 ```
 
 The runner directory contains the upstream source, static ARM64 `e2e.test`,
-version information and checksums. The image directory contains the dummy
-service and network-test image archive, image references and checksums.
-The lab imports and serves the images during `configure.sh`; no development-host
-registry route is required.
+version information and checksums. The image directory contains the two
+source-built DPF service images plus `docker.io/library/registry:2.8.3` and
+`docker.io/alpine/socat:1.8.0.3`, pulled for ARM64 during the build. Image
+references and archive checksums are recorded alongside `images.tar`.
+
+Rebuild archives created before these infrastructure images were included.
+`configure.sh` imports the archive and checks for both images before starting
+the registry; a missing-image error names `test-configs/build-images.sh` as the
+recovery step. The registry starts from its imported image with
+`imagePullPolicy: Never`. The API forwarder's socat image is then published to
+the lab registry and used under that reference with `imagePullPolicy: IfNotPresent`.
+Its imported image is already cached on the management node. Neither pod requires a
+public-registry pull during deployment, and no development-host registry route
+is required.
+
+New lab registry certificates are valid for 365 days. Configuration reuses the
+existing certificate and key after checking their match, the registry address
+SAN, self-trust and at least 24 hours of remaining validity. An incomplete,
+invalid or expiring pair stops configuration. Restore the correct pair, or
+recreate the disposable lab and DPU flavor: the flavor embeds the public
+certificate, so configuration deliberately does not rotate that trust anchor
+under installed DPUs.
 
 ## Select a workflow
 

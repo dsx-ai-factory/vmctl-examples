@@ -12,8 +12,11 @@ import tempfile
 
 
 def verify(path, digest):
+    checksum = hashlib.sha256()
     with Path(path).open('rb') as stream:
-        actual = hashlib.file_digest(stream, 'sha256').hexdigest()
+        for block in iter(lambda: stream.read(1 << 20), b''):
+            checksum.update(block)
+    actual = checksum.hexdigest()
     if actual != digest:
         raise ValueError(f'BFB checksum mismatch: {path}; expected {digest}, found {actual}')
 

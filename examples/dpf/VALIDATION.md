@@ -22,7 +22,7 @@ The provisioning run completed before this workflow moved from the former
 - Authenticated RShim serial login and boot-ID matching passed on both DPUs.
 - All six test VMs were removed after collection.
 
-The relocation has not had another live provisioning run. These results do not
+The relocation and subsequent review fixes have not had another live provisioning run. These results do not
 qualify the optional upstream cases in `run-core.sh`, cross-release DMS upgrades,
 physical firmware flashing, RDMA traffic or hardware performance. The DPF
 networking setup uses kernel OVS and the example CNI adapter; NICo's separate
@@ -39,15 +39,17 @@ bash examples/dpf/tests/provisioning/test.sh
 ```
 
 The build tests use a mock `vm` command and check staged inputs, cache behavior
-and host/daemon preflight. Provisioning tests exercise bootstrap ordering,
-external reboot verification, serial handling, platform configuration, network
-helpers and evidence collection without creating VMs.
+and host/daemon preflight. Provisioning tests exercise safe bootstrap reruns,
+external reboot verification and transient read retries, helper cleanup, report
+selection, certificate preservation, registry image staging, serial handling,
+platform configuration, network helpers and evidence collection without creating VMs.
 
-After promotion on October 27, 2026, all 10 build/daemon tests passed. The
-provisioning suite passed 59 tests; its Linux Netplan test was skipped on macOS.
-The 14 NICo stock-profile regressions and NICo image-contract check also passed
-with the relocated shared helpers. Catalog checks, script syntax, documentation
-links and equivalence of the six-VM topology passed.
+After review fixes on October 27, 2026, all 10 build/daemon tests passed. The
+provisioning suite passed 104 tests; its Linux Netplan test was skipped on macOS.
+All 15 NICo stock-profile regressions passed. The BMC proxy tests passed with
+Go's race detector, including identical-request retries after failure/BMC recovery
+and shutdown serialization. Shared BFB checksum and host/daemon checks also passed
+on Python 3.9. Workspace, catalog and script syntax checks passed.
 
 For live provisioning, follow the [main workflow](README.md), collect evidence
 with `collect.sh`, and always remove the stack with `down.sh`, including after

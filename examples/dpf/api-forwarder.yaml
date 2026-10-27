@@ -31,7 +31,8 @@ spec:
       nodeSelector: {kubernetes.io/hostname: management}
       containers:
         - name: forwarder
-          image: alpine/socat:1.8.0.3
+          image: 192.168.50.10:5000/rshim-tests/api-forwarder:1.8.0.3
+          imagePullPolicy: IfNotPresent
           args: ['TCP-LISTEN:6443,reuseaddr,fork', 'TCP:192.168.50.11:6443']
           readinessProbe:
             tcpSocket: {port: 6443}

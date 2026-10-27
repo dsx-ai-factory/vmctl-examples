@@ -106,9 +106,11 @@ ExecStart=/bin/bash -c '/opt/dpf/dpuagent $(cat /opt/dpf/dpuagent.conf) --skip-r
     # rendered MACs so the same flavor covers every supported host count.
     topology = load(example / 'render-stack.py').render(7, native_arm=True, stock_bfb=True)
     network = {'version': 2, 'renderer': 'networkd', 'ethernets': {}}
+    registries = set()
     for n in range(1, 8):
         dpu = topology['vms'][f'nico-local-dpf-dpu-{n}']
         env = {key: value['value'] for key, value in dpu['env'].items()}
+        registries.add(env['NICO_DPF_REGISTRY'])
         network['ethernets'][f'dpu_oob_{n}'] = {
             'match': {'macaddress': dpu['nics'][0]['mac']},
             'set-name': 'oob_net0', 'dhcp4': True, 'dhcp-identifier': 'mac',
@@ -145,7 +147,9 @@ ExecStart=/bin/bash -c '/opt/dpf/dpuagent $(cat /opt/dpf/dpuagent.conf) --skip-r
     # The stock containerd configuration already selects certs.d. Keep it;
     # DPF's registryEndpoint option instead rewrites the nvcr.io mirror and
     # removes config_path, which would disable this lab registry entry.
-    registry = env['NICO_DPF_REGISTRY']
+    if len(registries) != 1:
+        raise ValueError('All DPUs sharing the stock flavor must use the same registry')
+    registry = next(iter(registries))
     add(f'/etc/containerd/certs.d/{registry}/hosts.toml', f'''server = "http://{registry}"
 
 [host."http://{registry}"]

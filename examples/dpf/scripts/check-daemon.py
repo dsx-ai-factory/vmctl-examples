@@ -9,8 +9,11 @@ import sys
 
 
 def digest(path):
+    checksum = hashlib.sha256()
     with path.open('rb') as source:
-        return hashlib.file_digest(source, 'sha256').digest()
+        for block in iter(lambda: source.read(1 << 20), b''):
+            checksum.update(block)
+    return checksum.digest()
 
 
 def verify_sdk(metadata):

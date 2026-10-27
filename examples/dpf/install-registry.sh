@@ -3,9 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Deployment-local upstream test artifacts; removing management removes storage.
 set -euo pipefail
+fixture=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 images=${1:?usage: install-registry.sh source-built-test-images-directory}
 (cd "$images" && sha256sum -c SHA256SUMS)
 vm cp "$images/images.tar" dpf-stock-management:/tmp/rshim-test-images.tar
+vm cp "$fixture/registry-certificate.sh" dpf-stock-management:/tmp/rshim-registry-certificate.sh
 vm shell dpf-stock-management -- sudo bash -se <<'GUEST'
 set -euo pipefail
 umask 077
@@ -13,16 +15,20 @@ export KUBECONFIG=/etc/kubernetes/admin.conf
 source /usr/share/dpf/versions.env
 registry=192.168.50.10:5000
 install -d -m 0700 /var/lib/dpf/test-registry/tls /var/lib/dpf/test-registry/data
-if ! test -f /var/lib/dpf/test-registry/tls/server.crt; then
-    openssl req -x509 -newkey rsa:3072 -nodes -days 7 \
-        -subj /CN=rshim-disposable-registry \
-        -addext 'subjectAltName=IP:192.168.50.10' \
-        -addext 'basicConstraints=critical,CA:TRUE' \
-        -keyout /var/lib/dpf/test-registry/tls/server.key \
-        -out /var/lib/dpf/test-registry/tls/server.crt
-fi
+bash /tmp/rshim-registry-certificate.sh /var/lib/dpf/test-registry/tls
+rm /tmp/rshim-registry-certificate.sh
 install -m 0644 /var/lib/dpf/test-registry/tls/server.crt /usr/local/share/ca-certificates/rshim-registry.crt
 update-ca-certificates
+# Import before starting the registry, which must bootstrap from its local
+# image. Missing staged images fail before creating a deployment.
+ctr -n k8s.io images import /tmp/rshim-test-images.tar
+ctr -n k8s.io images ls -q | python3 -c '
+import sys
+required = {"docker.io/library/registry:2.8.3", "docker.io/alpine/socat:1.8.0.3"}
+missing = required - set(sys.stdin.read().splitlines())
+if missing:
+    raise SystemExit("Test image archive lacks " + ", ".join(sorted(missing)) + "; rebuild it with test-configs/build-images.sh")
+'
 kubectl apply -f - <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
@@ -41,7 +47,8 @@ spec:
       hostNetwork: true
       containers:
         - name: registry
-          image: registry:2.8.3
+          image: docker.io/library/registry:2.8.3
+          imagePullPolicy: Never
           env:
             - {name: REGISTRY_HTTP_ADDR, value: '192.168.50.10:5000'}
             - {name: REGISTRY_HTTP_TLS_CERTIFICATE, value: /tls/server.crt}
@@ -58,12 +65,14 @@ spec:
           hostPath: {path: /var/lib/dpf/test-registry/tls, type: Directory}
 YAML
 kubectl -n dpf-operator-system rollout status deployment/rshim-test-registry --timeout=180s
-ctr -n k8s.io images import /tmp/rshim-test-images.tar
 for image in dpf-e2e-dummydpuservice dpf-e2e-netutils; do
     ctr -n k8s.io images tag --force "nvcr.io/0494871591892252/devtech-core/$image:$DPF_VERSION" "$registry/rshim-tests/$image:$DPF_VERSION"
     ctr -n k8s.io images push --local --tlscacert /var/lib/dpf/test-registry/tls/server.crt \
         --platform linux/arm64 "$registry/rshim-tests/$image:$DPF_VERSION"
 done
+ctr -n k8s.io images tag --force docker.io/alpine/socat:1.8.0.3 "$registry/rshim-tests/api-forwarder:1.8.0.3"
+ctr -n k8s.io images push --local --tlscacert /var/lib/dpf/test-registry/tls/server.crt \
+    --platform linux/arm64 "$registry/rshim-tests/api-forwarder:1.8.0.3"
 rm /tmp/rshim-test-images.tar
 chart=$(mktemp -d)
 trap 'rm -rf -- "$chart"' EXIT

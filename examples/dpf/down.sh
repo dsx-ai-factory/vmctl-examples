@@ -4,4 +4,4 @@
 set -euo pipefail
 profile=$(cd -- "$(dirname -- "$0")" && pwd)
 "$profile/scripts/check-host.sh"
-vm stack down --force -f "$profile/vm.yaml"
+exec vm stack down -f "$profile/vm.yaml" "$@"

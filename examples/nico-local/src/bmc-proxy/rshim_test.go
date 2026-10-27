@@ -136,12 +136,164 @@ func TestRshimSerializesInstallationsAndCancelsWorker(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("worker did not start")
 	}
+	if duplicate, err := r.start(dpfSelection{configURL: "config/1"}, []byte("one")); err != nil || duplicate.Phase != "installing" {
+		t.Fatalf("active identical request was not deduplicated: %+v %v", duplicate, err)
+	}
 	if _, err := r.start(dpfSelection{configURL: "config/2"}, []byte("two")); err == nil {
 		t.Fatal("allowed overlapping writes to the same RShim device")
 	}
 	r.close()
 	if r.status().Phase != "failed" {
 		t.Fatalf("cancelled installation status=%+v", r.status())
+	}
+}
+
+func TestRshimCloseRejectsRequestsInEveryCompletedState(t *testing.T) {
+	for _, phase := range []string{"waiting", "failed", "booted"} {
+		t.Run(phase, func(t *testing.T) {
+			r := rshimTestInstaller(t, "vendor bytes")
+			if err := os.WriteFile(filepath.Join(r.root, "stock.bfb"), []byte("vendor bytes"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			attempts := 0
+			r.run = func(context.Context, string, string, string) error {
+				attempts++
+				if phase == "failed" {
+					return errors.New("installation failed")
+				}
+				return nil
+			}
+			selection, config := dpfSelection{configURL: "config/1"}, []byte("one")
+			if phase != "waiting" {
+				if _, err := r.start(selection, config); err != nil {
+					t.Fatal(err)
+				}
+				waitRshim(t, r)
+			}
+			before := r.status()
+			r.close()
+			r.close()
+			for _, request := range []dpfSelection{selection, {configURL: "config/2"}} {
+				if _, err := r.start(request, config); err == nil || !strings.Contains(err.Error(), "closed") {
+					t.Fatalf("closed installer accepted request: %v", err)
+				}
+			}
+			wantAttempts := 1
+			if phase == "waiting" {
+				wantAttempts = 0
+			}
+			if attempts != wantAttempts || r.status() != before {
+				t.Fatalf("closed installer changed: attempts=%d status=%+v", attempts, r.status())
+			}
+		})
+	}
+}
+
+func TestRshimCloseSealsInstallerBeforeWaitingForWorker(t *testing.T) {
+	r := rshimTestInstaller(t, "vendor bytes")
+	if err := os.WriteFile(filepath.Join(r.root, "stock.bfb"), []byte("vendor bytes"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	entered, cancelled := make(chan struct{}), make(chan struct{})
+	release := make(chan struct{}, 1)
+	defer close(release)
+	r.run = func(ctx context.Context, _, _, _ string) error {
+		close(entered)
+		<-ctx.Done()
+		close(cancelled)
+		<-release
+		return ctx.Err()
+	}
+	selection, config := dpfSelection{configURL: "config/1"}, []byte("one")
+	if _, err := r.start(selection, config); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("worker did not start")
+	}
+	closed := make(chan struct{}, 2)
+	for range 2 {
+		go func() { r.close(); closed <- struct{}{} }()
+	}
+	select {
+	case <-cancelled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("close did not cancel the worker")
+	}
+	if _, err := r.start(selection, config); err == nil || !strings.Contains(err.Error(), "closed") {
+		t.Errorf("closing installer accepted an active duplicate: %v", err)
+	}
+	release <- struct{}{}
+	for range 2 {
+		select {
+		case <-closed:
+		case <-time.After(5 * time.Second):
+			t.Fatal("close did not join the cancelled worker")
+		}
+	}
+	if r.status().Phase != "failed" {
+		t.Fatalf("cancelled installation status=%+v", r.status())
+	}
+}
+
+func TestRshimIdenticalRequestRetriesFailedInstallation(t *testing.T) {
+	for _, persistedPhase := range []string{"", "failed", "installing", "waiting"} {
+		t.Run("recovered_phase_"+persistedPhase, func(t *testing.T) {
+			r := rshimTestInstaller(t, "vendor bytes")
+			if err := os.WriteFile(filepath.Join(r.root, "stock.bfb"), []byte("vendor bytes"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			attempts := 0
+			r.run = func(context.Context, string, string, string) error {
+				attempts++
+				return errors.New("interrupted installation")
+			}
+			selection, config := dpfSelection{configURL: "config/1"}, []byte("DPF_CONFIG=yes\n")
+			initial, err := r.start(selection, config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			waitRshim(t, r)
+			if persistedPhase != "" {
+				// Simulate the durable journal left by a stopped or crashed BMC.
+				job := r.status()
+				job.Phase, job.Error = persistedPhase, ""
+				if persistedPhase == "failed" {
+					job.Error = "interrupted installation"
+				}
+				raw, err := json.Marshal(job)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(r.root, "installation.json"), raw, 0600); err != nil {
+					t.Fatal(err)
+				}
+				r, err = newRshimInstaller(r.root, []byte(fmt.Sprintf(`{"sha256":%q}`, r.digest)), http.DefaultClient)
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(r.close)
+			}
+			if r.status().Phase != "failed" {
+				t.Fatalf("expected a retryable failure: %+v", r.status())
+			}
+			r.run = func(context.Context, string, string, string) error { attempts++; return nil }
+			retry, err := r.start(selection, config)
+			if err != nil || retry.RequestID != initial.RequestID || retry.Phase != "installing" || retry.Error != "" {
+				t.Fatalf("identical request did not start a fresh attempt: %+v %v", retry, err)
+			}
+			waitRshim(t, r)
+			if attempts != 2 || r.status().Phase != "booted" {
+				t.Fatalf("attempts=%d status=%+v", attempts, r.status())
+			}
+			// A repeated HTTP submission after success must not reflash the DPU.
+			duplicate, err := r.start(selection, config)
+			if err != nil || duplicate.Phase != "booted" || attempts != 2 {
+				t.Fatalf("completed request was not idempotent: %+v %v attempts=%d", duplicate, err, attempts)
+			}
+		})
 	}
 }
 

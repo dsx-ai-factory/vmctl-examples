@@ -16,9 +16,11 @@ if not helper.is_file():
     sys.exit('Missing source-workspace tooling in the pinned library.\n'
              'Initialize the required submodules: git submodule update --init --recursive')
 core = root / 'deps/vmctl'
-if not (core / 'devices/rshim/main.go').is_file():
-    sys.exit('Missing the pinned core with RShim support.\n'
-             'Initialize the required submodules: git submodule update --init --recursive')
+for required in (core / 'go.mod', core / 'devices/rshim/main.go',
+                 library / 'library/dpu/build/Image.pkr.hcl'):
+    if not required.is_file():
+        sys.exit(f'Missing required source dependency: {required}\n'
+                 'Initialize the required submodules: git submodule update --init --recursive')
 try:
     # Keep composition and cleanup in the shared library helper, while letting
     # examples select their own minimum core independently of the library pin.
@@ -26,8 +28,10 @@ try:
     workspace = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(workspace)
     destination = root / '.source-workspace'
-    with (root / '.source-workspace.lock').open('w') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with (root / '.source-workspace.lock').open('a') as lock:
+        # Keep active commands' inputs stable, but never silently wait behind
+        # an interactive source-workspace shell.
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         workspace.materialize(destination, workspace.plan(core, library, root, 'examples'))
         command = sys.argv[1:]
         if command[:1] == ['--']:
@@ -39,5 +43,8 @@ try:
             print(destination)
 except subprocess.CalledProcessError as error:
     sys.exit(error.returncode if error.returncode > 0 else 1)
+except BlockingIOError:
+    sys.exit('Source workspace is in use by another command or interactive shell.\n'
+             'Run the command in the existing shell, or exit it before invoking source-workspace again.')
 except (OSError, ValueError) as error:
     sys.exit(f'Cannot prepare source workspace: {error}')

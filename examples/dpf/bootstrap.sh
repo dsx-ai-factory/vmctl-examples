@@ -9,14 +9,39 @@ scripts="$repo/examples/dpf/scripts"
 # stack up has already checked the initial image's readiness. Its NoCloud
 # drive must be absent when the BFB's own DPF cloud-init seed first boots:
 # cloud-init otherwise merges the drive last and replaces DPF's user-data.
-# This initial disposable disk will be replaced by the installer. Force its
-# stop because the seed image does not reliably handle the virtual power button.
-# Installed-DPU reboot verification continues to require actual guest shutdown.
-for n in 1 2; do
-    vm kill "dpf-stock-dpu-$n"
-    vm machine detach-config-drive "dpf-stock-dpu-$n"
-    vm start "dpf-stock-dpu-$n"
-done
+# Inspect both targets before changing either. A missing configuration drive
+# means preparation already happened: do not stop that installed/prepared DPU.
+# A stopped target can be left by a failed start after a successful detach.
+python3 - <<'PY'
+import json
+import subprocess
+
+targets = []
+for number in (1, 2):
+    name = f'dpf-stock-dpu-{number}'
+    machine = json.loads(subprocess.check_output(['vm', 'inspect', name], text=True))
+    if not isinstance(machine, dict) or machine.get('name') != name:
+        raise RuntimeError(f'{name}: inspection did not identify the expected target')
+    state = machine.get('state')
+    seed = machine.get('config_drive_path', '')
+    runtime = machine.get('runtime')
+    if not isinstance(seed, str) or state not in ('running', 'stopped'):
+        raise RuntimeError(f'{name}: invalid configuration drive or lifecycle state')
+    if (state == 'stopped' and runtime is not None or
+            state == 'running' and (not isinstance(runtime, dict) or runtime.get('phase') != 'running')):
+        raise RuntimeError(f'{name}: runtime is transitioning; retry after it settles')
+    targets.append((name, state, bool(seed)))
+
+for name, state, seeded in targets:
+    if seeded:
+        # Only the disposable seed still has this drive. It does not reliably
+        # handle the virtual power button; installed-DPU reboots stay graceful.
+        if state == 'running':
+            subprocess.run(['vm', 'kill', name], check=True)
+        subprocess.run(['vm', 'machine', 'detach-config-drive', name], check=True)
+    if seeded or state == 'stopped':
+        subprocess.run(['vm', 'start', name], check=True)
+PY
 for tuple in 'management 10 0a' 'dpu-cp 11 0b' 'host-1 31 1f' 'host-2 32 20'; do
     read -r name address suffix <<<"$tuple"
     vm cp "$scripts/configure-admin.sh" "dpf-stock-$name:/tmp/dpf-configure-admin.sh"

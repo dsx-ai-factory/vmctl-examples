@@ -14,6 +14,16 @@ spec.loader.exec_module(module)
 
 
 class BFBTest(unittest.TestCase):
+    def test_verifies_without_python_311_file_digest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'vendor.bfb'
+            for payload in (b'', b'vendor payload' * 100000):
+                with self.subTest(size=len(payload)):
+                    path.write_bytes(payload)
+                    with patch.dict(hashlib.__dict__):
+                        hashlib.__dict__.pop('file_digest', None)
+                        module.verify(path, hashlib.sha256(payload).hexdigest())
+
     def test_reuses_verified_cache_without_network(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'vendor.bfb'

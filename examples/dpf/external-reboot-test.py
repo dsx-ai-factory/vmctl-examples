@@ -60,17 +60,14 @@ class ExternalRebootTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root, \
                 mock.patch.object(module.sys, 'argv', [module.__file__, root]), \
                 mock.patch.object(module.subprocess, 'run', side_effect=timeout), \
+                mock.patch.object(module.time, 'monotonic', side_effect=[0, 601]), \
                 mock.patch.object(module.sys, 'stderr', new_callable=io.StringIO) as output:
             with self.assertRaises(SystemExit) as caught:
                 runpy.run_path(module.__file__, run_name='__main__')
         self.assertEqual(caught.exception.code, 1)
-        self.assertEqual(output.getvalue(), (
-            'External reboot command failed.\n'
-            '  command: vm shell dpf-stock-management -- sudo kubectl '
-            '--kubeconfig=/etc/kubernetes/admin.conf --request-timeout=30s '
-            '-n dpf-operator-system get dpunode -o json\n'
-            '  timeout: 120 seconds\n'
-            '  system error: fixture vm timeout\n'))
+        self.assertIn('Read DPUNode requests did not recover before the deadline', output.getvalue())
+        self.assertIn('timed out after 120 seconds', output.getvalue())
+        self.assertEqual(output.getvalue().count('fixture vm timeout'), 1)
 
     def test_terminal_command_failure_includes_captured_guest_diagnostic_once(self):
         with tempfile.TemporaryDirectory() as root:
@@ -211,6 +208,99 @@ class ExternalRebootTest(unittest.TestCase):
         self.node['status']['conditions'][0]['reason'] = ''
         self.assertFalse(module.requested(self.node))
 
+    def test_incomplete_node_is_not_a_reboot_request(self):
+        self.assertFalse(module.requested({}))
+        self.assertFalse(module.requested({'metadata': {'annotations': None}, 'status': None}))
+
+    def test_outer_transient_read_recovers_without_restarting_twice(self):
+        control = Control()
+        unavailable = subprocess.CalledProcessError(
+            1, ['kubectl', 'get', 'dpunode'], stderr='Unable to connect to the server: connection refused')
+        with mock.patch.object(control, 'objects', side_effect=[
+                unavailable, [self.node], [self.node], self.dpus]), \
+                mock.patch.object(module.time, 'sleep'), \
+                mock.patch.object(module, 'reboot_pair') as reboot:
+            module.watch_once(control, lambda event: None)
+        reboot.assert_called_once()
+
+    def test_incomplete_dpu_is_observed_again_before_reboot(self):
+        control = Control()
+        incomplete = [{'metadata': {'uid': 'dpu-uid'}, 'spec': {'dpuNodeName': 'worker1'}}]
+        with mock.patch.object(control, 'objects', side_effect=[
+                [self.node], [self.node], incomplete, [self.node], self.dpus]), \
+                mock.patch.object(module.time, 'sleep'), \
+                mock.patch.object(module, 'reboot_pair') as reboot:
+            module.watch_once(control, lambda event: None)
+        reboot.assert_called_once()
+        self.assertEqual(reboot.call_args.args[2], self.dpus)
+
+    def test_missing_dpu_after_restart_does_not_repeat_power_operations(self):
+        control = Control()
+        with mock.patch.object(control, 'objects', side_effect=[
+                [], [{'metadata': {'uid': 'dpu-uid'}}], Control().objects('dpu')]), \
+                mock.patch.object(module.time, 'sleep'):
+            # A deleted or not-yet-observed DPU supplies no reboot evidence.
+            module.reboot_pair(control, self.node, self.dpus, lambda event: None)
+        self.assertEqual(control.commands,
+                         [('restart', '--force', 'dpf-stock-host-1'), ('start', 'dpf-stock-dpu-1')])
+        self.assertTrue(control.acknowledged)
+
+    def test_transient_acknowledgement_failure_is_not_retried_as_a_read(self):
+        control = Control()
+        error = subprocess.CalledProcessError(1, ['kubectl', 'patch'], stderr='connection reset by peer')
+        with mock.patch.object(control, 'acknowledge', side_effect=[error, None]) as acknowledge, \
+                mock.patch.object(module.time, 'sleep'):
+            with self.assertRaises(subprocess.CalledProcessError):
+                module.reboot_pair(control, self.node, self.dpus, lambda event: None)
+        acknowledge.assert_called_once()
+
+    def test_authorization_error_after_restart_is_terminal(self):
+        control = Control()
+        denied = subprocess.CalledProcessError(1, ['vm', 'shell'], stderr='Error from server (Forbidden)')
+        with mock.patch.object(control, 'boot_id', side_effect=['old-boot', denied, 'new-boot']), \
+                mock.patch.object(module.time, 'sleep'):
+            with self.assertRaises(subprocess.CalledProcessError):
+                module.reboot_pair(control, self.node, self.dpus, lambda event: None)
+        self.assertFalse(control.acknowledged)
+
+    def test_malformed_startup_observation_recovers_without_new_restart(self):
+        control = Control()
+        malformed = Control(new_startup='not-a-timestamp').objects('dpu')
+        with mock.patch.object(control, 'objects', side_effect=[malformed, Control().objects('dpu')]), \
+                mock.patch.object(module.time, 'sleep'):
+            module.reboot_pair(control, self.node, self.dpus, lambda event: None)
+        self.assertEqual(len(control.commands), 2)
+        self.assertTrue(control.acknowledged)
+
+    def test_wrong_reset_method_and_ambiguous_ownership_are_terminal(self):
+        for dpus, message in ((self.dpus * 2, 'ambiguous'),
+                              ([{**self.dpus[0], 'status': {'phase': 'Rebooting', 'agentStatus': {
+                                  'rebootMethod': 'UnsupportedReset'}}}], 'SystemLevelReset')):
+            with self.subTest(message=message):
+                control = Control()
+                with mock.patch.object(control, 'objects', side_effect=[
+                        [self.node], [self.node], dpus]), \
+                        mock.patch.object(module.time, 'sleep') as sleep:
+                    with self.assertRaisesRegex(ValueError, message):
+                        module.watch_once(control, lambda event: None)
+                sleep.assert_not_called()
+                self.assertEqual(control.commands, [])
+
+    def test_mutation_value_error_does_not_repeat_the_pair(self):
+        control = Control()
+
+        def partial_progress(*args, **kwargs):
+            control.run('restart', '--force', 'dpf-stock-host-1')
+            raise ValueError('fixture mutation validation failure')
+
+        with mock.patch.object(control, 'objects', side_effect=[
+                [self.node], [self.node], self.dpus]), \
+                mock.patch.object(module, 'reboot_pair', side_effect=partial_progress) as reboot:
+            with self.assertRaisesRegex(ValueError, 'mutation validation failure'):
+                module.watch_once(control, lambda event: None)
+        reboot.assert_called_once()
+        self.assertEqual(control.commands, [('restart', '--force', 'dpf-stock-host-1')])
+
     def test_reboot_timeout_preserves_transport_diagnostic(self):
         class UnreachableControl(Control):
             def boot_id(self, machine):
@@ -240,8 +330,13 @@ class ExternalRebootTest(unittest.TestCase):
                 return super().boot_id(machine)
 
         control, events = RecoveredControl(), []
-        with mock.patch.object(module.time, 'sleep'), \
-                mock.patch.object(module.time, 'monotonic', side_effect=[0, 0, 0, 1, 601]):
+        now = [0]
+
+        def advance(_):
+            now[0] += 301
+
+        with mock.patch.object(module.time, 'sleep', side_effect=advance), \
+                mock.patch.object(module.time, 'monotonic', side_effect=lambda: now[0]):
             with self.assertRaisesRegex(TimeoutError, 'last transport error: None'):
                 module.reboot_pair(control, self.node, self.dpus, events.append)
         self.assertFalse(control.acknowledged)

@@ -34,6 +34,20 @@ def load(path):
 
 
 class StockProfileTest(unittest.TestCase):
+    def test_flavor_rejects_inconsistent_registry_settings(self):
+        module = load(HERE / 'prepare-flavor.py')
+        renderer = load(HERE.parent / 'render-stack.py')
+        topology = renderer.render(7, native_arm=True, stock_bfb=True)
+        topology['vms']['nico-local-dpf-dpu-1']['env']['NICO_DPF_REGISTRY']['value'] = 'different:5000'
+        original_load = module.load
+
+        def substituted_load(path):
+            return renderer if path.name == 'render-stack.py' else original_load(path)
+
+        with patch.object(renderer, 'render', return_value=topology), patch.object(module, 'load', side_effect=substituted_load):
+            with self.assertRaisesRegex(ValueError, 'same registry'):
+                module.prepare(REPO)
+
     def test_verifier_resolves_topology_without_caller_environment(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

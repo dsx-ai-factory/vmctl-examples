@@ -10,6 +10,7 @@ case "$group" in all|core|services) ;; *) echo 'Group must be all, core or servi
 [[ $(cat "$runner/version") == v26.4.0 ]]
 (cd "$runner" && sha256sum -c SHA256SUMS)
 vm cp "$runner/e2e.test" dpf-stock-management:/tmp/dpf-e2e.test
+vm cp "$fixture/assert-report.py" dpf-stock-management:/tmp/dpf-assert-report.py
 umask 077
 reboot_artifacts=${3:-$(mktemp -d /tmp/rshim-external-reboots.XXXXXX)}
 mkdir -p "$reboot_artifacts"
@@ -66,22 +67,7 @@ cd "/usr/share/dpf/source/doca-platform-${DPF_VERSION#v}/test/e2e"
     -e2e.cleanup.stale -e2e.skip-cleanup.suite-after \
     -ginkgo.label-filter="$labels" -ginkgo.focus="$focus" \
     -ginkgo.json-report="$ARTIFACTS_DIR/report.json" -ginkgo.no-color
-python3 - "$ARTIFACTS_DIR/report.json" "$focus" <<'PY'
-import json, pathlib, sys
-reports = json.loads(pathlib.Path(sys.argv[1]).read_text())
-expected = set(sys.argv[2].split('|'))
-actual = {}
-for report in reports:
-    assert report['SuiteSucceeded'], report.get('SpecialSuiteFailureReasons')
-    for spec in report['SpecReports']:
-        name = spec['LeafNodeText']
-        if name in expected:
-            assert name not in actual, f'duplicate test report: {name}'
-            actual[name] = spec['State']
-assert set(actual) == expected, (expected, actual)
-assert all(state == 'passed' for state in actual.values()), actual
-print(f'Confirmed {len(actual)} requested upstream cases passed without skips.')
-PY
+python3 /tmp/dpf-assert-report.py "$ARTIFACTS_DIR/report.json" "$focus"
 GUEST
 runner_pid=$!
 if wait -n -p completed "$watcher_pid" "$runner_pid"; then status=0; else status=$?; fi
