@@ -42,6 +42,8 @@ elif args[:2] == ['machine', 'detach-config-drive']:
     target['seed'] = False
 else:
     assert all(t.get('prepared') for t in state.values()) and len(state) == 2
+    if args[0] == 'cp':
+        assert pathlib.Path(args[1]).is_file(), 'missing staged input: ' + args[1]
 state_path.write_text(json.dumps(state))
 ''')
             command.chmod(0o755)

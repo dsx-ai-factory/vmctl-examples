@@ -37,7 +37,7 @@ def compact_install_hook(script):
 def prepare(repo):
     repo = Path(repo)
     example = repo / 'examples/nico-local'
-    platform = repo / 'examples/dpf/rshim'
+    platform = repo / 'examples/dpf'
     runtime = repo / 'library/dpu/build'
     flavor = yaml.safe_load((example / 'flavors/doca-on-v1.yaml').read_text())['spec']
     common = yaml.safe_load((platform / 'flavor.yaml').read_text())['spec']

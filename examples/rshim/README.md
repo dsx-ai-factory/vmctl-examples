@@ -10,7 +10,7 @@ SHA256. `stock-bfb.py` verifies an existing file or downloads a verified cache
 entry. The BFB is never checked into this repository or repackaged as a raw
 disk. Changing its pin requires qualifying both consumers:
 
-- [DPF HostAgent profile](../dpf/rshim/README.md)
+- [DPF HostAgent example](../dpf/README.md)
 - [NICo Redfish/BMC profile](../nico-local/rshim/README.md)
 
 RShim is an emulated device, attached to a host VM for DPF or to an existing
@@ -42,6 +42,11 @@ it removes the obsolete debug block and preserves file permissions as octal
 strings. The supported `ubuntu_PASSWORD` override disables the default Ubuntu
 password; the separately configured recovery account remains available. These
 settings are supplied outside the vendor BFB.
+
+RShim is the main DPF workflow under `examples/dpf/`. Its provisioning,
+external reboot, cloud-init and serial-login checks passed on both DPUs under
+the former nested layout. The relocated entrypoints and optional upstream
+acceptance cases have not been rerun; see the [DPF validation record](../dpf/VALIDATION.md).
 
 NICo's October 26 rerun cleared the modeled UEFI/BSP mismatch and DevX
 completion-queue failure across all three DPUs, with native OVS initialization

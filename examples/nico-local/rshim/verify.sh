@@ -22,7 +22,7 @@ assert pathlib.Path('/dev/rshim0/console').is_char_device()
 print(f'Installed unchanged vendor BFB: {actual}')
 PY
   bmc="nico-local-dpf-dpu-bmc-$number"
-  "$VM_BIN" cp "$profile/../../dpf/rshim/serial-boot-id.py" "$bmc:/tmp/nico-rshim-serial-boot-id.py"
+  "$VM_BIN" cp "$profile/../../dpf/serial-boot-id.py" "$bmc:/tmp/nico-rshim-serial-boot-id.py"
   console_boot_id=$("$VM_BIN" shell "$bmc" -- sudo python3 /tmp/nico-rshim-serial-boot-id.py --wait-cloud-init)
   "$VM_BIN" shell "nico-local-dpf-dpu-$number" -- sudo bash -se -- "$console_boot_id" <<'GUEST'
 set -euo pipefail

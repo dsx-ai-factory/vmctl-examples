@@ -347,7 +347,7 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
                 self.assertEqual(installed.read_text(), entry['raw'])
                 self.assertEqual(installed.stat().st_mode & 0o777, int(entry['permissions'], 8))
             for source, destination, mode in [
-                (REPO / 'examples/dpf/rshim/native-network.sh', '/usr/local/libexec/rshim-platform-network', 0o755),
+                (REPO / 'examples/dpf/native-network.sh', '/usr/local/libexec/rshim-platform-network', 0o755),
                 (REPO / 'examples/rshim/cloud-config.py', '/usr/local/libexec/rshim-cloud-config', 0o644),
                 (REPO / 'library/dpu/build/native-ovs.sh', '/usr/local/libexec/nico-local-native-ovs', 0o755),
             ]:

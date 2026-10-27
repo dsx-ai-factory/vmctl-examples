@@ -13,7 +13,7 @@ ROOT = Path(os.environ.get('DPU_EXAMPLES_TEST_SOURCE', Path(__file__).resolve().
 
 class NativeConsumers(unittest.TestCase):
     def test_children_only_install_site_configuration(self):
-        for relative in ('examples/nico-local/dpu/build', 'examples/dpf/images/dpu'):
+        for relative in ('examples/nico-local/dpu/build',):
             with self.subTest(image=relative):
                 directory = ROOT / relative
                 recipe = (directory / 'Image.pkr.hcl').read_text()
@@ -31,13 +31,6 @@ class NativeConsumers(unittest.TestCase):
                 subprocess.run(['sh', '-n'], input=boot, text=True, check=True)
                 self.assertEqual(boot.strip(), '#!/bin/sh\nset -eu\nexec /usr/local/libexec/vm-dpu-first-boot')
                 self.assertIn("NICO_BOOTSTRAP_SERVICE_GATEWAY='192.168.50.250'", recipe)
-
-    def test_dpf_build_does_not_compile_or_force_rebuild_dpu_payload(self):
-        script = (ROOT / 'examples/dpf/build.sh').read_text()
-        for retired in ('library/nico/build-scout.sh', 'go build', 'PKR_VAR_nico_scout_binary',
-                        'vm build --no-cache -t library/dpu', 'vm build --no-cache -t dpf/dpu-os'):
-            self.assertNotIn(retired, script)
-        self.assertIn('vm build -t dpf/dpu-os', script)
 
 
 if __name__ == '__main__':

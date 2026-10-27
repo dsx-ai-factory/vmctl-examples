@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 profile=$(cd -- "$(dirname -- "$0")" && pwd)
-"$profile/../scripts/check-host.sh"
+"$profile/scripts/check-host.sh"
 umask 077
 artifacts=${1:?usage: provision.sh REBOOT_EVIDENCE_DIRECTORY}
 mkdir -p "$artifacts"
