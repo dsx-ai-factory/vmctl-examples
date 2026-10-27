@@ -2,6 +2,7 @@
 build/
 # NICo image recipes are source; generated inputs remain ignored at repo root.
 !/nico-local/**/build/
+!/nvlink-switch/**/build/
 state/
 .state/
 output/

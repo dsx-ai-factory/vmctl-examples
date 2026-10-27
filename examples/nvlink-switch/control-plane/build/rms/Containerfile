@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# The RMS API server image, as nv-rms's own Dockerfile builds its release
+# stage, with the toolchain and runtime images pinned by digest.
+
+ARG RUST_IMAGE=rust:1.96.0-bookworm@sha256:5e2214abe154fe26e39f64488952e5c991eeed1d6d6da7cc8381ae83927f0cfc
+ARG RUNTIME_IMAGE=debian:bookworm-slim@sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818
+
+FROM ${RUST_IMAGE} AS builder
+
+ARG PROTOC_VERSION=28.3
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+      amd64) arch=x86_64; sum=0ad949f04a6a174da83cdcbdb36dee0a4925272a5b6d83f79a6bf9852076d53f ;; \
+      arm64) arch=aarch_64; sum=1de522032a8b194002fe35cab86d747848238b5e4de4f99648372079f5b46f9a ;; \
+      *) echo "unsupported architecture" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL -o /tmp/protoc.zip \
+      "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-${arch}.zip"; \
+    echo "${sum}  /tmp/protoc.zip" | sha256sum --check; \
+    unzip -o /tmp/protoc.zip -d /usr/local bin/protoc 'include/*'; \
+    rm /tmp/protoc.zip
+
+WORKDIR /app
+COPY . .
+RUN sed -i '/fuse-ld=lld/d' .cargo/config.toml \
+    && cargo build --locked --release --package rackmanagementservice --bin rackmanagementservice
+
+FROM ${RUNTIME_IMAGE}
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /app/target/release/rackmanagementservice /usr/local/bin/rackmanagementservice
+EXPOSE 8801
+ENTRYPOINT ["rackmanagementservice"]

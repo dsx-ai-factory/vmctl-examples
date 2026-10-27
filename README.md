@@ -44,6 +44,7 @@ topologies to explore rack-scale workflows:
 | --- | --- |
 | [DPF](docs/user/dpf.md) | Follow DPF provisioning and DPU software management across management and DPU clusters |
 | [NICo](docs/user/nico.md) | Explore discovery, provisioning, and tenant networking across a control plane, switch, compute systems, DPUs, and BMCs |
+| [NVLink switch](docs/user/nvlink-switch.md) | Enroll an NVLink switch tray with NICo and configure its scale-up fabric through the Rack Management Service |
 
 ## Prepare to run
 
