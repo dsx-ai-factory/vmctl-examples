@@ -14,9 +14,43 @@ EXAMPLE = Path(__file__).resolve().parent
 PREFIX = "nico-local-dpf"
 
 
+def gpu_hosts(count):
+    """Host numbers that receive a simulated GB200 tray, from NICO_LOCAL_GPU_HOSTS."""
+    value = os.environ.get("NICO_LOCAL_GPU_HOSTS", "").strip()
+    if not value:
+        return []
+    numbers = []
+    for item in value.split(","):
+        if not item.strip().isdigit() or not 1 <= int(item) <= count:
+            raise ValueError(
+                f"NICO_LOCAL_GPU_HOSTS must list host numbers from 1 through {count}, "
+                f"separated by commas; got {value!r}")
+        numbers.append(int(item))
+    return sorted(set(numbers))
+
+
+def add_gpu_tray(stack, number):
+    """Attach the four GPUs of a simulated GB200 compute tray to a host."""
+    source = f"gpu-tray-{number}"
+    stack["devices"][source] = {
+        "build": "../../devices/nvidia_gpu",
+        "parameters": {
+            "chassis_serial": "NVLOCAL-RACK-1",
+            "slot_number": str(number),
+            "tray_index": str(number - 1),
+            "host_id": "1",
+        },
+    }
+    host = stack["vms"][f"{PREFIX}-host-{number}"]
+    # Bindings take PCI slots in name order; these sort after the host's
+    # existing bindings, so its NIC keeps its slot.
+    for gpu in range(4):
+        host["devices"][f"tray_gpu{gpu}"] = {"source": source, "port": f"gpu{gpu}"}
+
+
 def render(count, native_arm=None):
-    if not 2 <= count <= 7:
-        raise ValueError("NICO_LOCAL_HOST_COUNT must be an integer from 2 through 7")
+    if not 1 <= count <= 7:
+        raise ValueError("NICO_LOCAL_HOST_COUNT must be an integer from 1 through 7")
     stack = yaml.safe_load((EXAMPLE / "vm.yaml").read_text())
     if native_arm is None:
         native_arm = platform.machine() in ("aarch64", "arm64")
@@ -87,6 +121,8 @@ def render(count, native_arm=None):
                                 "mac": f"52:54:00:30:00:{number + offset:02x}"})
     tor["nics"].append({"network": f"{PREFIX}-fabric",
                         "mac": "52:54:00:30:00:fe"})
+    for number in gpu_hosts(count):
+        add_gpu_tray(stack, number)
     # The rendered file lives under output/; preserve source-relative paths.
     for device in stack.get("devices", {}).values():
         if "build" in device:

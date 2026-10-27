@@ -11,7 +11,7 @@ set -euo pipefail
 
 example_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 if [[ ${NICO_LOCAL_PROFILE:-spark} == spark ]]; then
-  export NICO_LOCAL_HOST_COUNT=3
+  export NICO_LOCAL_HOST_COUNT=${NICO_LOCAL_HOST_COUNT:-3}
 fi
 . "$example_dir/topology.sh"
 repo_root=$(cd -- "$example_dir/../.." && pwd)

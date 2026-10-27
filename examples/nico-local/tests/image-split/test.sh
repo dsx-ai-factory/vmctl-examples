@@ -119,18 +119,20 @@ jq -se '
     (.name | test("^nico-local-dpf-host-[12]$")))
 ' "$EXPECTED_MACHINE_REQUESTS" >/dev/null
 
-if invalid_output=$(
-  printf '%s' token |
-    NICO_REST_TOKEN_FILE=- NICO_LOCAL_EXPECTED_MACHINE_COUNT=9 \
-      "$configure_example" 2>&1
-); then
-  echo "configure-example accepted an invalid machine count" >&2
-  exit 1
-fi
-test "$invalid_output" = \
-  "NICO_LOCAL_EXPECTED_MACHINE_COUNT must be an integer from 2 through 8"
+for invalid_count in 0 9; do
+  if invalid_output=$(
+    printf '%s' token |
+      NICO_REST_TOKEN_FILE=- NICO_LOCAL_EXPECTED_MACHINE_COUNT=$invalid_count \
+        "$configure_example" 2>&1
+  ); then
+    echo "configure-example accepted an invalid machine count: $invalid_count" >&2
+    exit 1
+  fi
+  test "$invalid_output" = \
+    "NICO_LOCAL_EXPECTED_MACHINE_COUNT must be an integer from 1 through 8"
+done
 
-for count in 3 4 8; do
+for count in 1 3 4 8; do
   : >"$EXPECTED_MACHINE_REQUESTS"
   printf '%s' token |
     PATH="$fixture/bin:$PATH" NICO_REST_TOKEN_FILE=- \
