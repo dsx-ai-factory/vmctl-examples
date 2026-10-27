@@ -2,6 +2,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: Apache-2.0
 """Add virtual-board configuration to NICo's native DOCA flavor, outside the BFB."""
+import base64
+import gzip
 import importlib.util
 import json
 from pathlib import Path
@@ -16,6 +18,22 @@ def load(path):
     return module
 
 
+def compact_install_hook(script):
+    # DPF embeds the complete flavor in cloud-init as well as executing its
+    # bf.cfg parameters. Keep this repeated early-install payload small enough
+    # for the vendor's 128 KiB bf.cfg limit, without changing its file contents.
+    payload = (script + '\nrshim_install_platform "$1"\n').encode()
+    encoded = base64.b64encode(gzip.compress(payload, mtime=0)).decode()
+    # The installer initramfs omits gzip. This hook runs after Ubuntu has been
+    # extracted, so decode with its gzip while keeping file installation in
+    # the outer installer namespace where the target is mounted at /mnt.
+    return '''rshim_install_platform() (
+  set -o pipefail
+  printf '%s' ''' + encoded + ''' | base64 -d | chroot "${1:-/mnt}" /usr/bin/gzip -d | bash -s -- "${1:-/mnt}"
+)
+'''
+
+
 def prepare(repo):
     repo = Path(repo)
     example = repo / 'examples/nico-local'
@@ -28,6 +46,7 @@ def prepare(repo):
     flavor['bfcfgParameters'] = [p for p in common['bfcfgParameters']
                                  if not p.startswith('for partition')]
     files = flavor['configFiles']
+    native_paths = {entry['path'] for entry in files}
 
     def add(path, raw, mode='0644'):
         files[:] = [f for f in files if f['path'] != path]
@@ -110,6 +129,18 @@ ExecStart=/bin/bash -c '/opt/dpf/dpuagent $(cat /opt/dpf/dpuagent.conf) --skip-r
     network['ethernets']['tmfifo_net0'] = {
         'match': {'macaddress': '02:00:00:00:00:01'}, 'set-name': 'tmfifo_net0',
         'dhcp4': False, 'addresses': ['fe80::2/64']}
+    # Installing the stock BFB replaces the root image's egress DHCP config.
+    # Explicit virtio links above are renamed before networkd configures them;
+    # net.ifnames=0 leaves only vmctl's additional egress NIC named eth*. Its
+    # ordinal/MAC are runtime details. The driver match excludes native mlx5
+    # interfaces while DHCP supplies the external registry route. Keep DNS
+    # on OOB's site resolver, which serves .forge and forwards public queries;
+    # an external egress resolver can otherwise return NXDOMAIN from CoreDNS.
+    network['ethernets']['vm_egress'] = {
+        'match': {'name': 'eth*', 'driver': 'virtio_net'},
+        'dhcp4': True, 'dhcp4-overrides': {'use-routes': True, 'use-dns': False},
+        'optional': True,
+    }
     add('/etc/netplan/40-vmctl-platform.yaml', yaml.safe_dump({'network': network}), '0600')
     # The stock containerd configuration already selects certs.d. Keep it;
     # DPF's registryEndpoint option instead rewrites the nvcr.io mirror and
@@ -125,7 +156,11 @@ ExecStart=/bin/bash -c '/opt/dpf/dpuagent $(cat /opt/dpf/dpuagent.conf) --skip-r
     # default pool. Select the same 2 MiB pool requested by NICo's flavor.
     flavor['grub']['kernelParameters'].append('default_hugepagesz=2M')
     module = load(platform / 'platform-config.py')
-    flavor['bfcfgParameters'].append(module.install_hook(files))
+    flavor['bfcfgParameters'].append(compact_install_hook(module.install_hook(files)))
+    # The platform files must exist before first boot; the hook installs them
+    # all. Repeating them as cloud-init write_files and in its flavor snapshot
+    # exceeds bf.cfg's size limit. Retain NICo's native cloud-init configuration.
+    flavor['configFiles'] = [entry for entry in files if entry['path'] in native_paths]
     flavor['bfcfgParameters'].append('''
 for partition in 1 2 3 4 5; do
   ln -sfn "vda${partition}" "/dev/vdap${partition}"

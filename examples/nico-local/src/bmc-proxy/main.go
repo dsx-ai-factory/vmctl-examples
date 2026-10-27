@@ -48,7 +48,7 @@ var responseHeaders = []string{
 	"Accept-Ranges", "Allow", "Cache-Control", "Content-Encoding",
 	"Content-Range", "Content-Type", "Docker-Content-Digest",
 	"Docker-Distribution-Api-Version", "ETag", "Last-Modified", "Link",
-	"Location", "Retry-After",
+	"Location", "Retry-After", "X-Auth-Token",
 }
 
 type instance struct {

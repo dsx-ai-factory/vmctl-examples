@@ -401,13 +401,15 @@ peers to verify learned kernel routes and bidirectional traffic across networkd
 reconfiguration and restart, without restarting FRR or deploying NICo.
 
 
-The DPF control-plane bootstrap seeds per-DPU BMC credentials as `root` /
-`0penBmc` for the configured host count before enrollment. The disposable BMC
-mocks reset their account state on restart; pre-seeding avoids discovery rotating
-the DPU password away from that default. DPU Redfish verification scripts use the
-same default. Existing deployments with rotated credentials need their per-DPU
-records updated through NICo's credential API, which also clears authentication
-lockouts; rebuilding the example does not repair an already-provisioned database.
+The control-plane bootstrap supplies factory and site-wide credentials for
+discovery. NICo may rotate BMC passwords during enrollment. The BMC persists
+account changes in `/var/lib/vm-bmc-mock/accounts.json` across container and VM
+restarts. Redfish verification scripts default to the DPU factory credentials;
+set `NICO_LOCAL_BMC_USERNAME` and `NICO_LOCAL_BMC_PASSWORD` to the current
+credentials when needed. Session creation validates those credentials; a
+successful GET alone does not establish authentication in the standalone mock.
+Rebuilding an image does not reset accounts in existing BMC VMs or NICo's
+credential records.
 
 This disposable lab contains known credentials and signing material.
 Do not expose it to untrusted networks or publish its images to an untrusted registry.

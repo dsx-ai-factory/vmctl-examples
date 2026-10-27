@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 profile=$(cd -- "$(dirname -- "$0")" && pwd)
+example_dir=$(cd -- "$profile/.." && pwd)
 source "$profile/../topology.sh"
 VM_BIN=${VM_BIN:-vm}
 for number in $host_numbers; do

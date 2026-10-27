@@ -43,6 +43,14 @@ def prepare(repo, lab):
     example = repo / 'examples/nico-local'
     profile = example / 'rshim'
     pin = repo / 'examples/rshim/stock-bfb.json'
+    # The stock BFB disables physical firmware flashing on the virtual board.
+    # Model its declared UEFI/BSP contract in this profile's BMC image only;
+    # the repository-built DPU image retains its original firmware defaults.
+    versions = json.loads(pin.read_text())['versions']
+    for component in ('uefi', 'bsp'):
+        version = versions.get(component)
+        if not isinstance(version, str) or not re.fullmatch(r'[A-Za-z0-9_./,:=@-]+', version):
+            raise ValueError(f'stock BFB {component} version must be a non-empty firmware version')
     lab_recipe = (lab / 'Image.pkr.hcl').read_text()
     lab_recipe = replace_once(lab_recipe, '  sources = ["source.qemu.nico_lab"]', '''  sources = ["source.qemu.nico_lab"]
   provisioner "file" {
@@ -78,6 +86,12 @@ def prepare(repo, lab):
     })
     bmc = example / 'bmc/build'
     bmc_recipe = (bmc / 'Image.pkr.hcl').read_text()
+    for component in ('uefi', 'bsp'):
+        pattern = (r'(variable "nico_dpu_' + component + r'_firmware" \{\s*'
+                   r'type\s*=\s*string\s*default\s*=\s*)"[^"\n]+"')
+        bmc_recipe, count = re.subn(pattern, lambda match: match[1] + json.dumps(versions[component]), bmc_recipe)
+        if count != 1:
+            raise ValueError(f'pinned BMC recipe changed: missing {component} firmware default')
     bmc_recipe = replace_once(bmc_recipe, '  sources = ["source.qemu.bmc"]', '''  sources = ["source.qemu.bmc"]
   provisioner "file" {
     source = "rshim"
@@ -112,5 +126,5 @@ if __name__ == '__main__':
         if len(sys.argv) != 2:
             raise ValueError('usage: prepare-contexts.py LIBRARY_LAB_BUILD_DIRECTORY')
         prepare(Path(__file__).resolve().parents[3], Path(sys.argv[1]).resolve())
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError) as error:
         sys.exit(f'Cannot stage stock-BFB recipes: {error}')
