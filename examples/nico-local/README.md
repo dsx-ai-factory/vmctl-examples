@@ -265,7 +265,12 @@ this link fails fabric readiness. DPU links retain their order and 9216-byte MTU
 The intended service path is tenant host → DPU tenant VRF → VXLAN over the
 fabric → ToR → control-plane fabric interface → DNS/PXE services.
 `prepare.sh` and `configure-tenant.sh` run `configure-service-uplink.py` to persist
-transit addresses and the CP return route in systemd-networkd drop-ins. The
+transit addresses and the CP return routes in systemd-networkd drop-ins: one for
+the tenant prefix, and one `/32` through the ToR for each host admin address in
+the stack's `NICO_LOCAL_HOST_LEASES`. Hosts sit behind their DPUs, not on the
+control plane's directly attached admin network. `prepare.sh` installs these
+routes right after `stack up`, so they exist before NICo first network-boots a
+host. The
 transit defaults to `10.125.0.0/30` (ToR `.1`, CP `.2`), overridable through
 `NICO_LOCAL_PROVISIONING_TRANSIT_CIDR`; it must not overlap the site or lab
 networks. The return route uses the same `NICO_LOCAL_TENANT_IP_PREFIX` and
@@ -324,23 +329,23 @@ after a 60-second grace period; failed discovery does not withdraw configuration
 The lab rejects overlapping prefixes across VNIs because its shared service
 return path has no tenant-specific NAT or session mapping.
 
-After DPF services become healthy, `run.sh` runs `configure-admin-gateway.py`
-to discover admin host addresses and persist control-plane return routes. The
-ToR needs no Kubernetes credentials and no workflow-driven FRR restart.
+After DPF services become healthy, `run.sh` runs `configure-admin-gateway.py`.
+It requires HBN's admin VRF to route exactly the stack's host leases, and starts
+the ToR's EVPN gateway reconcile instead of waiting for its timer. It installs
+nothing. The ToR needs no Kubernetes credentials and no workflow-driven FRR
+restart.
 Service VIPs use `192.168.51.0/24`, separate from the hosts' admin subnet
 `192.168.49.0/24` and OOB subnet `192.168.50.0/24`. Hosts route service traffic
 through their admin gateway; no proxy ARP is needed. The service address suffixes
 are retained (PXE `.201`, recursive DNS `.206`, API `.221`).
 
-Before Scout discovery and allocation, `configure-tenant.sh` waits for
-`verify-admin-routes.py`. The gate verifies installed PXE, DNS, and API service
+`run.sh` then gates on `verify-admin-routes.py`, as does `configure-tenant.sh`
+before Scout discovery and allocation. The gate verifies installed PXE, DNS, and API service
 routes in every HBN admin VRF, the ToR's host return routes, and the control
 plane's host return routes. It also fetches part of the real iPXE image over
 the ToR's provisioning transit and requires stable checks before continuing.
 Failures report the missing route and stop allocation. This is routing and
-service readiness, not a host-facing DOCA dataplane probe. It does not restart
-hosts that exhausted firmware boot before the gateway was configured; those
-remain visible as Scout-discovery failures in the E2E test.
+service readiness, not a host-facing DOCA dataplane probe.
 
 This covers both admin and tenant return forwarding. The image does not bake
 in allocated VNIs, tenant route targets, or host prefixes.

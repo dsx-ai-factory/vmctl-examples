@@ -11,7 +11,7 @@ nico_local_select_host_platform
 repo_root=$(cd -- "$example_dir/../.." && pwd)
 
 # Install the return path before instance allocation can trigger PXE.
-python3 "$example_dir/configure-service-uplink.py"
+NICO_LOCAL_STACK_FILE="$stack_file" python3 "$example_dir/configure-service-uplink.py"
 python3 "$example_dir/configure-service-bgp.py"
 python3 "$example_dir/verify-service-bgp.py"
 . "$example_dir/progress.sh"

@@ -35,13 +35,14 @@ class ControlPlaneUplinkTest(unittest.TestCase):
         self.check_topology(yaml.safe_load((EXAMPLE / 'vm.yaml').read_text()), 2)
 
     def test_rendered_topologies(self):
-        for count in range(2, 8):
+        for count in range(1, 8):
             with self.subTest(count=count):
                 self.check_topology(RENDERER.render(count), count)
 
     def test_fresh_deployment_inventory_limit_is_independent_of_switch_capacity(self):
-        with self.assertRaisesRegex(ValueError, '2 through 7'):
-            RENDERER.render(8)
+        for count in (0, 8):
+            with self.subTest(count=count), self.assertRaisesRegex(ValueError, '1 through 7'):
+                RENDERER.render(count)
 
     def run_boot(self, cp_name, nat_failure=False):
         with tempfile.TemporaryDirectory() as directory:

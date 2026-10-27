@@ -246,7 +246,8 @@ PYTHON
 build_images
 
 "$VM_BIN" stack up -f "$stack_file"
-VM_BIN="$VM_BIN" python3 "$example_dir/configure-service-uplink.py"
+VM_BIN="$VM_BIN" NICO_LOCAL_STACK_FILE="$stack_file" \
+  python3 "$example_dir/configure-service-uplink.py"
 VM_BIN="$VM_BIN" python3 "$example_dir/configure-routed-pxe.py"
 VM_BIN="$VM_BIN" python3 "$example_dir/configure-service-bgp.py"
 VM_BIN="$VM_BIN" python3 "$example_dir/verify-service-bgp.py"
