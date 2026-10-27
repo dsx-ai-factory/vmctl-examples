@@ -46,6 +46,11 @@ platform configuration, network helpers and evidence collection without creating
 
 After review fixes on October 27, 2026, all 10 build/daemon tests passed. The
 provisioning suite passed 104 tests; its Linux Netplan test was skipped on macOS.
+The skipped test subsequently passed on native ARM64 EC2 using the exact files
+from `c8c5b8d`, Python 3.12.3 and Netplan 1.1.2: one test, zero skips or failures.
+It verifies bridge membership and MTU preservation using `netplan generate`
+against a temporary root, without applying host networking or rebooting a VM.
+
 All 15 NICo stock-profile regressions passed. The BMC proxy tests passed with
 Go's race detector, including identical-request retries after failure/BMC recovery
 and shutdown serialization. Shared BFB checksum and host/daemon checks also passed
