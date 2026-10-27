@@ -27,4 +27,15 @@ if [ -f "$example_dir/output/stack.yaml" ] && [ "$NICO_LOCAL_HOST_COUNT" != "$co
   return 2
 fi
 export NICO_LOCAL_HOST_COUNT
+# Shifts the control plane's published host ports (18443, 18388, 18082,
+# 18088) when another service already uses them.
+NICO_LOCAL_PORT_OFFSET=${NICO_LOCAL_PORT_OFFSET:-0}
+case "$NICO_LOCAL_PORT_OFFSET" in
+  ''|*[!0-9]*) echo 'NICO_LOCAL_PORT_OFFSET must be an integer from 0 through 40000' >&2; return 2 ;;
+esac
+[ "$NICO_LOCAL_PORT_OFFSET" -le 40000 ] || {
+  echo 'NICO_LOCAL_PORT_OFFSET must be an integer from 0 through 40000' >&2
+  return 2
+}
+export NICO_LOCAL_PORT_OFFSET
 host_numbers=$(seq 1 "$NICO_LOCAL_HOST_COUNT")

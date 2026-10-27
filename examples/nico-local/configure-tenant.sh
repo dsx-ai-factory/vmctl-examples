@@ -20,7 +20,7 @@ nico_timed_stage admin-route-readiness python3 "$example_dir/verify-admin-routes
 "$example_dir/get-token.sh" |
   NICO_REST_TOKEN_FILE=- \
   NICO_REST_TOKEN_COMMAND="$example_dir/get-token.sh" \
-  NICO_LOCAL_REST_API=${NICO_LOCAL_REST_API:-http://127.0.0.1:18388/v2/org/ncx/nico} \
+  NICO_LOCAL_REST_API=${NICO_LOCAL_REST_API:-http://127.0.0.1:$((18388 + NICO_LOCAL_PORT_OFFSET))/v2/org/ncx/nico} \
   NICO_LOCAL_MACHINE_PREFIX=nico-local-dpf \
   NICO_LOCAL_VPC_WAIT_SECONDS=${NICO_LOCAL_VPC_WAIT_SECONDS:-1800} \
   NICO_LOCAL_VERIFY_UNALLOCATED_HOST=false \

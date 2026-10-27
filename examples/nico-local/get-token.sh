@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-KEYCLOAK_ORIGIN=${NICO_LOCAL_KEYCLOAK_ORIGIN:-http://127.0.0.1:18082}
+KEYCLOAK_ORIGIN=${NICO_LOCAL_KEYCLOAK_ORIGIN:-http://127.0.0.1:$((18082 + ${NICO_LOCAL_PORT_OFFSET:-0}))}
 
 for command in curl jq; do
   command -v "$command" >/dev/null 2>&1 || {

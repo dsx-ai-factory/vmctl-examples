@@ -256,7 +256,7 @@ VM_BIN="$VM_BIN" "$example_dir/start-power-controller.sh"
 # so preparation can use the published endpoint without replacing its pod.
 VM_BIN="$VM_BIN" "$example_dir/get-token.sh" |
   NICO_REST_TOKEN_FILE=- \
-  NICO_REST_URL=http://127.0.0.1:18388/v2/org/ncx/nico \
+  NICO_REST_URL=http://127.0.0.1:$((18388 + NICO_LOCAL_PORT_OFFSET))/v2/org/ncx/nico \
     "$repo_root/library/nico/lab/build/wait-rest-api.sh"
 
 # The control-plane finalizer rolls nico-pxe after publishing the mutable DPU

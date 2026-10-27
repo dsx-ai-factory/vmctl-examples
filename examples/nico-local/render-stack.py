@@ -68,6 +68,9 @@ def render(count, native_arm=None):
     tor.pop("env", None)
     control = stack["vms"][f"{PREFIX}-nico"]
     control["env"]["NICO_LOCAL_HOST_COUNT"] = {"value": str(count)}
+    offset = int(os.environ.get("NICO_LOCAL_PORT_OFFSET", "0"))
+    for published in control.get("publish", []):
+        published["host_port"] += offset
     control["env"]["NICO_LOCAL_HOST_LEASES"]["value"] = ",".join(
         f"02:00:00:{number:02x}:00:02=192.168.49.{number + 4}"
         for number in range(1, count + 1))
