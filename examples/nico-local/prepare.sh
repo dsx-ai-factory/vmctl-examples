@@ -232,6 +232,7 @@ PYTHON
     PKR_VAR_nico_local_host_image="$input_dir/host-image.vmi" \
     PKR_VAR_nico_local_native_doca_spec="$native_spec" \
     PKR_VAR_nico_local_ovs_cni_artifacts="$cni_artifacts" \
+    PKR_VAR_nico_local_nvidia_gpu="$repo_root/devices/nvidia_gpu" \
     build_native_image \
       -t nico-local-dpf/control-plane:latest "$lab_build"
   # BMC payloads are staged inside its build context as well.
