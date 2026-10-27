@@ -69,6 +69,10 @@ for scenario in amd64 arm64 cache-hit rom-failure source-failure export-failure 
       nico_images_build=$repo_root/library/nico/images/build
       nico_control_plane_build=$repo_root/library/nico/control-plane/build
       bmc_build=$repo_root/library/bmc/build
+      lab_build=$repo_root/library/nico/lab/build
+      example_bmc_build=$example_dir/bmc/build
+      example_bmc_tag=nico-local-dpf/bmc
+      stock_bfb=false
       source <(sed -n "/^build_native_image() {/,/^}/p; /^build_arm_image() {/,/^}/p; /^build_images() [({]$/,/^[})]$/p" "$example_dir/prepare.sh")
       export TEST_EXAMPLE_DIR=$example_dir
       build_images

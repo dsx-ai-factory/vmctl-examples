@@ -25,8 +25,8 @@ variable "vm_parent_virtual_size_bytes" { type = string }
 variable "dpf_role" {
   type = string
   validation {
-    condition = contains(["management", "control-plane", "host", "infrastructure", "probe"], var.dpf_role)
-    error_message = "Choose a documented DPF VM role."
+    condition = contains(["management", "control-plane"], var.dpf_role)
+    error_message = "Choose management or control-plane for the DPF node image."
   }
 }
 source "qemu" "node" {

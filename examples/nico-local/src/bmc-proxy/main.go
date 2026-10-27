@@ -48,7 +48,7 @@ var responseHeaders = []string{
 	"Accept-Ranges", "Allow", "Cache-Control", "Content-Encoding",
 	"Content-Range", "Content-Type", "Docker-Content-Digest",
 	"Docker-Distribution-Api-Version", "ETag", "Last-Modified", "Link",
-	"Location", "Retry-After",
+	"Location", "Retry-After", "X-Auth-Token",
 }
 
 type instance struct {
@@ -82,6 +82,7 @@ type proxy struct {
 	client    *http.Client
 	resolve   statusResolver
 	media     *mediaStore
+	rshim     *rshimInstaller
 	installMu sync.Mutex
 }
 
@@ -120,6 +121,20 @@ func run(args []string) error {
 	}
 	if _, err := handler.media.accepted(); err != nil {
 		return err
+	}
+	if mode := os.Getenv("NICO_LOCAL_BFB_MODE"); mode != "" {
+		if mode != "stock-rshim" {
+			return fmt.Errorf("unsupported NICO_LOCAL_BFB_MODE %q", mode)
+		}
+		pin, err := os.ReadFile("/usr/share/nico-local/rshim/stock-bfb.json")
+		if err != nil {
+			return fmt.Errorf("read stock BFB pin: %w", err)
+		}
+		handler.rshim, err = newRshimInstaller(filepath.Join("/var/lib/nico-local/rshim", args[0]), pin, handler.client)
+		if err != nil {
+			return err
+		}
+		defer handler.rshim.close()
 	}
 	redfishServer := &http.Server{
 		Addr:              selected.listenAddress,
@@ -219,6 +234,24 @@ func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) e
 		if selected {
 			p.installMu.Lock()
 			defer p.installMu.Unlock()
+			if p.rshim != nil {
+				// The backend handles installation itself, so retain the BMC's
+				// credential check before downloading or writing any boot data.
+				var system map[string]any
+				if err := p.mediaCall(request.Context(), upstream, request.Header, http.MethodGet, systemPath, nil, &system); err != nil {
+					return fmt.Errorf("authorize RShim installation through the BMC: %w", err)
+				}
+				config, err := p.fetchProvisioningConfig(request.Context(), selection)
+				if err != nil {
+					return err
+				}
+				status, err := p.rshim.start(selection, config)
+				if err != nil {
+					return err
+				}
+				response.Header().Set("Location", installTaskPath)
+				return writeJSON(response, http.StatusAccepted, installTask(status))
+			}
 			mediaURL, err := p.prepareProvisioningMedia(request.Context(), selection)
 			if err != nil {
 				return err
@@ -310,13 +343,25 @@ func installTask(status installermedia.Status) map[string]any {
 }
 
 func (p *proxy) prepareProvisioningMedia(ctx context.Context, selection dpfSelection) (string, error) {
+	config, err := p.fetchProvisioningConfig(ctx, selection)
+	if err != nil {
+		return "", err
+	}
+	path, err := p.media.prepare(selection, config)
+	if err != nil {
+		return "", err
+	}
+	return "http://" + p.instance.mediaAddress + path, nil
+}
+
+func (p *proxy) fetchProvisioningConfig(ctx context.Context, selection dpfSelection) ([]byte, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, selection.configURL, nil)
 	if err != nil {
-		return "", fmt.Errorf("create bf.cfg request: %w", err)
+		return nil, fmt.Errorf("create bf.cfg request: %w", err)
 	}
 	response, err := p.client.Do(request)
 	if err != nil {
-		return "", fmt.Errorf("fetch DPF bf.cfg: %w", err)
+		return nil, fmt.Errorf("fetch DPF bf.cfg: %w", err)
 	}
 	defer func() {
 		if closeErr := response.Body.Close(); closeErr != nil {
@@ -324,17 +369,20 @@ func (p *proxy) prepareProvisioningMedia(ctx context.Context, selection dpfSelec
 		}
 	}()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return "", fmt.Errorf("fetch DPF bf.cfg: registry returned %s", response.Status)
+		return nil, fmt.Errorf("fetch DPF bf.cfg: registry returned %s", response.Status)
 	}
-	config, err := io.ReadAll(io.LimitReader(response.Body, maxBFCfgBytes+1))
+	limit := maxBFCfgBytes
+	if p.rshim != nil {
+		limit = maxRshimConfigBytes
+	}
+	config, err := io.ReadAll(io.LimitReader(response.Body, int64(limit)+1))
 	if err != nil {
-		return "", fmt.Errorf("read DPF bf.cfg: %w", err)
+		return nil, fmt.Errorf("read DPF bf.cfg: %w", err)
 	}
-	path, err := p.media.prepare(selection, config)
-	if err != nil {
-		return "", err
+	if len(config) == 0 || len(config) > limit {
+		return nil, fmt.Errorf("DPF bf.cfg length must be 1 through %d bytes; found %d", limit, len(config))
 	}
-	return "http://" + p.instance.mediaAddress + path, nil
+	return config, nil
 }
 
 func readRequestBody(request *http.Request, limited bool) ([]byte, error) {

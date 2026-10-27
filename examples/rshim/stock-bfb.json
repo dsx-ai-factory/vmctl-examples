@@ -1,0 +1,9 @@
+{
+  "url": "https://content.mellanox.com/BlueField/BFBs/Ubuntu24.04/bf-bundle-3.4.0-92_26.04_ubuntu-24.04_64k_prod.bfb",
+  "sha256": "691173d8fa6926f79549683ce885347fdf0eee686b3eb54bd176af7b078bf8d1",
+  "filename": "bf-bundle-3.4.0-92_26.04_ubuntu-24.04_64k_prod.bfb",
+  "versions": {
+    "bsp": "4.15.0.13977",
+    "uefi": "4.15.0-19-g37c6f5adb2"
+  }
+}
