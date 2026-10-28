@@ -32,6 +32,10 @@ if [[ ${NICO_LOCAL_PROFILE:-spark} == spark && $NICO_LOCAL_IMAGE_ARCH != arm64 ]
   echo "the Spark profile must be built on a native ARM64 host" >&2
   exit 2
 fi
+if [[ $NICO_LOCAL_NVLINK == true && $NICO_LOCAL_IMAGE_ARCH != arm64 ]]; then
+  echo "the NVLink rack (NICO_LOCAL_NVLINK=true) builds only on a native ARM64 host" >&2
+  exit 2
+fi
 default_nico_version=$NICO_UPSTREAM_COMMIT
 if [[ "$#" -eq 1 ]]; then
   nico_version=$1
@@ -206,6 +210,7 @@ PYTHON
     -t "library/nico-dpf-${NICO_LOCAL_IMAGE_ARCH}:latest" \
     "$nico_control_plane_build"
   PKR_VAR_nico_host_arch="$NICO_LOCAL_HOST_ARCH" \
+    PKR_VAR_nico_local_nvidia_gpu="$repo_root/devices/nvidia_gpu" \
     build_native_image \
       -t nico-local-dpf/host-os "$example_dir/host-os/build"
 
@@ -235,9 +240,28 @@ PYTHON
     PKR_VAR_nico_local_nvidia_gpu="$repo_root/devices/nvidia_gpu" \
     build_native_image \
       -t nico-local-dpf/control-plane:latest "$lab_build"
+  if [[ $NICO_LOCAL_NVLINK == true ]]; then
+    # The NVLink rack: NICo with the Rack Management Service, the rack
+    # profile for these hosts and one switch tray, the switch and its BMC.
+    nvlink_site_config=$input_dir/nvlink-site-config.toml
+    python3 "$example_dir/nvlink-site-config.py" "$NICO_LOCAL_HOST_COUNT" >"$nvlink_site_config"
+    PKR_VAR_nico_rms_site_config="$nvlink_site_config" \
+      build_native_image \
+        -t nico-local-dpf/control-plane-nvlink:latest \
+        --from nico-local-dpf/control-plane:latest \
+        --arg "nico_rms_switch_dns_domain=$NICO_LOCAL_NVSWITCH_DNS_DOMAIN" \
+        "$repo_root/library/nico/rms-arm64/build"
+    "$repo_root/library/nvswitch/arm64/build-inputs.sh"
+    build_native_image -t library/nvswitch-arm64:latest \
+      --arg nvswitch_cpu_model=host "$repo_root/library/nvswitch/arm64/build"
+  fi
   # BMC payloads are staged inside its build context as well.
   PKR_VAR_nico_bmc_arch="$NICO_LOCAL_HOST_ARCH" PKR_VAR_nico_version="$nico_revision" \
     build_native_image -t nico-local-dpf/bmc "$example_dir/bmc/build"
+  if [[ $NICO_LOCAL_NVLINK == true ]]; then
+    build_native_image -t nico-local-dpf/nvswitch-bmc:latest \
+      "$example_dir/nvswitch-bmc/build"
+  fi
   PKR_VAR_nico_host_arch="$NICO_LOCAL_HOST_ARCH" \
     PKR_VAR_nico_bmc_arch="$NICO_LOCAL_HOST_ARCH" PKR_VAR_nico_version="$nico_revision" \
     "$VM_BIN" stack build -f "$stack_file"

@@ -104,10 +104,17 @@ build {
     source      = "nico-local-tenant-bgp.service"
     destination = "/tmp/nico-local-tenant-bgp.service"
   }
+  # The guest side of the simulated GB200 GPUs, so tenants see their GPUs and
+  # NVLink fabric state through nvidia-smi.
+  provisioner "file" {
+    source      = "inputs/nvidia-gpu"
+    destination = "/tmp/"
+  }
   provisioner "shell" {
     inline = [
       "sudo cloud-init status --wait",
       "sudo bash /tmp/build-go-tools.sh",
+      "sudo bash /tmp/nvidia-gpu/guest/install.sh /tmp/nvidia-gpu",
       "sudo apt-get update",
       "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl frr netcat-openbsd iproute2 ethtool",
       "sudo rm -rf /var/lib/apt/lists/*",
@@ -118,7 +125,7 @@ build {
       "sudo sed -i 's/^bgpd=no/bgpd=yes/' /etc/frr/daemons",
       "sudo systemctl daemon-reload",
       "sudo systemctl enable frr.service nico-local-tenant-bgp.service",
-      "sudo rm -rf /tmp/go-source /tmp/vmctl-go-cache /tmp/build-go-tools.sh",
+      "sudo rm -rf /tmp/go-source /tmp/vmctl-go-cache /tmp/build-go-tools.sh /tmp/nvidia-gpu",
       "sudo cloud-init clean --logs",
       "sudo rm -f /var/lib/dbus/machine-id",
       "sudo truncate -s 0 /etc/machine-id"

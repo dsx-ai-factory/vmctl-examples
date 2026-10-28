@@ -8,7 +8,7 @@ fixture=$(mktemp -d /tmp/nico-build-input-test.XXXXXXXX)
 trap 'rm -r -- "$fixture"' EXIT
 mkdir -p "$fixture/bin" "$fixture/shared inputs" "$fixture/tmp"
 for command in bin/go bin/vm scripts/require-library-kvm.sh \
-  library/bmc/build-inputs.sh library/dpu/build-inputs.sh \
+  library/bmc/build-inputs.sh library/dpu/build-inputs.sh library/nvswitch/arm64/build-inputs.sh \
   devices/mlx5/cmd/mlx5-device-uefi/build-rom.sh; do
   mkdir -p "$fixture/$(dirname "$command")"
   ln -s "$test_dir/command.sh" "$fixture/$command"
@@ -26,6 +26,8 @@ mkdir -p "$fixture/scripts"
 cp "$example_dir/../../scripts/"{stage-go-source.py,image-build-go.sh} "$fixture/scripts/"
 mkdir -p "$fixture/library/nico/lab/build"
 cp "$example_dir/../../library/nico/lab/build/"{Image.pkr.hcl,build-inputs.json} "$fixture/library/nico/lab/build/"
+mkdir -p "$fixture/library/nico/rms-arm64/build"
+cp "$example_dir/../../library/nico/rms-arm64/build/"{Image.pkr.hcl,build-inputs.json} "$fixture/library/nico/rms-arm64/build/"
 for artifact in cni-image.tar.gz cni-image.id cni-image.ref; do printf fixture >"$fixture/$artifact"; done
 # The simulated GPU device the lab image stages for its discovery image.
 mkdir -p "$fixture/devices/nvidia_gpu"
@@ -33,7 +35,9 @@ printf fixture >"$fixture/devices/nvidia_gpu/README.md"
 source_example=$example_dir
 example_dir=$fixture/examples/nico-local
 mkdir -p "$example_dir/flavors"
-cp "$source_example/"{prepare.sh,stage-build-inputs.py} "$example_dir/"
+cp "$source_example/"{prepare.sh,stage-build-inputs.py,nvlink-site-config.py} "$example_dir/"
+mkdir -p "$example_dir/nvswitch-bmc/build"
+cp "$source_example/nvswitch-bmc/build/Image.pkr.hcl" "$example_dir/nvswitch-bmc/build/"
 cp "$source_example/flavors/doca-on-v1.yaml" "$example_dir/flavors/"
 for role in host-os bmc; do
   mkdir -p "$example_dir/$role/build"
@@ -44,9 +48,11 @@ cp "$source_example/dpu/build/Image.pkr.hcl" "$example_dir/dpu/build/"
 # This file belongs to the caller, not the per-build workspace.
 printf 'preserve\n' >"$fixture/shared inputs/keep"
 
-for scenario in amd64 arm64 cache-hit rom-failure source-failure export-failure signal; do
+for scenario in amd64 arm64 nvlink cache-hit rom-failure source-failure export-failure signal; do
+  nvlink=false
   case "$scenario" in
     amd64|arm64) arch=$scenario; expected=0 ;;
+    nvlink) arch=arm64; expected=0; nvlink=true ;;
     cache-hit) arch=arm64; expected=0 ;;
     rom-failure) arch=amd64; expected=45 ;;
     source-failure) arch=amd64; expected=42 ;;
@@ -62,6 +68,8 @@ for scenario in amd64 arm64 cache-hit rom-failure source-failure export-failure 
     NICO_LOCAL_INPUT_DIR="$input_parent" \
     NICO_LOCAL_OVS_CNI_ARTIFACTS="$fixture" \
     NICO_LOCAL_IMAGE_ARCH="$arch" NICO_LOCAL_HOST_ARCH="$arch" \
+    NICO_LOCAL_NVLINK="$nvlink" NICO_LOCAL_HOST_COUNT=2 \
+    NICO_LOCAL_NVSWITCH_DNS_DOMAIN=nvswitch.nico-local.test \
     bash -euc '
       example_dir=$1
       stack_file=$example_dir/vm.yaml
@@ -108,6 +116,19 @@ for scenario in amd64 arm64 cache-hit rom-failure source-failure export-failure 
       $0 == "image:nico-local-dpf/control-plane:latest" {if (!dpu || dpu>=NR) exit 1; checked=1}
       END {if (!checked) exit 1}
     ' "$fixture/log"
+    if [[ $nvlink == true ]]; then
+      # RMS layers onto the lab control plane, after it is built.
+      awk '
+        $0 == "image:nico-local-dpf/control-plane:latest" {lab=NR}
+        $0 == "image:nico-local-dpf/control-plane-nvlink:latest" {if (!lab) exit 1; rms=NR}
+        rms && NR == rms + 1 {if ($0 != "from:nico-local-dpf/control-plane:latest") exit 1; checked=1}
+        END {if (!checked) exit 1}
+      ' "$fixture/log"
+      grep -Fqx image:library/nvswitch-arm64:latest "$fixture/log"
+      grep -Fqx image:nico-local-dpf/nvswitch-bmc:latest "$fixture/log"
+    else
+      ! grep -q 'nvlink\|nvswitch' "$fixture/log"
+    fi
     # DPU payloads come from the library hook, not a second example build.
     ! grep -q '^go:arm64:firmware-media$' "$fixture/log"
     ! grep -q "^go:" "$fixture/log"

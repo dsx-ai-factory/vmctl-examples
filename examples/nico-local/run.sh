@@ -40,3 +40,6 @@ nico_timed_stage admin-service-gateway python3 "$example_dir/configure-admin-gat
 # route, rather than later as a host's PXE HTTP error.
 nico_timed_stage admin-route-readiness python3 "$example_dir/verify-admin-routes.py"
 nico_timed_stage tenant-allocation "$example_dir/configure-tenant.sh"
+if [[ $NICO_LOCAL_NVLINK == true ]]; then
+  nico_timed_stage nvlink-partition "$example_dir/verify-nvlink.sh"
+fi

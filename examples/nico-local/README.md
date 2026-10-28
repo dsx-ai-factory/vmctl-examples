@@ -82,6 +82,53 @@ so its state and logs remain available. Remove it explicitly when finished:
 ./examples/nico-local/down.sh
 ```
 
+## NVLink GB200 rack
+
+`NICO_LOCAL_NVLINK=true` turns the hosts into one GB200 NVLink rack that NICo
+manages end to end, with unmodified NICo, RMS, Scout and `nvidia-smi`:
+
+```sh
+export NICO_LOCAL_OVS_CNI_ARTIFACTS=/absolute/path/to/cni-build-output
+NICO_LOCAL_HOST_COUNT=2 NICO_LOCAL_NVLINK=true ./examples/nico-local/run.sh
+```
+
+- **GPUs.** Every host gets a simulated GB200 compute tray
+  (`devices/nvidia_gpu`): four GPU PCI functions, all in rack chassis
+  `NVLOCALRACK01`, host `N` in slot `N`, tray `N-1`.
+- **NVLink switch tray.** `nico-local-dpf-nvswitch` runs the simulated NVOS
+  (`library/nvswitch-arm64`). Each GPU has its own NVLink: a network between
+  the GPU's device uplink and one switch NIC (`nico-local-dpf-nvl-N-M`). The
+  switch's NMX controller knows every GPU by fabric GUID, and tells each GPU
+  its fabric state (NVLink domain and partition) over its link.
+  `nico-local-dpf-nvswitch-bmc` is the tray's BMC. NVOS is at
+  `192.168.50.161` and the BMC at `192.168.50.160`, both on the OOB network.
+- **Control plane.** `nico-local-dpf/control-plane-nvlink` adds the Rack
+  Management Service to the lab control plane (`library/nico/rms-arm64`).
+  NICo manages switches through RMS, reaches NMX-C over mTLS as
+  `nvswitch.nico-local.test`, and uses the rack profile
+  `NVLOCAL_NVIDIA_NO_POWERSHELF` (`nvlink-site-config.py`): every host's
+  compute tray, one switch tray and no power shelves.
+- **Enrollment.** `nvlink-enroll.sh` adds the expected rack group (topology
+  `nvlocal`), the rack `nico-local-nvlink-rack` and the expected switch. The
+  hosts are then registered as members of that rack.
+- **Tenant.** The tenant VPC's default NVLink logical partition is
+  `nico-local-dpf-nvlink`. NICo partitions the GPUs of hosts 1 and 2 on the
+  switch through NMX-C.
+- **Tenant OS.** The tenant OS carries the guest GPU stack
+  (`guest/install.sh`), so its `nvidia-smi -q` shows each GPU's fabric state.
+
+`verify-nvlink.sh` is `run.sh`'s last stage. It waits until:
+
+- the switch and rack are Ready, with the fabric manager configured;
+- NICo has recorded the NVLink domain;
+- one switch partition holds exactly the tenant hosts' GPUs;
+- every tenant GPU reports, in `nvidia-smi`, fabric state completed in that
+  partition's clique and the domain's cluster UUID.
+
+The NVLink rack builds only on native ARM64 hosts. It needs every host in the
+rack (`NICO_LOCAL_GPU_HOSTS` defaults to all hosts) and at least two hosts for
+the tenant.
+
 ## Ownership and boot flow
 
 The control-plane build disables optional Rack Manager Service (RMS) through
