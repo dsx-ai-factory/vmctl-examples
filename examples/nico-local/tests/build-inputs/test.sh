@@ -27,6 +27,9 @@ cp "$example_dir/../../scripts/"{stage-go-source.py,image-build-go.sh} "$fixture
 mkdir -p "$fixture/library/nico/lab/build"
 cp "$example_dir/../../library/nico/lab/build/"{Image.pkr.hcl,build-inputs.json} "$fixture/library/nico/lab/build/"
 for artifact in cni-image.tar.gz cni-image.id cni-image.ref; do printf fixture >"$fixture/$artifact"; done
+# The simulated GPU device the lab image stages for its discovery image.
+mkdir -p "$fixture/devices/nvidia_gpu"
+printf fixture >"$fixture/devices/nvidia_gpu/README.md"
 source_example=$example_dir
 example_dir=$fixture/examples/nico-local
 mkdir -p "$example_dir/flavors"
@@ -69,6 +72,7 @@ for scenario in amd64 arm64 cache-hit rom-failure source-failure export-failure 
       nico_images_build=$repo_root/library/nico/images/build
       nico_control_plane_build=$repo_root/library/nico/control-plane/build
       bmc_build=$repo_root/library/bmc/build
+      lab_build=$repo_root/library/nico/lab/build
       source <(sed -n "/^build_native_image() {/,/^}/p; /^build_arm_image() {/,/^}/p; /^build_images() [({]$/,/^[})]$/p" "$example_dir/prepare.sh")
       export TEST_EXAMPLE_DIR=$example_dir
       build_images

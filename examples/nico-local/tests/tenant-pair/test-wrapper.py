@@ -19,7 +19,10 @@ class AllocationWrapper(unittest.TestCase):
             example.mkdir(parents=True)
             for name in ('configure-tenant.sh', 'progress.sh'):
                 shutil.copy2(EXAMPLE / name, example / name)
-            (example / 'topology.sh').write_text(':\n')
+            # topology.sh names the rendered stack the service uplink reads and
+            # the published port offset.
+            (example / 'topology.sh').write_text(
+                'stack_file=$example_dir/output/stack.yaml\nNICO_LOCAL_PORT_OFFSET=0\n')
             (example / 'host-platform.sh').write_text('nico_local_select_host_platform() { :; }\n')
             for name in ('configure-service-uplink.py', 'configure-service-bgp.py',
                          'verify-service-bgp.py', 'verify-admin-routes.py'):
