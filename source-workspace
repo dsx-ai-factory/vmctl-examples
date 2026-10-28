@@ -3,7 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run a command against the pinned source dependency workspace."""
 import os
+import fcntl
+import importlib.util
 from pathlib import Path
+import subprocess
 import sys
 
 root = Path(__file__).resolve().parent
@@ -12,8 +15,36 @@ helper = library / 'scripts/source-workspace.py'
 if not helper.is_file():
     sys.exit('Missing source-workspace tooling in the pinned library.\n'
              'Initialize the required submodules: git submodule update --init --recursive')
+core = root / 'deps/vmctl'
+for required in (core / 'go.mod', core / 'devices/rshim/main.go',
+                 library / 'library/dpu/build/Image.pkr.hcl'):
+    if not required.is_file():
+        sys.exit(f'Missing required source dependency: {required}\n'
+                 'Initialize the required submodules: git submodule update --init --recursive')
 try:
-    os.execv(sys.executable, [sys.executable, str(helper), '--consumer', str(root),
-                             '--kind', 'examples', *sys.argv[1:]])
-except OSError as error:
-    sys.exit(f'Cannot start source workspace: {error}')
+    # Keep composition and cleanup in the shared library helper, while letting
+    # examples select their own minimum core independently of the library pin.
+    spec = importlib.util.spec_from_file_location('workspace', helper)
+    workspace = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(workspace)
+    destination = root / '.source-workspace'
+    with (root / '.source-workspace.lock').open('a') as lock:
+        # Keep active commands' inputs stable, but never silently wait behind
+        # an interactive source-workspace shell.
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        workspace.materialize(destination, workspace.plan(core, library, root, 'examples'))
+        command = sys.argv[1:]
+        if command[:1] == ['--']:
+            command = command[1:]
+        if command:
+            subprocess.run(command, cwd=destination,
+                           env=dict(os.environ, VMCTL_SOURCE_ROOT=str(destination)), check=True)
+        else:
+            print(destination)
+except subprocess.CalledProcessError as error:
+    sys.exit(error.returncode if error.returncode > 0 else 1)
+except BlockingIOError:
+    sys.exit('Source workspace is in use by another command or interactive shell.\n'
+             'Run the command in the existing shell, or exit it before invoking source-workspace again.')
+except (OSError, ValueError) as error:
+    sys.exit(f'Cannot prepare source workspace: {error}')

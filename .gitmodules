@@ -1,3 +1,6 @@
 [submodule "deps/vmctl-library"]
 	path = deps/vmctl-library
 	url = git@github.com:NVIDIA-dev/vmctl-library.git
+[submodule "deps/vmctl"]
+	path = deps/vmctl
+	url = git@github.com:NVIDIA-dev/vmctl.git

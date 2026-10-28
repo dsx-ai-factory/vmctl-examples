@@ -14,12 +14,19 @@ EXAMPLE = Path(__file__).resolve().parent
 PREFIX = "nico-local-dpf"
 
 
-def render(count, native_arm=None):
+def render(count, native_arm=None, stock_bfb=None):
     if not 2 <= count <= 7:
         raise ValueError("NICO_LOCAL_HOST_COUNT must be an integer from 2 through 7")
     stack = yaml.safe_load((EXAMPLE / "vm.yaml").read_text())
     if native_arm is None:
         native_arm = platform.machine() in ("aarch64", "arm64")
+    if stock_bfb is None:
+        mode = os.environ.get('NICO_LOCAL_BFB_MODE', 'repository')
+        if mode not in ('repository', 'stock-rshim'):
+            raise ValueError('NICO_LOCAL_BFB_MODE must be repository or stock-rshim')
+        stock_bfb = mode == 'stock-rshim'
+    if stock_bfb and not native_arm:
+        raise ValueError('the stock BFB profile requires native ARM64 KVM')
     templates = {role: stack["vms"][f"{PREFIX}-{role}-1"]
                  for role in ("host", "dpu", "host-bmc", "dpu-bmc")}
     device_template = stack["devices"]["mlx5nic-1"]
@@ -80,6 +87,26 @@ def render(count, native_arm=None):
                 vm["accelerator"] = "kvm" if native_arm else "tcg"
                 vm["env"]["DPU_FACTORY_MAC"]["value"] = f"02:00:00:{number:02x}:00:02"
             stack["vms"][f"{PREFIX}-{role}-{number}"] = vm
+        if stock_bfb:
+            source = f'rshim-{number}'
+            network = f'{PREFIX}-tmfifo-{number}'
+            stack['devices'][source] = {'build': '../../devices/rshim'}
+            stack['networks'][network] = {'mtu': 1500}
+            bmc = stack['vms'][f'{PREFIX}-dpu-bmc-{number}']
+            bmc.setdefault('devices', {})['rshim'] = {
+                'source': source, 'port': 'host',
+                'pci_address': '0000:08:00.0', 'network': network,
+            }
+            bmc['env']['NICO_LOCAL_BFB_MODE'] = {'value': 'stock-rshim'}
+            bmc['memory_mib'] = 2048
+            dpu = stack['vms'][f'{PREFIX}-dpu-{number}']
+            dpu['devices']['rshim'] = {'source': source, 'port': 'chip'}
+            dpu['nics'].append({'network': network, 'mac': '02:00:00:00:00:01'})
+            dpu['memory_mib'] = max(dpu.get('memory_mib', 0), 16384)
+            for role in ('host-bmc', 'dpu-bmc'):
+                image = stack['vms'][f'{PREFIX}-{role}-{number}']['image']
+                image['tag'] = 'nico-local-dpf/bmc-rshim'
+                image['build']['path'] = 'output/bmc-rshim/build'
     for suffix, offset in (("", 0), ("b", 16)):
         for number in range(1, 17):
             stack["networks"][f"{PREFIX}-uplink-{number}{suffix}"] = {"mtu": 9216}

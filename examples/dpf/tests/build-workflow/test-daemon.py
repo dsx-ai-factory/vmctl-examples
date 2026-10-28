@@ -13,7 +13,7 @@ class DaemonTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.client = self.root / 'installed-vm'
         self.client.write_bytes(b'current executable')
         (self.root / 'cgroup.procs').write_text('1\n2\n3\n')

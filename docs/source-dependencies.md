@@ -21,8 +21,23 @@ For an existing checkout, initialize its recorded dependency commits:
 git submodule update --init --recursive
 ```
 
-The [library](https://github.com/NVIDIA-dev/vmctl-library) is pinned at `deps/vmctl-library`, with vmctl pinned at
-`deps/vmctl-library/deps/vmctl`.
+The [library](https://github.com/NVIDIA-dev/vmctl-library) is pinned at
+`deps/vmctl-library`, and vmctl is pinned directly at `deps/vmctl`. The core pin
+includes RShim support from [vmctl PR #274](https://github.com/NVIDIA-dev/vmctl/pull/274)
+and the startup/recovery fixes from
+[vmctl PR #284](https://github.com/NVIDIA-dev/vmctl/pull/284). The library pin
+includes its mlx5 bridge and checksum fixes from PR #9.
+
+`./source-workspace -- COMMAND ...` composes these pins with the example sources
+and runs the command in `.source-workspace/`. The direct core pin takes precedence
+over the library's nested core dependency, including when `VMCTL_LIBRARY_SOURCE`
+selects another library checkout. Edit the owning sources and rerun the wrapper
+to refresh generated copies; keep image outputs and logs in the workspace.
+
+The wrapper holds the workspace lock until its command or shell exits, so
+another invocation cannot replace files underneath an active command. A second
+invocation fails promptly with a workspace-in-use message. Reuse the existing
+shell, or exit it before invoking `source-workspace` again.
 
 Follow the selected component or lab's instructions for its required images,
 commands, and validation scope. Having the dependency sources present does not

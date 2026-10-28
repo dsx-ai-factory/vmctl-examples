@@ -57,6 +57,56 @@ func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) 
 	return f(request)
 }
 
+func TestRedfishSessionTokenSurvivesProxy(t *testing.T) {
+	t.Parallel()
+	const sessions = "/redfish/v1/SessionService/Sessions"
+	const session = sessions + "/fixture"
+	const token = "fixture-session-token"
+	p := &proxy{client: &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		headers := make(http.Header)
+		headers.Set("Content-Type", "application/json")
+		status, body := http.StatusOK, `{"Id":"fixture"}`
+		switch request.Method + " " + request.URL.Path {
+		case http.MethodPost + " " + sessions:
+			status = http.StatusCreated
+			headers.Set("Location", session)
+			headers.Set("X-Auth-Token", token)
+		case http.MethodGet + " " + session, http.MethodDelete + " " + session:
+			if request.Header.Get("X-Auth-Token") != token {
+				t.Error("session token was not forwarded to the BMC")
+				status = http.StatusUnauthorized
+			} else if request.Method == http.MethodDelete {
+				status, body = http.StatusNoContent, ""
+			}
+		default:
+			t.Errorf("unexpected upstream request: %s %s", request.Method, request.URL.Path)
+			status = http.StatusNotFound
+		}
+		return &http.Response{StatusCode: status, Header: headers, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}}
+	created := httptest.NewRecorder()
+	p.ServeHTTP(created, httptest.NewRequest(http.MethodPost, sessions, strings.NewReader(`{"UserName":"fixture","Password":"fixture"}`)))
+	if created.Code != http.StatusCreated || created.Header().Get("Location") != session {
+		t.Fatalf("session creation: status=%d location=%q", created.Code, created.Header().Get("Location"))
+	}
+	if created.Header().Get("X-Auth-Token") != token {
+		t.Fatal("proxy discarded the BMC session token")
+	}
+	for _, method := range []string{http.MethodGet, http.MethodDelete} {
+		request := httptest.NewRequest(method, created.Header().Get("Location"), nil)
+		request.Header.Set("X-Auth-Token", created.Header().Get("X-Auth-Token"))
+		response := httptest.NewRecorder()
+		p.ServeHTTP(response, request)
+		want := http.StatusOK
+		if method == http.MethodDelete {
+			want = http.StatusNoContent
+		}
+		if response.Code != want {
+			t.Fatalf("session %s: status=%d, want %d", method, response.Code, want)
+		}
+	}
+}
+
 func TestDPFProvisioningSelection(t *testing.T) {
 	t.Parallel()
 	valid := `{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS"],"TransferProtocol":"HTTP","ImageURI":"192.168.50.250:30085/bfb/??nico.bfb,bfcfg/node/bf.cfg?/bfb-to-install"}`

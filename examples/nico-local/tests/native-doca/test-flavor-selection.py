@@ -14,6 +14,8 @@ if a[0]=='get':
  if a[1]=='dpuflavors': print(p.read_text())
  elif a[1] in ('dpus','dpusets','dpudeployments'): print(os.environ.get('REFERENCES','{"items":[]}') if a[1]=='dpus' else '{"items":[]}')
  else: sys.exit(2)
+elif a[:2]==['delete','dpuflavor'] and '--dry-run=server' in a:
+ print('flavor deleted (server dry run)')
 elif a[0]=='replace':
  x=json.load(sys.stdin); p.write_text(json.dumps({'items':[x]}))
  with open(os.environ['OPS'],'a') as f: f.write('replace\\n')

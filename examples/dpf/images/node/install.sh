@@ -11,7 +11,7 @@ apt-get install -y --no-install-recommends ca-certificates curl jq python3 pytho
 install -D -m 0644 /tmp/dpf-versions.env /usr/share/dpf/versions.env
 printf '%s\n' "$DPF_ROLE" >/usr/share/dpf/role
 case "$DPF_ROLE" in
-  management|control-plane|host)
+  management|control-plane)
     apt-get install -y --no-install-recommends containerd containernetworking-plugins conntrack socat iptables
     install -d /etc/containerd /opt/cni/bin /etc/kubernetes /var/lib/kubelet
     containerd config default >/etc/containerd/config.toml
@@ -50,19 +50,6 @@ WantedBy=multi-user.target
 UNIT
     systemctl enable containerd kubelet
     ;;
-  infrastructure)
-    apt-get install -y --no-install-recommends dnsmasq-base iptables podman socat
-    # The shared Redfish proxy resolves BMC neighbors on this interface.
-    install -d /etc/systemd/network
-    cat >/etc/systemd/network/10-dpf-admin.link <<'LINK'
-[Match]
-MACAddress=02:dd:50:00:00:fa
-[Link]
-NamePolicy=
-Name=nico-vm-oob
-LINK
-    ;;
-  probe) ;;
   *) printf 'Unsupported DPF role: %s\n' "$DPF_ROLE" >&2; exit 1 ;;
 esac
 if [[ $DPF_ROLE == management ]]; then
