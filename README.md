@@ -44,7 +44,7 @@ topologies to explore rack-scale workflows:
 | --- | --- |
 | [DPF](docs/user/dpf.md) | Follow DPF provisioning and DPU software management across management and DPU clusters |
 | [NICo](docs/user/nico.md) | Explore discovery, provisioning, and tenant networking across a control plane, switch, compute systems, DPUs, and BMCs |
-| [NVLink switch](docs/user/nvlink-switch.md) | Enroll an NVLink switch tray with NICo and configure its scale-up fabric through the Rack Management Service |
+| [NVLink GPU fabric](docs/user/nvlink-gpu.md) | Partition GB200 GPUs on two compute trays through an NVLink switch tray's NMX controller, and watch each GPU's `nvidia-smi` follow |
 
 ## Prepare to run
 

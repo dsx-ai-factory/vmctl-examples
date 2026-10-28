@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# One NVLink switch tray and two GB200 compute trays, without a fabric
+# manager: every GPU has its own NVLink, a network between its device uplink
+# and one switch NIC. The switch's inventory is what `nvidia-gpu-tray
+# inventory` prints for each tray's parameters and link MACs.
+version: "0.6"
+name: nvlink-gpu
+
+networks:
+  nvlink-gpu-t1g1: {mtu: 1500}
+  nvlink-gpu-t1g2: {mtu: 1500}
+  nvlink-gpu-t1g3: {mtu: 1500}
+  nvlink-gpu-t1g4: {mtu: 1500}
+  nvlink-gpu-t2g1: {mtu: 1500}
+  nvlink-gpu-t2g2: {mtu: 1500}
+  nvlink-gpu-t2g3: {mtu: 1500}
+  nvlink-gpu-t2g4: {mtu: 1500}
+
+devices:
+  tray-1:
+    build: ../../deps/vmctl-library/devices/nvidia_gpu
+    parameters:
+      chassis_serial: "NVLINKGPU0001"
+      slot_number: "1"
+      tray_index: "0"
+      host_id: "1"
+  tray-2:
+    build: ../../deps/vmctl-library/devices/nvidia_gpu
+    parameters:
+      chassis_serial: "NVLINKGPU0001"
+      slot_number: "2"
+      tray_index: "1"
+      host_id: "1"
+
+vms:
+  nvswitch:
+    image: library/nvswitch-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/qemu-efi-aarch64/QEMU_EFI.fd
+    max_nic_slots: 8
+    nics:
+      - {network: nvlink-gpu-t1g1, mac: "02:73:00:01:01:01"}
+      - {network: nvlink-gpu-t1g2, mac: "02:73:00:01:02:01"}
+      - {network: nvlink-gpu-t1g3, mac: "02:73:00:01:03:01"}
+      - {network: nvlink-gpu-t1g4, mac: "02:73:00:01:04:01"}
+      - {network: nvlink-gpu-t2g1, mac: "02:73:00:02:01:01"}
+      - {network: nvlink-gpu-t2g2, mac: "02:73:00:02:02:01"}
+      - {network: nvlink-gpu-t2g3, mac: "02:73:00:02:03:01"}
+      - {network: nvlink-gpu-t2g4, mac: "02:73:00:02:04:01"}
+    env:
+      NVSWITCH_CHASSIS_SERIAL: {value: "NVLINKGPU0001"}
+      NVSWITCH_SERIAL: {value: NVLINKGPU-SW-0}
+      NVSWITCH_SLOT_NUMBER: {value: "19"}
+      NVSWITCH_TRAY_INDEX: {value: "0"}
+      NVSWITCH_INVENTORY_JSON:
+        value: >-
+          {"compute_nodes":[{"chassis_serial":"NVLINKGPU0001","slot_number":1,"tray_index":0,"host_id":1,"gpus":[{"uid":"0xf714eb2e08181a40","module_id":1,"link_mac":"02:73:00:01:01:01"},{"uid":"0xafcbf4d42f93e0cd","module_id":2,"link_mac":"02:73:00:01:02:01"},{"uid":"0x2226aba12eadc62e","module_id":3,"link_mac":"02:73:00:01:03:01"},{"uid":"0xb1fdae954e029e1a","module_id":4,"link_mac":"02:73:00:01:04:01"}]},{"chassis_serial":"NVLINKGPU0001","slot_number":2,"tray_index":1,"host_id":1,"gpus":[{"uid":"0x965a84d6f8992651","module_id":1,"link_mac":"02:73:00:02:01:01"},{"uid":"0xe3aabc1d49c15498","module_id":2,"link_mac":"02:73:00:02:02:01"},{"uid":"0xe6fadc1e5ae53d43","module_id":3,"link_mac":"02:73:00:02:03:01"},{"uid":"0x5653823e005a17bd","module_id":4,"link_mac":"02:73:00:02:04:01"}]}]}
+    wait_ready: true
+    ready_timeout: 10m
+  compute-1:
+    image: nvlink-gpu/compute:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    cpus: 2
+    memory_mib: 2048
+    devices:
+      gpu0: {source: tray-1, port: gpu0, network: nvlink-gpu-t1g1}
+      gpu1: {source: tray-1, port: gpu1, network: nvlink-gpu-t1g2}
+      gpu2: {source: tray-1, port: gpu2, network: nvlink-gpu-t1g3}
+      gpu3: {source: tray-1, port: gpu3, network: nvlink-gpu-t1g4}
+    wait_ready: true
+    ready_timeout: 10m
+  compute-2:
+    image: nvlink-gpu/compute:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    cpus: 2
+    memory_mib: 2048
+    devices:
+      gpu0: {source: tray-2, port: gpu0, network: nvlink-gpu-t2g1}
+      gpu1: {source: tray-2, port: gpu1, network: nvlink-gpu-t2g2}
+      gpu2: {source: tray-2, port: gpu2, network: nvlink-gpu-t2g3}
+      gpu3: {source: tray-2, port: gpu3, network: nvlink-gpu-t2g4}
+    wait_ready: true
+    ready_timeout: 10m

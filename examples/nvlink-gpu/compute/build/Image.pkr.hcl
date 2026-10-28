@@ -11,11 +11,13 @@ packer {
   }
 }
 
-# The NVLink switch tray's BMC: the library BMC with a static address on the
-# switch management network. The NVSwitch tray profile is selected at runtime.
+# A GB200 compute tray's OS: Ubuntu with the guest side of the simulated GPUs
+# (stub driver, Mokka's NVML, NVIDIA's nvidia-smi, the profile hook), installed
+# by the device's guest/install.sh. prepare.sh stages the device as
+# inputs/nvidia-gpu.
 locals {
-  vm_name = "nvlink-switch/switch-bmc"
-  vm_from = "library/bmc-arm64:latest"
+  vm_name = "nvlink-gpu/compute"
+  vm_from = "library/ubuntu-26.04-arm64:latest"
 }
 
 variable "vm_ssh_authorized_key" {
@@ -32,7 +34,7 @@ variable "vm_parent_url" { type = string }
 variable "vm_parent_checksum" { type = string }
 variable "vm_parent_virtual_size_bytes" { type = string }
 
-source "qemu" "switch_bmc" {
+source "qemu" "compute" {
   iso_url              = var.vm_parent_url
   iso_checksum         = var.vm_parent_checksum
   disk_image           = true
@@ -47,18 +49,18 @@ source "qemu" "switch_bmc" {
   format               = "qcow2"
   use_backing_file     = true
   skip_compaction      = true
-  disk_size            = "80G"
-  output_directory     = "output/switch-bmc"
-  vm_name              = "switch-bmc.qcow2"
-  memory               = 2048
-  cpus                 = 2
+  disk_size            = "20G"
+  output_directory     = "output/compute"
+  vm_name              = "compute.qcow2"
+  memory               = 4096
+  cpus                 = 4
   ssh_username         = "vm"
   ssh_private_key_file = var.vm_ssh_private_key_file
   ssh_timeout          = "30m"
   shutdown_command     = "sudo shutdown -P now"
   cd_label             = "cidata"
   cd_content = {
-    "meta-data" = "instance-id: nvlink-switch-bmc\nlocal-hostname: switch-bmc\n"
+    "meta-data" = "instance-id: nvlink-gpu-compute\nlocal-hostname: compute\n"
     "user-data" = <<-CLOUD
       #cloud-config
       users:
@@ -75,19 +77,22 @@ source "qemu" "switch_bmc" {
 }
 
 build {
-  sources = ["source.qemu.switch_bmc"]
+  sources = ["source.qemu.compute"]
 
   provisioner "file" {
-    source      = "first-boot.sh"
-    destination = "/tmp/nvlink-switch-bmc-first-boot"
+    source      = "inputs/nvidia-gpu"
+    destination = "/tmp/"
   }
 
   provisioner "shell" {
     inline = [
       "set -eu",
       "sudo cloud-init status --wait",
-      "sudo mv /usr/local/libexec/vm-first-boot /usr/local/libexec/vm-library-bmc-first-boot",
-      "sudo install -m 0755 /tmp/nvlink-switch-bmc-first-boot /usr/local/libexec/vm-first-boot",
+      "sudo bash /tmp/nvidia-gpu/guest/install.sh /tmp/nvidia-gpu",
+      # The in-tree nouveau driver also probes these functions; keep it away,
+      # as NVIDIA's driver packages do.
+      "echo 'blacklist nouveau' | sudo tee /etc/modprobe.d/vmctl-nvidia-gpu.conf >/dev/null",
+      "sudo rm -rf /tmp/nvidia-gpu",
       "sudo cloud-init clean --logs",
       "sudo rm -f /var/lib/dbus/machine-id",
       "sudo truncate -s 0 /etc/machine-id",
@@ -98,8 +103,8 @@ build {
 locals {
   vm_format     = "qcow2"
   vm_arch       = "aarch64"
-  vm_cpus       = "1"
-  vm_memory_mib = "1024"
+  vm_cpus       = "2"
+  vm_memory_mib = "2048"
   vm_ssh_user   = "vm"
-  vm_probes     = jsonencode({ version = 1, readiness = { provider = "ssh", user = "vm", command = ["curl", "--fail", "--silent", "--show-error", "--insecure", "https://127.0.0.1/redfish/v1/"], attempts = 100, interval = "4s", timeout = "3s" } })
+  vm_probes     = jsonencode({ version = 1, readiness = { provider = "ssh", user = "vm", command = ["sh", "-ceu", "test \"$(nvidia-smi -L | grep -c '^GPU ')\" = 4"], attempts = 100, interval = "5s", timeout = "10s" } })
 }
