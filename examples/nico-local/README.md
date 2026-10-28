@@ -125,6 +125,18 @@ NICO_LOCAL_HOST_COUNT=2 NICO_LOCAL_NVLINK=true ./examples/nico-local/run.sh
 - every tenant GPU reports, in `nvidia-smi`, fabric state completed in that
   partition's clique and the domain's cluster UUID.
 
+Qualified on an arm64 GB10 host (spark4, 2026-10-28), from no VMs, with two
+hosts:
+
+- NICo took both hosts and the switch tray to Ready, and the rack to Ready
+  with 2 compute trays and 1 switch.
+- RMS configured the switch's fabric manager (`CONTROL_PLANE_STATE_CONFIGURED`).
+- Real Scout discovered all 8 GB200 GPUs.
+- Allocating the tenant made NICo create one NMX-C partition holding exactly
+  the 8 GPUs of both trays.
+- Each tenant's `nvidia-smi -q` reported every GPU Completed, in that
+  partition's clique and the NVLink domain's cluster UUID.
+
 The NVLink rack builds only on native ARM64 hosts. It needs every host in the
 rack (`NICO_LOCAL_GPU_HOSTS` defaults to all hosts) and at least two hosts for
 the tenant.
