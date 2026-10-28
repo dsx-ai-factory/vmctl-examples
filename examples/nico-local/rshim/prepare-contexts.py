@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Stage self-contained stock-BFB variants of the pinned lab/BMC recipes."""
 import json
+import importlib.util
 from pathlib import Path
 import re
 import shutil
@@ -119,6 +120,10 @@ def prepare(repo, lab):
         'rshim/install-bmc-rshim.sh': profile / 'install-bmc-rshim.sh',
         'rshim/stock-bfb.json': pin,
     })
+    spec = importlib.util.spec_from_file_location('stage_daemon', repo / 'examples/rshim/stage-daemon.py')
+    daemon = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(daemon)
+    daemon.stage(repo / 'devices/rshim/guest', example / 'output/bmc-rshim/build/rshim/guest')
 
 
 if __name__ == '__main__':

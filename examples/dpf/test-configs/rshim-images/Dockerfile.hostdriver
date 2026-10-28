@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE} AS builder
+USER root
+COPY guest /tmp/rshim-guest
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential autoconf automake pkg-config libpci-dev libusb-1.0-0-dev \
+    libfuse3-dev curl ca-certificates patch \
+    && bash /tmp/rshim-guest/build.sh --prefix /usr --destdir /rshim-install
+
+FROM ${BASE_IMAGE}
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpci3 libusb-1.0-0 libfuse3-3 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /rshim-install/usr/sbin/rshim /usr/sbin/rshim

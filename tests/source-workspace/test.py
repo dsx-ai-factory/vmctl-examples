@@ -42,7 +42,8 @@ class WorkspacePinTest(unittest.TestCase):
         put(library / 'deps/vmctl/devices/rshim/main.go', 'wrong transitive core')
         put(root / 'examples/profile/vm.yaml', 'example topology')
         self.command = [sys.executable, str(root / 'source-workspace')]
-        self.env = {k: v for k, v in os.environ.items() if k != 'VMCTL_LIBRARY_SOURCE'}
+        self.env = {k: v for k, v in os.environ.items()
+                    if k not in ('VMCTL_LIBRARY_SOURCE', 'VMCTL_CORE_SOURCE')}
 
     def invoke(self, *command):
         return subprocess.run(self.command + list(command), env=self.env,
@@ -72,6 +73,22 @@ class WorkspacePinTest(unittest.TestCase):
                     self.assertFalse((self.root / '.source-workspace').exists())
                 finally:
                     path.write_text(original)
+
+    def test_explicit_core_checkout_replaces_pin_without_changing_it(self):
+        override = self.root / 'development-core'
+        shutil.copytree(self.core, override)
+        (override / 'devices/rshim/main.go').write_text('development RShim')
+        self.env['VMCTL_CORE_SOURCE'] = str(override)
+        result = self.invoke('--', sys.executable, '-c',
+                             "from pathlib import Path; print(Path('devices/rshim/main.go').read_text())")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), 'development RShim')
+        self.assertEqual((self.core / 'devices/rshim/main.go').read_text(), 'direct core RShim')
+        (override / 'devices/rshim/main.go').unlink()
+        result = self.invoke(sys.executable, '-c', "print('child ran')")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(str(override), result.stderr)
+        self.assertNotIn('child ran', result.stdout)
 
     def test_busy_workspace_fails_promptly_without_rewriting_active_sources(self):
         child = subprocess.Popen(self.command + [sys.executable, '-c',

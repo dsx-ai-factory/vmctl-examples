@@ -128,6 +128,8 @@ with open(os.environ['STEP_LOG'], 'a') as log:
             self.assertEqual(files['Image.pkr.hcl'],
                              (self.example / 'images/node/Image.pkr.hcl').read_text())
             self.assertIn('modprobe cuse', files['install.sh'])
+            self.assertIn('modprobe vfio-pci', files['install.sh'])
+            self.assertIn("printf '%s\\n' cuse vfio-pci >/etc/modules-load.d/rshim.conf", files['install.sh'])
             expected_versions = versions
             if role == 'control-plane':
                 expected_versions = '\n'.join(

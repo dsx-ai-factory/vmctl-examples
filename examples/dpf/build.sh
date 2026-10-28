@@ -31,11 +31,15 @@ if sys.argv[2] == 'control-plane':
                             for line in path.read_text().splitlines()) + '\n')
 path = context / 'install.sh'
 path.write_text(path.read_text().replace('cloud-init clean --logs', '''
-# The released RShim daemon exposes /dev/rshimN through CUSE.
+# RShim exposes /dev/rshimN through CUSE and negotiates DMA through VFIO.
+# Its upstream DMS init container mounts /dev but not /lib/modules, so the
+# node owns loading these modules before containers start.
 if ! modprobe cuse; then
   apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)"
   modprobe cuse
 fi
+modprobe vfio-pci
+printf '%s\\n' cuse vfio-pci >/etc/modules-load.d/rshim.conf
 cloud-init clean --logs'''))
 PY
     case "$role" in

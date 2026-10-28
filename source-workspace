@@ -15,7 +15,7 @@ helper = library / 'scripts/source-workspace.py'
 if not helper.is_file():
     sys.exit('Missing source-workspace tooling in the pinned library.\n'
              'Initialize the required submodules: git submodule update --init --recursive')
-core = root / 'deps/vmctl'
+core = Path(os.environ.get('VMCTL_CORE_SOURCE', root / 'deps/vmctl')).resolve()
 for required in (core / 'go.mod', core / 'devices/rshim/main.go',
                  library / 'library/dpu/build/Image.pkr.hcl'):
     if not required.is_file():

@@ -18,6 +18,23 @@ QEMU loads the device implementation; this profile adds no RShim VM. The
 daemon, `bfb-install`, and the Redfish integration installed. The daemon runs
 inside the BMC and exposes the attached device through `/dev/rshim0`.
 
+The image builds the pinned upstream daemon with the core-owned DMA extension
+from `devices/rshim/guest/`; the released, checksum-verified package still
+supplies `bfb-install`. Source revision, patch and build helper are copied into
+the image context before cache lookup, and compilation runs inside the image
+recipe. This requires a matching core checkout; see the
+[development source override](../../../docs/source-dependencies.md).
+
+Only DPU BMCs with a RShim host attachment enable `virt,iommu=smmuv3`. The
+daemon negotiates DMA when the emulated device and guest VFIO/IOMMU support it,
+and preserves the regular register path on hardware or when DMA is unavailable.
+The existing Redfish task, BFB verification and console flows stay in place.
+DMA throughput and full NICo qualification require a new live run; earlier
+results below do not establish that the DMA path was active.
+The BMC service journal records `vmctl-dma enabled` after negotiation and
+`vmctl-dma boot-close mode=dma` with chunk/byte counts after a DMA transfer.
+`mode=fifo` records fallback; neither message replaces the installed-OS checks.
+
 NICo retains its Redfish provisioning and zero-trust DPU ownership. Each
 virtual DPU BMC receives the RShim host function; its paired DPU receives the
 chip connection and a private tmfifo network. On DPF's Redfish SimpleUpdate,
