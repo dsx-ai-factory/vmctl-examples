@@ -90,7 +90,7 @@ check() {
   [[ -n $domain ]] || { echo 'waiting: NICo has not recorded the NVLink domain'; return 1; }
 
   expected=$(for host in "${tenant_hosts[@]}"; do host_uids "$host"; done | sort | paste -sd, -)
-  partitions=$("$VM_BIN" shell nico-local-dpf-nvswitch -- nmxc list) || {
+  partitions=$("$VM_BIN" shell nico-local-dpf-nvswitch -- sudo nmxc list) || {
     echo 'cannot list the switch partitions'
     return 1
   }
