@@ -11,16 +11,23 @@ nico_local_select_host_platform
 repo_root=$(cd -- "$example_dir/../.." && pwd)
 
 # Install the return path before instance allocation can trigger PXE.
-python3 "$example_dir/configure-service-uplink.py"
+NICO_LOCAL_STACK_FILE="$stack_file" python3 "$example_dir/configure-service-uplink.py"
 python3 "$example_dir/configure-service-bgp.py"
 python3 "$example_dir/verify-service-bgp.py"
 . "$example_dir/progress.sh"
 nico_timed_stage admin-route-readiness python3 "$example_dir/verify-admin-routes.py"
 
+nvlink_partition=
+if [[ $NICO_LOCAL_NVLINK == true ]]; then
+  # The VPC's default NVLink logical partition: NICo connects every GPU of the
+  # VPC's instances to it, across their trays.
+  nvlink_partition=nico-local-dpf-nvlink
+fi
+
 "$example_dir/get-token.sh" |
   NICO_REST_TOKEN_FILE=- \
   NICO_REST_TOKEN_COMMAND="$example_dir/get-token.sh" \
-  NICO_LOCAL_REST_API=${NICO_LOCAL_REST_API:-http://127.0.0.1:18388/v2/org/ncx/nico} \
+  NICO_LOCAL_REST_API=${NICO_LOCAL_REST_API:-http://127.0.0.1:$((18388 + NICO_LOCAL_PORT_OFFSET))/v2/org/ncx/nico} \
   NICO_LOCAL_MACHINE_PREFIX=nico-local-dpf \
   NICO_LOCAL_VPC_WAIT_SECONDS=${NICO_LOCAL_VPC_WAIT_SECONDS:-1800} \
   NICO_LOCAL_VERIFY_UNALLOCATED_HOST=false \
@@ -29,4 +36,5 @@ nico_timed_stage admin-route-readiness python3 "$example_dir/verify-admin-routes
   NICO_LOCAL_VPC_PREFIX_NAME=nico-local-dpf-host-network \
   NICO_LOCAL_SITE_IP_BLOCK_NAME=nico-local-dpf-site-network \
   NICO_LOCAL_ALLOCATION_NAME=nico-local-dpf-network-allocation \
+  NICO_LOCAL_NVLINK_LOGICAL_PARTITION_NAME="$nvlink_partition" \
   "$repo_root/library/nico/lab/build/configure-vpc.sh"

@@ -39,8 +39,19 @@ case "$(basename "$0")" in
       for argument in "$@"; do
         [[ $argument != --no-cache ]] || no_cache=true
       done
+      parent=
+      previous=
+      for argument in "$@"; do
+        [[ $previous != --from ]] || parent=$argument
+        previous=$argument
+      done
       while [[ $1 != -t ]]; do shift; done
       printf 'image:%s\n' "$2" >>"$TEST_LOG"
+      [[ -z $parent ]] || printf 'from:%s\n' "$parent" >>"$TEST_LOG"
+      if [[ $2 == nico-local-dpf/control-plane-nvlink:latest ]]; then
+        grep -Fqx 'count = 2' "$recipe/inputs/site-config.toml"
+        grep -Fqx '[rack_profiles.NVLOCAL_NVIDIA_NO_POWERSHELF]' "$recipe/inputs/site-config.toml"
+      fi
       case "$2" in
         library/dpu:latest)
           [[ $no_cache == false ]] || {

@@ -56,7 +56,7 @@ class AdminGatewayTest(unittest.TestCase):
         for count in (2, 3):
             with self.subTest(count=count), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                for name in ('run.sh', 'topology.sh'):
+                for name in ('run.sh', 'topology.sh', 'host-platform.sh'):
                     (root / name).write_text((EXAMPLE / name).read_text())
                 (root / 'progress.sh').write_text(
                     'nico_timed_stage() { shift; "$@"; }\n'
@@ -70,6 +70,8 @@ class AdminGatewayTest(unittest.TestCase):
                     (root / name).write_text('#!/bin/sh\nset -eu\ntest "$NICO_LOCAL_HOST_COUNT" = "$EXPECTED_COUNT"\n'
                         + 'printf \'%s\\n\' \'' + name + '\' >> "$CALL_LOG"\n')
                 (root / 'vm').write_text('#!/bin/sh\necho registry/cni@sha256:fixture\n')
+                (root / 'verify-admin-routes.py').write_text(
+                    'import os\nwith open(os.environ["CALL_LOG"], "a") as log: log.write("verify-admin-routes.py\\n")\n')
                 (root / 'configure-admin-gateway.py').write_text(
                     'import os\nassert os.environ["NICO_LOCAL_HOST_COUNT"] == os.environ["EXPECTED_COUNT"]\n'
                     'with open(os.environ["CALL_LOG"], "a") as log: log.write("configure-admin-gateway.py\\n")\n'
@@ -81,21 +83,29 @@ class AdminGatewayTest(unittest.TestCase):
                 env.update(VM_BIN=str(root / 'vm'), EXPECTED_COUNT=str(count), CALL_LOG=str(root / 'calls'))
                 subprocess.run(['bash', str(root / 'run.sh')], env=env, check=True, capture_output=True)
                 expected = ['prepare', 'enroll.sh', 'provision-dpf.sh', 'verify-dpf.sh',
-                            'configure-admin-gateway.py', 'configure-tenant.sh']
+                            'configure-admin-gateway.py', 'verify-admin-routes.py', 'configure-tenant.sh']
                 self.assertEqual((root / 'calls').read_text().splitlines(), expected)
                 (root / 'calls').unlink()
                 result = subprocess.run(['bash', str(root / 'run.sh')],
                     env=dict(env, FAIL_GATEWAY='1'), capture_output=True)
                 self.assertEqual(result.returncode, 7)
-                self.assertEqual((root / 'calls').read_text().splitlines(), expected[:-1])
+                self.assertEqual((root / 'calls').read_text().splitlines(), expected[:-2])
 
     def test_discovery_is_independent_of_allocated_vni_and_host_order(self):
         s = GATEWAY.combine([hbn(7, 65001), hbn(5, 65001), hbn(6, 65001)])
         self.assertEqual(s['vni'], 65001)
         self.assertEqual(s['prefixes'], [f'192.168.49.{i}/32' for i in (5, 6, 7)])
-        routes = GATEWAY.return_routes(s, '10.126.0.0/30')
-        self.assertEqual(routes.count('Gateway=10.126.0.1'), 3)
-        self.assertNotIn('192.168.49.0/24', routes)
+
+    def test_hbn_routes_must_match_the_stack_leases(self):
+        settings = GATEWAY.combine([hbn(5), hbn(6)])
+        GATEWAY.check_leases(settings, '02:00:00:02:00:02=192.168.49.6,02:00:00:01:00:02=192.168.49.5')
+        with self.assertRaises(ValueError) as caught:
+            GATEWAY.check_leases(GATEWAY.combine([hbn(5)]),
+                                 '02:00:00:01:00:02=192.168.49.5,02:00:00:02:00:02=192.168.49.6')
+        self.assertEqual(str(caught.exception),
+                         'HBN admin host routes differ from the stack host leases\n'
+                         '  expected: 192.168.49.5/32, 192.168.49.6/32\n'
+                         '  actual: 192.168.49.5/32')
 
     def test_incomplete_or_conflicting_inventory_fails_before_mutations(self):
         for configs in ([], [hbn(5), hbn(6, 65001)]):
@@ -110,7 +120,7 @@ class AdminGatewayTest(unittest.TestCase):
                 self.assertEqual(GATEWAY.combine([hbn(host) for host in hosts])['prefixes'],
                                  [f'192.168.49.{host}/32' for host in sorted(set(hosts))])
 
-    def test_gateway_delegates_forwarding_to_image_reconciler(self):
+    def test_gateway_checks_leases_and_delegates_forwarding_without_routing_the_cp(self):
         calls = []
         def run(command, **kwargs):
             calls.append(command)
@@ -125,12 +135,19 @@ class AdminGatewayTest(unittest.TestCase):
                 self.assertNotIn('pending', command)
                 output = hbn(next(4 + n for n in (1, 2, 3) if f'hbn{n}' in command))
             return subprocess.CompletedProcess(command, 0, output, '')
-        with patch.dict(GATEWAY.os.environ, {'NICO_LOCAL_HOST_COUNT': '2'}), \
-                patch.object(GATEWAY.subprocess, 'run', side_effect=run):
-            self.assertEqual(GATEWAY.main(), 0)
+        with tempfile.TemporaryDirectory() as directory:
+            stack = Path(directory) / 'stack.yaml'
+            stack.write_text(json.dumps({'vms': {'nico-local-dpf-nico': {'env': {'NICO_LOCAL_HOST_LEASES': {
+                'value': ','.join(f'02:00:00:0{n}:00:02=192.168.49.{n + 4}' for n in (1, 2, 3))}}}}}))
+            with patch.dict(GATEWAY.os.environ, {'NICO_LOCAL_HOST_COUNT': '3',
+                                                 'NICO_LOCAL_STACK_FILE': str(stack)}), \
+                    patch.object(GATEWAY.subprocess, 'run', side_effect=run):
+                self.assertEqual(GATEWAY.main(), 0)
         tor = next(c[-1] for c in calls if 'nico-local-dpf-tor' in c)
         self.assertEqual(tor, 'systemctl start nico-local-evpn-gateway.service\n')
         self.assertNotIn('systemctl restart frr', tor)
+        # The control plane's return routes come with the transit, at stack up.
+        self.assertFalse([c for c in calls if 'nico-local-dpf-nico' in c])
 
     def test_pxe_keeps_oob_and_removes_only_admin(self):
         oob = {'name': 'vm-oob', 'interface': 'oob', 'ips': ['192.168.50.201/32']}
@@ -165,18 +182,6 @@ class AdminGatewayTest(unittest.TestCase):
             attachments = json.loads(result['spec']['template']['metadata']['annotations'][
                 'k8s.v1.cni.cncf.io/networks'])
             self.assertEqual(attachments, networks[1:])
-
-    def test_retained_config_is_idempotent_and_changes_fail_without_overwrite(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / 'config'
-            script = GATEWAY.write_script({str(path): 'original\n'})
-            for _ in range(2):
-                subprocess.run(['sh', '-ec', script], check=True)
-            result = subprocess.run(['sh', '-ec', GATEWAY.write_script({str(path): 'changed\n'})],
-                                    text=True, capture_output=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn('migrate it explicitly', result.stderr)
-            self.assertEqual(path.read_text(), 'original\n')
 
     def test_service_pool_is_separate_from_admin_and_oob(self):
         import yaml

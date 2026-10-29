@@ -1,17 +1,28 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Install control-plane return routes for discovered admin host addresses."""
+"""Check HBN's admin host routes against the stack's host leases.
+
+configure-service-uplink.py installs the control plane's return route for each
+host lease when the stack comes up, before NICo first network-boots a host.
+This step runs after DPF provisioning: it requires HBN's admin VRF to route
+exactly those leases, and asks the ToR to reconcile its EVPN contexts now
+rather than on its next timer tick. verify-admin-routes.py then checks routing
+end to end.
+"""
+import importlib.util
 import ipaddress
 import json
 import os
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import sys
 
 EXAMPLE = Path(__file__).resolve().parent
+_SPEC = importlib.util.spec_from_file_location('service_uplink', EXAMPLE / 'configure-service-uplink.py')
+uplink = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(uplink)
 BEGIN = '! BEGIN NICO ADMIN GATEWAY\n'
 END = '! END NICO ADMIN GATEWAY\n'
 
@@ -60,27 +71,13 @@ def combine(configs):
     return result
 
 
-def return_routes(settings, transit):
-    network = ipaddress.IPv4Network(transit)
-    if network.prefixlen != 30:
-        raise ValueError('provisioning transit must be an IPv4 /30')
-    gateway = next(network.hosts())
-    return '\n'.join(f'[Route]\nDestination={p}\nGateway={gateway}\n'
-                     for p in settings['prefixes'])
-
-
-def write_script(files):
-    # Refuse to silently replace a retained deployment's different allocation.
-    lines = ['set -eu']
-    for path, contents in files.items():
-        target, value = shlex.quote(path), shlex.quote(contents.rstrip())
-        lines += [f'if [ -f {target} ] && [ "$(cat {target})" != {value} ]; then',
-                  f'  echo "existing admin gateway configuration differs: {path}; migrate it explicitly" >&2',
-                  '  exit 1', 'fi']
-    for path, contents in files.items():
-        lines += [f'mkdir -p {shlex.quote(str(Path(path).parent))}',
-                  f"printf '%s\\n' {shlex.quote(contents.rstrip())} > {shlex.quote(path)}"]
-    return '\n'.join(lines) + '\n'
+def check_leases(settings, leases):
+    """HBN must route exactly the host leases the control plane returns to."""
+    expected = [f'{address}/32' for address in uplink.lease_addresses(leases)]
+    if settings['prefixes'] != expected:
+        raise ValueError('HBN admin host routes differ from the stack host leases\n'
+                         f'  expected: {", ".join(expected)}\n'
+                         f'  actual: {", ".join(settings["prefixes"]) or "none"}')
 
 
 def main():
@@ -102,18 +99,18 @@ def main():
         configs = [dpu('exec', name, '-c', 'doca-hbn', '--', 'vtysh', '-c',
                        'show running-config') for name in names]
         settings = combine(configs)
-        # The ToR image owns EVPN discovery and all VNI forwarding contexts.
-        # This workflow only asks it to reconcile and installs CP return routes.
+        stack_file = os.environ.get('NICO_LOCAL_STACK_FILE', str(EXAMPLE / 'output/stack.yaml'))
+        check_leases(settings, uplink.stack_leases(stack_file))
+        # The ToR image owns EVPN discovery and all VNI forwarding contexts and
+        # reconciles them on a timer; start it now rather than on the next tick.
         guest('tor', 'systemctl start nico-local-evpn-gateway.service\n')
-        routes = return_routes(settings, os.environ.get('NICO_LOCAL_PROVISIONING_TRANSIT_CIDR', '10.125.0.0/30'))
-        guest('nico', write_script({
-            '/etc/systemd/network/05-vm-nico-fabric.network.d/60-nico-admin.conf': routes}) +
-            'networkctl reload\nnetworkctl reconfigure nico-vm-fabric\n')
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, uplink.yaml.YAMLError,
+            subprocess.SubprocessError) as error:
         detail = error.stderr if isinstance(error, subprocess.CalledProcessError) else str(error)
         print(f'cannot configure admin service gateway\n  system error: {detail}', file=sys.stderr)
         return 1
-    print(f"Admin VNI {settings['vni']} connected to routed services for {len(settings['prefixes'])} discovered host routes.")
+    print(f"Admin VNI {settings['vni']} routes the {len(settings['prefixes'])} stack host leases; "
+          "control-plane return routes were installed with the transit.")
     return 0
 
 

@@ -11,7 +11,7 @@ set -euo pipefail
 
 example_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 if [[ ${NICO_LOCAL_PROFILE:-spark} == spark ]]; then
-  export NICO_LOCAL_HOST_COUNT=3
+  export NICO_LOCAL_HOST_COUNT=${NICO_LOCAL_HOST_COUNT:-3}
 fi
 . "$example_dir/topology.sh"
 repo_root=$(cd -- "$example_dir/../.." && pwd)
@@ -35,6 +35,10 @@ source "$example_dir/host-platform.sh"
 nico_local_select_host_platform
 if [[ ${NICO_LOCAL_PROFILE:-spark} == spark && $NICO_LOCAL_IMAGE_ARCH != arm64 ]]; then
   echo "the Spark profile must be built on a native ARM64 host" >&2
+  exit 2
+fi
+if [[ $NICO_LOCAL_NVLINK == true && $NICO_LOCAL_IMAGE_ARCH != arm64 ]]; then
+  echo "the NVLink rack (NICO_LOCAL_NVLINK=true) builds only on a native ARM64 host" >&2
   exit 2
 fi
 default_nico_version=$NICO_UPSTREAM_COMMIT
@@ -238,6 +242,7 @@ PYTHON
     -t "library/nico-dpf-${NICO_LOCAL_IMAGE_ARCH}:latest" \
     "$nico_control_plane_build"
   PKR_VAR_nico_host_arch="$NICO_LOCAL_HOST_ARCH" \
+    PKR_VAR_nico_local_nvidia_gpu="$repo_root/devices/nvidia_gpu" \
     build_native_image \
       -t nico-local-dpf/host-os "$example_dir/host-os/build"
 
@@ -269,11 +274,31 @@ PYTHON
     PKR_VAR_nico_local_host_image="$input_dir/host-image.vmi" \
     PKR_VAR_nico_local_native_doca_spec="$native_spec" \
     PKR_VAR_nico_local_ovs_cni_artifacts="$cni_artifacts" \
+    PKR_VAR_nico_local_nvidia_gpu="$repo_root/devices/nvidia_gpu" \
     build_native_image \
       -t nico-local-dpf/control-plane:latest "$lab_build"
+  if [[ $NICO_LOCAL_NVLINK == true ]]; then
+    # The NVLink rack: NICo with the Rack Management Service, the rack
+    # profile for these hosts and one switch tray, the switch and its BMC.
+    nvlink_site_config=$input_dir/nvlink-site-config.toml
+    python3 "$example_dir/nvlink-site-config.py" "$NICO_LOCAL_HOST_COUNT" >"$nvlink_site_config"
+    PKR_VAR_nico_rms_site_config="$nvlink_site_config" \
+      build_native_image \
+        -t nico-local-dpf/control-plane-nvlink:latest \
+        --from nico-local-dpf/control-plane:latest \
+        --arg "nico_rms_switch_dns_domain=$NICO_LOCAL_NVSWITCH_DNS_DOMAIN" \
+        "$repo_root/library/nico/rms-arm64/build"
+    "$repo_root/library/nvswitch/arm64/build-inputs.sh"
+    build_native_image -t library/nvswitch-arm64:latest \
+      --arg nvswitch_cpu_model=host "$repo_root/library/nvswitch/arm64/build"
+  fi
   # BMC payloads are staged inside its build context as well.
   PKR_VAR_nico_bmc_arch="$NICO_LOCAL_HOST_ARCH" PKR_VAR_nico_version="$nico_revision" \
     build_native_image -t "$example_bmc_tag" "$example_bmc_build"
+  if [[ $NICO_LOCAL_NVLINK == true ]]; then
+    build_native_image -t nico-local-dpf/nvswitch-bmc:latest \
+      "$example_dir/nvswitch-bmc/build"
+  fi
   PKR_VAR_nico_host_arch="$NICO_LOCAL_HOST_ARCH" \
     PKR_VAR_nico_bmc_arch="$NICO_LOCAL_HOST_ARCH" PKR_VAR_nico_version="$nico_revision" \
     "$VM_BIN" stack build -f "$stack_file"
@@ -287,7 +312,8 @@ if [[ $stock_bfb == true ]]; then
   # seed before enrollment can request installation through Redfish.
   VM_BIN="$VM_BIN" bash "$example_dir/rshim/prepare-targets.sh" $host_numbers
 fi
-VM_BIN="$VM_BIN" python3 "$example_dir/configure-service-uplink.py"
+VM_BIN="$VM_BIN" NICO_LOCAL_STACK_FILE="$stack_file" \
+  python3 "$example_dir/configure-service-uplink.py"
 VM_BIN="$VM_BIN" python3 "$example_dir/configure-routed-pxe.py"
 VM_BIN="$VM_BIN" python3 "$example_dir/configure-service-bgp.py"
 VM_BIN="$VM_BIN" python3 "$example_dir/verify-service-bgp.py"
@@ -297,7 +323,7 @@ VM_BIN="$VM_BIN" "$example_dir/start-power-controller.sh"
 # so preparation can use the published endpoint without replacing its pod.
 VM_BIN="$VM_BIN" "$example_dir/get-token.sh" |
   NICO_REST_TOKEN_FILE=- \
-  NICO_REST_URL=http://127.0.0.1:18388/v2/org/ncx/nico \
+  NICO_REST_URL=http://127.0.0.1:$((18388 + NICO_LOCAL_PORT_OFFSET))/v2/org/ncx/nico \
     "$repo_root/library/nico/lab/build/wait-rest-api.sh"
 
 # The control-plane finalizer rolls nico-pxe after publishing the mutable DPU

@@ -18,9 +18,16 @@ VM_BIN=${VM_BIN:-$(command -v vm || true)}
   exit 1
 }
 
+rack_id=
+if [[ $NICO_LOCAL_NVLINK == true ]]; then
+  VM_BIN="$VM_BIN" "$example_dir/nvlink-enroll.sh"
+  rack_id=nico-local-nvlink-rack
+fi
+
 VM_BIN="$VM_BIN" "$example_dir/get-token.sh" |
   NICO_REST_TOKEN_FILE=- \
-  NICO_REST_URL=http://127.0.0.1:18388/v2/org/ncx/nico \
+  NICO_LOCAL_EXPECTED_MACHINE_RACK_ID="$rack_id" \
+  NICO_REST_URL=http://127.0.0.1:$((18388 + NICO_LOCAL_PORT_OFFSET))/v2/org/ncx/nico \
   NICO_LOCAL_EXPECTED_MACHINE_DPF=true \
   NICO_LOCAL_EXPECTED_MACHINE_COUNT="$NICO_LOCAL_HOST_COUNT" \
   NICO_LOCAL_EXPECTED_MACHINE_PREFIX=nico-local-dpf \

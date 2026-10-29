@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import unittest
 
+import yaml
+
 EXAMPLE = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('uplink', EXAMPLE / 'configure-service-uplink.py')
 UPLINK = importlib.util.module_from_spec(SPEC)
@@ -22,6 +24,40 @@ class ReturnRouteTest(unittest.TestCase):
         self.assertIn('Address=10.123.0.1/30', configs['tor'][2])
         self.assertIn('Address=10.123.0.2/30', configs['nico'][2])
         self.assertIn('[Route]\nDestination=10.124.0.4/30\nGateway=10.123.0.1\n', configs['nico'][2])
+
+    def test_host_leases_get_return_routes_through_the_tor(self):
+        # Hosts sit behind their DPUs, so replies to their admin addresses
+        # must go back through the ToR, from the moment the stack is up.
+        configs = UPLINK.configuration({
+            'NICO_LOCAL_HOST_LEASES': '02:00:00:02:00:02=192.168.49.6,02:00:00:01:00:02=192.168.49.5'})
+        fabric = configs['nico'][2]
+        self.assertIn('[Route]\nDestination=10.123.0.0/29\nGateway=10.125.0.1\n', fabric)
+        self.assertIn('[Route]\nDestination=192.168.49.5/32\nGateway=10.125.0.1\n'
+                      '\n[Route]\nDestination=192.168.49.6/32\nGateway=10.125.0.1\n', fabric)
+        self.assertNotIn('192.168.49.0/24', fabric)
+        self.assertNotIn('192.168.49.', UPLINK.configuration({})['nico'][2])
+
+    def test_invalid_host_leases(self):
+        for leases, message in (
+                ('02:00:00:01:00:02', "invalid host lease '02:00:00:01:00:02': expected MAC=ADDRESS"),
+                ('=192.168.49.5', "invalid host lease '=192.168.49.5': expected MAC=ADDRESS"),
+                ('02:00:00:01:00:02=10.0.0.5',
+                 "host lease '02:00:00:01:00:02=10.0.0.5' is outside the admin network 192.168.49.0/24"),
+                ('a=192.168.49.5,b=192.168.49.5',
+                 "host leases repeat an address: 'a=192.168.49.5,b=192.168.49.5'")):
+            with self.subTest(leases=leases), self.assertRaises(ValueError) as caught:
+                UPLINK.lease_addresses(leases)
+            self.assertEqual(str(caught.exception), message)
+
+    def test_leases_come_from_the_rendered_stack(self):
+        spec = importlib.util.spec_from_file_location('renderer', EXAMPLE / 'render-stack.py')
+        renderer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(renderer)
+        with tempfile.TemporaryDirectory() as directory:
+            stack = Path(directory) / 'stack.yaml'
+            stack.write_text(yaml.safe_dump(renderer.render(2)))
+            self.assertEqual([str(a) for a in UPLINK.lease_addresses(UPLINK.stack_leases(stack))],
+                             ['192.168.49.5', '192.168.49.6'])
 
     def test_invalid_or_overlapping_transit(self):
         for cidr in ('10.123.0.0/30', '192.168.49.0/30', '192.168.50.0/30', '192.168.51.0/30',
