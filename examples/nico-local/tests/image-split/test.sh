@@ -167,6 +167,8 @@ fi
 test "$invalid_output" = \
   "NICO_LOCAL_EXPECTED_MACHINE_PREFIX must be a lowercase name prefix"
 
+# NICo recipes belong to vmctl-library. Check their image contracts directly;
+# they are no longer registered in vmctl's core image catalog.
 grep -Eq 'vm_name[[:space:]]+=[[:space:]]+"library/nico-dpf-amd64"' "$dpf_recipe"
 grep -Fq "NICO_PROVISIONING_MODE='dpf'" "$dpf_recipe"
 grep -Eq 'vm_name[[:space:]]+=[[:space:]]+"library/nico-dpf-arm64"' "$dpf_arm64_recipe"
@@ -198,9 +200,5 @@ if rg -n -- '--from "library/nico-(dpf|pxe)-' \
   exit 1
 fi
 test ! -e "$example_dir/nico-bootstrap.vm.yaml"
-grep -Fq '  nico-dpf-amd64:' "$repo_root/library/catalog.yaml"
-grep -Fq '  nico-dpf-arm64:' "$repo_root/library/catalog.yaml"
-grep -Fq '  nico-pxe-amd64:' "$repo_root/library/catalog.yaml"
-grep -Fq '  nico-pxe-arm64:' "$repo_root/library/catalog.yaml"
 
 printf 'NICo and NICo PXE are distinct immutable library image contracts.\n'
