@@ -15,6 +15,7 @@ __pycache__/
 
 # Generated NICo payloads are hashed as part of each build context.
 /examples/nico-local/**/build/inputs/
+/examples/nvlink-gpu/**/build/inputs/
 /library/nico/**/build/inputs/
 /library/dpu/build/inputs/
 /library/bmc/**/inputs/

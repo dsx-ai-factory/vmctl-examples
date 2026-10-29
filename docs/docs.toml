@@ -10,5 +10,6 @@ nav = [
   { title = "Production hardware management stacks", children = [
     { title = "DPF", path = "docs/user/dpf.md" },
     { title = "NICo", path = "docs/user/nico.md" },
+    { title = "NVLink GPU fabric", path = "docs/user/nvlink-gpu.md" },
   ] },
 ]
