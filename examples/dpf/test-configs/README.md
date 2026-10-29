@@ -12,7 +12,9 @@ publish images; `configure.sh` imports them into the disposable lab registry.
 
 ## Prepare the runner and service images
 
-On the native ARM64 build host, with Go and Docker available, use new output
+On the native ARM64 build host, with Go, Docker and Python with PyYAML available,
+enter the [source workspace](../../../docs/source-dependencies.md) with a core
+checkout containing `devices/rshim/guest/`, then use new output
 directories outside the source tree:
 
 ```sh
@@ -26,7 +28,17 @@ source-built DPF service images plus `docker.io/library/registry:2.8.3` and
 `docker.io/alpine/socat:1.8.0.3`, pulled for ARM64 during the build. Image
 references and archive checksums are recorded alongside `images.tar`.
 
-Rebuild archives created before these infrastructure images were included.
+The builder also layers the pinned, patched RShim daemon onto the released
+HostAgent image selected by DPF's own release defaults. It builds a derivative
+operator image that changes only `dmsImage` in `/etc/dpf-defaults.yaml`.
+The selected DMS version must match `versions.env`; other component images and
+release defaults are preserved. Both derivative images are included in
+`images.tar`; `dms-image.tar` contains only the DMS image for worker import.
+The complete core guest build inputs are staged under the output directory
+before Docker builds, so changing the revision or patch invalidates its layer.
+No daemon binary is compiled on the development host.
+
+Rebuild archives created before these infrastructure and RShim images were included.
 `configure.sh` imports the archive and checks for both images before starting
 the registry; a missing-image error names `test-configs/build-images.sh` as the
 recovery step. The registry starts from its imported image with
@@ -35,6 +47,9 @@ the lab registry and used under that reference with `imagePullPolicy: IfNotPrese
 Its imported image is already cached on the management node. Neither pod requires a
 public-registry pull during deployment, and no development-host registry route
 is required.
+Configuration imports `dms-image.tar` on both workers before selecting the
+derivative operator. Its DMS pods use that cached image with `IfNotPresent`;
+their initial startup does not depend on worker-side lab-registry trust.
 
 New lab registry certificates are valid for 365 days. Configuration reuses the
 existing certificate and key after checking their match, the registry address

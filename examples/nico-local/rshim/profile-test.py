@@ -118,6 +118,9 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             self.assertEqual(bmc['power_target'], f'{prefix}dpu-{n}')
             self.assertEqual(bmc['devices']['rshim']['source'], dpu['devices']['rshim']['source'])
             self.assertEqual(bmc['devices']['rshim']['port'], 'host')
+            self.assertEqual(bmc['machine_type'], 'virt,iommu=smmuv3')
+            self.assertNotIn('machine_type', stock['vms'][f'{prefix}host-bmc-{n}'])
+            self.assertNotIn('machine_type', legacy['vms'][f'{prefix}dpu-bmc-{n}'])
             self.assertEqual(dpu['devices']['rshim']['port'], 'chip')
             self.assertTrue(bmc['image']['build']['path'].endswith('/output/bmc-rshim/build'))
             self.assertNotIn('rshim', stock['vms'][f'{prefix}host-{n}']['devices'])
@@ -134,8 +137,20 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             shutil.copytree(HERE.parent / 'bmc/build', example / 'bmc/build', ignore=shutil.ignore_patterns('output', 'inputs'))
             shutil.copytree(HERE, example / 'rshim', ignore=shutil.ignore_patterns('__pycache__'))
             shutil.copytree(REPO / 'examples/rshim', repo / 'examples/rshim', ignore=shutil.ignore_patterns('__pycache__'))
+            guest = repo / 'devices/rshim/guest'
+            guest.mkdir(parents=True)
+            for name in ('build.sh', 'source.env', 'rshim-vmctl-dma.patch'):
+                (guest / name).write_text('pinned fixture: ' + name + '\n')
             module.prepare(repo, REPO / 'library/nico/lab-arm64/build')
             bmc = example / 'output/bmc-rshim/build'
+            for path in guest.iterdir():
+                self.assertEqual((bmc / 'rshim/guest' / path.name).read_bytes(), path.read_bytes())
+            installer = (bmc / 'rshim/install-bmc-rshim.sh').read_text()
+            self.assertLess(installer.index('dpkg-deb --extract'),
+                            installer.index('guest/build.sh --prefix /usr/local --destdir /'))
+            (guest / 'rshim-vmctl-dma.patch').write_text('updated patch\n')
+            module.prepare(repo, REPO / 'library/nico/lab-arm64/build')
+            self.assertEqual((bmc / 'rshim/guest/rshim-vmctl-dma.patch').read_text(), 'updated patch\n')
             recipe = (bmc / 'Image.pkr.hcl').read_text()
             self.assertNotIn('source = "installer"', recipe)
             self.assertNotIn('sudo install -m 0644 /tmp/dpu-installer-template.img', recipe)

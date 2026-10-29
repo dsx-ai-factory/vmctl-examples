@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+# The released operator reads this file and supplies --dms-image to the
+# provisioning controller. All other release defaults and binaries stay intact.
+COPY dpf-defaults.yaml /etc/dpf-defaults.yaml

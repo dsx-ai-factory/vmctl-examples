@@ -17,6 +17,28 @@ updates are disabled; this example does not flash or emulate those firmware
 images. Its networking profile uses kernel OVS and the example CNI adapter.
 NICo's separate stock profile retains vendor DOCA OVS/HBN/CNI.
 
+The host VMs enable `virt,iommu=smmuv3`. RShim runs in DPF's DMS container,
+so the image builder layers the pinned core DMA-enabled daemon onto the matching
+released HostAgent image. A derivative operator changes only its DMS image
+reference; all other release defaults remain intact. The source revision,
+patch and helper must come from the matching core checkout through the
+[source workspace](../../docs/source-dependencies.md).
+The node image loads CUSE and VFIO at boot; the RShim container does not need
+its own copy of the host kernel's module files.
+
+DMA is conditional on device negotiation and a usable guest VFIO/IOMMU group.
+The RShim function keeps its existing multifunction address beside mlx5 for
+HostAgent discovery. With the current PCI topology, Linux is expected to group
+both functions together, preventing VFIO ownership while mlx5 is active. This
+example therefore expects FIFO fallback until RShim can be isolated without
+breaking HostAgent discovery. The workflow never unbinds the active mlx5 sibling.
+This grouping conclusion comes from the topology and driver rules; it has not
+yet been measured in a full DPF run. Earlier provisioning results below do not
+validate DMA activation or throughput.
+The collected `worker*-dms.log` files include the RShim container's
+`vmctl-dma enabled` and `vmctl-dma boot-close` records. Require `mode=dma` and
+nonzero chunk/byte counts when claiming DMA use; `mode=fifo` records fallback.
+
 The stack has six VMs: management, DPU control plane, two hosts and two DPUs.
 Allow at least 64 GiB guest RAM plus host/build overhead, native ARM64 KVM,
 and the installed `vm` client matching its user daemon. The core dependency
@@ -38,11 +60,14 @@ bash examples/dpf/configure.sh /absolute/path/dpf-images
 bash examples/dpf/provision.sh /absolute/path/reboot-evidence
 ```
 
-The test-image archive includes the registry and API-forwarder images; rebuild
+The test-image archive includes the registry, API-forwarder and patched DMS/operator images; rebuild
 older archives with `test-configs/build-images.sh` if configuration reports a
 missing image. Registry startup uses the imported image, and the forwarder
 uses its imported image under the lab-registry reference. See
 [image preparation](test-configs/README.md).
+Configuration imports the exact DMS image on both worker hosts before selecting
+the derivative operator. DMS keeps `IfNotPresent`, so its initial startup does
+not require a worker-side registry certificate change or public pull.
 
 New registry certificates last 365 days. Reconfiguration validates and reuses
 the existing certificate/key pair; it rejects invalid pairs or certificates

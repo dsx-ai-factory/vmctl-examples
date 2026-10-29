@@ -250,6 +250,7 @@ def render(count, native_arm=None, stock_bfb=None):
             }
             bmc['env']['NICO_LOCAL_BFB_MODE'] = {'value': 'stock-rshim'}
             bmc['memory_mib'] = 2048
+            bmc['machine_type'] = 'virt,iommu=smmuv3'
             dpu = stack['vms'][f'{PREFIX}-dpu-{number}']
             dpu['devices']['rshim'] = {'source': source, 'port': 'chip'}
             dpu['nics'].append({'network': network, 'mac': '02:00:00:00:00:01'})

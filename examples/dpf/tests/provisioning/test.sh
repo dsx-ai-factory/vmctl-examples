@@ -6,3 +6,4 @@ example=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 for test in "$example"/*-test.py; do
     python3 "$test"
 done
+python3 "$example/../rshim/stage-daemon-test.py"
