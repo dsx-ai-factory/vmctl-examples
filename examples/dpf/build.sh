@@ -1,27 +1,47 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 example=$(cd -- "$(dirname -- "$0")" && pwd)
 repo=$(cd -- "$example/../.." && pwd)
 "$example/scripts/check-host.sh"
 cd "$repo"
-source library/nico/source.env
-export PKR_VAR_vm_accelerator=kvm PKR_VAR_vm_cpu_model=host
-vm build -t library/ubuntu-26.04-arm64:latest "$repo/library/roots/ubuntu-26.04-arm64/build"
-vm build -t library/ubuntu-24.04-arm64:latest "$repo/library/roots/ubuntu-24.04-arm64/build"
-mkdir -p "$example/images/node/inputs"
-cp "$example/versions.env" "$example/images/node/inputs/versions.env"
-for role in infrastructure management control-plane host probe; do
-  vm build --arg "dpf_role=$role" -t "dpf/$role:latest" "$example/images/node"
-done
-library/bmc/build-inputs.sh arm64
-vm build -t library/bmc-arm64:latest "$repo/library/bmc/arm64/build"
-vm build --arg nico_bmc_arch=aarch64 -t dpf/bmc:latest "$example/images/bmc"
-library/dpu/build-inputs.sh
-vm build -t library/dpu:latest "$repo/library/dpu/build"
-vm build -t dpf/dpu-os:latest "$example/images/dpu"
+bash devices/rshim/bootmedia/loader/build.sh
 bash devices/mlx5/cmd/mlx5-device-uefi/build-rom.sh
+vm devices build "$repo/devices/rshim"
 vm devices build "$repo/devices/mlx5/cmd/mlx5-direct"
-vm devices build "$repo/devices/power_reset_controller"
-printf 'All DPF topology images and devices built.\n'
+root_context="$example/output/build-root"
+python3 "$repo/examples/rshim/prepare-root.py" \
+    "$repo/library/roots/ubuntu-26.04-arm64" "$root_context"
+vm image build -t library/ubuntu-26.04-arm64:latest "$root_context"
+for role in management control-plane; do
+    context="$example/output/build-$role"
+    mkdir -p "$context/inputs"
+    cp "$example/images/node/Image.pkr.hcl" "$context/"
+    cp "$example/images/node/install.sh" "$context/"
+    cp "$example/versions.env" "$context/inputs/versions.env"
+    python3 - "$context" "$role" <<'PY'
+import pathlib, sys
+context = pathlib.Path(sys.argv[1])
+if sys.argv[2] == 'control-plane':
+    # This is the API version required by the unchanged DPF 26.4 test profile.
+    path = context / 'inputs/versions.env'
+    path.write_text('\n'.join('KUBERNETES_VERSION=v1.34.0'
+                            if line.startswith('KUBERNETES_VERSION=') else line
+                            for line in path.read_text().splitlines()) + '\n')
+path = context / 'install.sh'
+path.write_text(path.read_text().replace('cloud-init clean --logs', '''
+# The released RShim daemon exposes /dev/rshimN through CUSE.
+if ! modprobe cuse; then
+  apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)"
+  modprobe cuse
+fi
+cloud-init clean --logs'''))
+PY
+    case "$role" in
+        management) image=dpf/stock-node:latest ;;
+        control-plane) image=dpf/stock-control-plane:latest ;;
+    esac
+    vm image build -t "$image" --arg "dpf_role=$role" "$context"
+done
+vm image build -t dpf/stock-target:latest "$example/images/target"

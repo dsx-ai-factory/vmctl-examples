@@ -119,6 +119,10 @@ case "$1" in
     ;;
   delete)
     case "$2" in
+      dpuflavor)
+        [[ "$*" == 'delete dpuflavor carbide-dpu-flavor-test -n dpf-operator-system --dry-run=server --wait=false --request-timeout=15s' ]]
+        printf 'dpuflavor "carbide-dpu-flavor-test" deleted (server dry run)\n'
+        ;;
       pods)
         # A nonzero grace asks kubelet to stop containers before deleting the
         # record; --force would let a surviving API race flavor replacement.

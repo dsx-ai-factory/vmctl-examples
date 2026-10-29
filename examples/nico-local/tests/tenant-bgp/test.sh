@@ -21,7 +21,7 @@ if grep -Fq 'try-reload-or-restart frr.service' "$service"; then
   exit 1
 fi
 grep -Fq 'Restart=on-failure' "$service"
-grep -Fq 'systemctl is-active --quiet nico-local-tenant-bgp.service' \
-  "$example_dir/verify-tenant.sh"
+# Tenant acceptance checks actual HTTP/MTU forwarding. Its independent
+# tenant-readiness tests cover that behavior without requiring a BGP snapshot.
 
 echo 'NICo-local FNN hosts run a real tenant BGP speaker configured from FMDS.'

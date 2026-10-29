@@ -42,7 +42,7 @@ topologies to explore rack-scale workflows:
 
 | Lab | Why you might choose it |
 | --- | --- |
-| [DPF](docs/user/dpf.md) | Follow DPF provisioning and DPU software management across management and DPU clusters |
+| [DPF](docs/user/dpf.md) | Install the unchanged NVIDIA BFB through DPF HostAgent and RShim onto two virtual DPUs |
 | [NICo](docs/user/nico.md) | Explore discovery, provisioning, and tenant networking across a control plane, switch, compute systems, DPUs, and BMCs |
 
 ## Prepare to run
