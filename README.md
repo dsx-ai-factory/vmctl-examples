@@ -31,6 +31,7 @@ software image layer, then deploy a workload on it.
 | [Four-VM PXE lab](https://github.com/NVIDIA-dev/vmctl/blob/main/docs/user/examples/pxe.md) | Learn how DHCP and PXE install an Ubuntu VM over the network |
 | [BMC and Redfish](docs/user/bmc.md) | Explore out-of-band management and automated provisioning |
 | [Extend Ubuntu with MicroK8s](https://github.com/NVIDIA-dev/vmctl/blob/main/docs/user/examples/microk8s.md) | Extend vmctl's reusable Ubuntu library image with MicroK8s, then deploy and publish an nginx workload |
+| [InfiniBand HCAs](https://github.com/NVIDIA-dev/vmctl-library/blob/main/docs/user/infiniband.md) | Exercise stock Linux verbs, OpenSM, and an experimental virtual InfiniBand cable between two VMs |
 
 For the smallest introduction to vmctl, start with the vmctl
 [first-VM tutorial](https://github.com/NVIDIA-dev/vmctl/blob/main/docs/user/first-vm.md).

@@ -1,0 +1,6 @@
+# The shared examples ignore excludes generated build directories. These two
+# contexts contain authored source and must participate in source composition.
+!guest/build/
+!guest/arm64/build/
+guest/build/inputs/
+guest/arm64/build/inputs/
