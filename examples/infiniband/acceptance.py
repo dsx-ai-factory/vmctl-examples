@@ -33,6 +33,12 @@ class CommandFailure(RuntimeError):
         self.timed_out = timed_out
 
 
+def interruption_handler(signum, _frame):
+    # selectors retries InterruptedError as an interrupted system call. Use a
+    # terminal exception so SIGTERM escapes subprocess.run and reaches cleanup.
+    raise RuntimeError(f'Interrupted by signal {signum}')
+
+
 def connection_unavailable(error):
     # Once the guest has executed the marker, a failed readiness command is a
     # guest failure. Authentication/configuration errors are never boot retries.
@@ -193,18 +199,22 @@ class Run:
         self.report['commands'].append(record)
         try:
             result = subprocess.run(args, stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, text=True, timeout=timeout)
+                                    stderr=subprocess.STDOUT, text=False, timeout=timeout)
         except subprocess.TimeoutExpired as error:
             captured = error.stdout or b''
-            output = captured.decode(errors='replace') if isinstance(captured, bytes) else captured
-            log.write_text(output)
+            log.write_bytes(captured)
+            output = captured.decode('utf-8', errors='replace')
             record['status'] = 'timed_out'
             raise CommandFailure(f'{name} exceeded {timeout}s; see {log}', output, timed_out=True) from error
-        log.write_text(result.stdout)
+        # Serial diagnostics may contain arbitrary bytes or an interrupted
+        # multibyte character. Keep their exact evidence before decoding the
+        # inspection view; command failures and protocol checks remain strict.
+        log.write_bytes(result.stdout)
+        output = result.stdout.decode('utf-8', errors='replace')
         record['exit_code'] = result.returncode
         if result.returncode != 0:
-            raise CommandFailure(f'{name} exited {result.returncode}; see {log}', result.stdout)
-        return result.stdout
+            raise CommandFailure(f'{name} exited {result.returncode}; see {log}', output)
+        return output
 
     def vm_command(self, name, *args, timeout=60):
         return self.command(name, [self.vm, *args], timeout)
@@ -621,9 +631,7 @@ def main():
     parser.add_argument('--output', type=Path)
     parser.add_argument('--check-host', action='store_true')
     args = parser.parse_args()
-    def interrupted(signum, _frame):
-        raise InterruptedError(f'Interrupted by signal {signum}')
-    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGTERM, interruption_handler)
     vm = require_host()
     if args.check_host:
         print('Installed client matches the running daemon; native KVM is available.')

@@ -4,6 +4,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -113,6 +114,40 @@ class ListenerProcess:
 
 
 class HarnessTests(unittest.TestCase):
+    def test_successful_binary_diagnostic_preserves_exact_bytes(self):
+        raw = b'console\r\npartial UTF-8: \xe2\x28\xa1\x00\xff\n'
+        with tempfile.TemporaryDirectory() as directory:
+            run = ACCEPTANCE.Run(Path(directory), 'unused-vm')
+            output = run.command('binary-diagnostic',
+                                 [sys.executable, '-c', f'import os; os.write(1, {raw!r})'])
+            self.assertEqual(output, raw.decode('utf-8', errors='replace'))
+            self.assertEqual((Path(directory) / '001-binary-diagnostic.log').read_bytes(), raw)
+            self.assertEqual(run.report['commands'][0]['exit_code'], 0)
+
+    def test_failed_binary_diagnostic_preserves_bytes_and_failure(self):
+        raw = b'failed command\r\n\xe2\x28\xa1\x00\xff\n'
+        with tempfile.TemporaryDirectory() as directory:
+            run = ACCEPTANCE.Run(Path(directory), 'unused-vm')
+            with self.assertRaises(ACCEPTANCE.CommandFailure) as raised:
+                run.command('binary-failure', [sys.executable, '-c',
+                            f'import os, sys; os.write(1, {raw!r}); sys.exit(7)'])
+            self.assertEqual(raised.exception.output, raw.decode('utf-8', errors='replace'))
+            self.assertFalse(raised.exception.timed_out)
+            self.assertEqual((Path(directory) / '001-binary-failure.log').read_bytes(), raw)
+            self.assertEqual(run.report['commands'][0]['exit_code'], 7)
+
+    def test_timed_out_binary_diagnostic_preserves_partial_bytes(self):
+        raw = b'partial output\r\n\xe2\x28\xa1\x00\xff\n'
+        with tempfile.TemporaryDirectory() as directory:
+            run = ACCEPTANCE.Run(Path(directory), 'unused-vm')
+            with self.assertRaises(ACCEPTANCE.CommandFailure) as raised:
+                run.command('binary-timeout', [sys.executable, '-c',
+                            f'import os, time; os.write(1, {raw!r}); time.sleep(10)'], timeout=.5)
+            self.assertTrue(raised.exception.timed_out)
+            self.assertEqual(raised.exception.output, raw.decode('utf-8', errors='replace'))
+            self.assertEqual((Path(directory) / '001-binary-timeout.log').read_bytes(), raw)
+            self.assertEqual(run.report['commands'][0]['status'], 'timed_out')
+
     def test_partial_startup_is_cleaned_up_and_preserves_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             run = StartupFailure(Path(directory))
@@ -350,6 +385,7 @@ class HarnessTests(unittest.TestCase):
 
                 def command(args, stdout, stderr, text, timeout):
                     calls.append(args)
+                    self.assertFalse(text)
                     self.assertEqual(args[1:4], ['shell', 'infiniband-b', '--'])
                     self.assertLessEqual(timeout, 20)
                     if scenario == 'deadline' or (scenario == 'late-success' and len(calls) == 2):
@@ -367,7 +403,7 @@ class HarnessTests(unittest.TestCase):
                             'guest-failure': (marker + 'guest command failed\n', 3),
                             'unknown-health': ('unknown: no health probe registered\n', 1),
                         }[scenario]
-                    return ACCEPTANCE.subprocess.CompletedProcess(args, code, output)
+                    return ACCEPTANCE.subprocess.CompletedProcess(args, code, output.encode())
 
                 with patch.object(ACCEPTANCE.time, 'monotonic', side_effect=lambda: clock.now), \
                      patch.object(ACCEPTANCE.time, 'sleep', side_effect=clock.sleep), \

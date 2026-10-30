@@ -38,7 +38,9 @@ def discover():
 def setup(endpoint):
     for module in ('mlx5_core', 'mlx5_ib', 'ib_umad', 'ib_uverbs'):
         subprocess.run(['modprobe', module], check=True)
-    index = 1 if endpoint == 'a' else 2
+    if endpoint not in ('a', 'b', 'c', 'd'):
+        raise ValueError(f'Unsupported fixture endpoint: {endpoint}')
+    index = ord(endpoint) - ord('a') + 1
     mac = f'02:49:42:00:00:0{index}'
     interfaces = [p.name for p in Path('/sys/class/net').glob('*')
                   if (p / 'address').read_text().strip() == mac]
@@ -52,7 +54,7 @@ def setup(endpoint):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('setup', 'discover'))
-    parser.add_argument('endpoint', nargs='?', choices=('a', 'b'))
+    parser.add_argument('endpoint', nargs='?', choices=('a', 'b', 'c', 'd'))
     args = parser.parse_args()
     if args.action == 'setup':
         if args.endpoint is None:
