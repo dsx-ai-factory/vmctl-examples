@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 /^ neighbor dpu[0-9]+b? interface peer-group DPUS$/ {next}
 /^ address-family ipv4 unicast$/ && !inserted {
   inserted=1

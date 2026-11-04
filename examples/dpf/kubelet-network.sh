@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Called by the installer before first boot. The fixture's admin MACs identify
 # each board independently of interface enumeration or its private NAT address.
 rshim_install_kubelet_network() {

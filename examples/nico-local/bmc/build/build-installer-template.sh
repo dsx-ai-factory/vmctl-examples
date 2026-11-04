@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Build the ARM installer UKI and reusable virtual medium inside the BMC image.
 set -euo pipefail
 [[ $# == 2 ]] || { echo 'usage: build-installer-template.sh ASSETS OUTPUT' >&2; exit 2; }

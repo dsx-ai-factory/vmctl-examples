@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Keep the trust anchor stable: the DPU flavor embeds this public certificate.
 set -euo pipefail
 tls=${1:?usage: registry-certificate.sh TLS_DIRECTORY}

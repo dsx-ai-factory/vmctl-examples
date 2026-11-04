@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Keep released templates/images; select the shared admin interface using the
 # chart's supported Flannel args and Multus plugin search directory values.
 # Each VM has the same private NAT IP and uses the kernel OVS datapath.

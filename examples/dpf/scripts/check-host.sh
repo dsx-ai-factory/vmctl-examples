@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 [[ $(uname -m) == aarch64 ]] || { echo 'DPF example requires a native ARM64 host.' >&2; exit 1; }
 [[ -r /dev/kvm && -w /dev/kvm ]] || { echo 'DPF example requires accessible /dev/kvm.' >&2; exit 1; }

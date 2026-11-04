@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 #
 # Builds the lab's images: the switch tray (library/nvswitch-arm64, from the
 # pinned vmctl-library) and the compute trays' OS (nvlink-gpu/compute, Ubuntu

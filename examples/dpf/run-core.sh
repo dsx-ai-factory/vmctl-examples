@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Caller owns stack cleanup. Run against a fresh two-node topology.
 set -euo pipefail
 runner=${1:?usage: run-core.sh upstream-runner-directory [all|core|services] [reboot-artifacts-directory]}

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # A real TCP forwarder to the external static API. The upstream runner locates
 # its port-forward target using this service name and Kamaji-compatible label.
 # TLS authentication terminates at the actual API server, not this forwarder.

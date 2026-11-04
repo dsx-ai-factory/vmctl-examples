@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Slurped inputs: DPF DPUs, tenant Nodes, tenant DaemonSets, DPUDevices.
 # Expected serials come from the rendered topology, not workload counts.
 def all_current:

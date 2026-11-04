@@ -274,4 +274,3 @@ for name in ('ib_send_bw','ib_read_bw','ib_write_bw','ib_send_lat','ib_read_lat'
 packages=subprocess.check_output(['dpkg-query','-W','-f=${binary:Package}\t${Version}\n','perftest','rdma-core','ibverbs-providers','libibverbs1','opensm'],text=True,timeout=10)
 print(json.dumps(dict(tools=tools,packages=packages,kernel=subprocess.check_output(['uname','-r'],text=True).strip())))
 '''
-

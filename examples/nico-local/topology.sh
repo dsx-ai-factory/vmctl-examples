@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Sourced by example workflows after setting example_dir. Remember the rendered
 # topology so later enrollment, verification and cleanup use the same host count.
 stack_file=$example_dir/output/stack.yaml

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Validate NICo's render without changing its inventory or generated workloads.
 def host_interfaces: ["c0pf0"] + [range(0;14) | "c0pf0vf\(.)"];
 def hbn_interfaces: ["p0_if", "p1_if", "pf0hpf_if"] + [range(0;14) | "pf0vf\(.)_if"];
