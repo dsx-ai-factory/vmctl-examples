@@ -33,6 +33,10 @@ software image layer, then deploy a workload on it.
 | [Extend Ubuntu with MicroK8s](https://github.com/NVIDIA-dev/vmctl/blob/main/docs/user/examples/microk8s.md) | Extend vmctl's reusable Ubuntu library image with MicroK8s, then deploy and publish an nginx workload |
 | [InfiniBand HCAs](https://github.com/NVIDIA-dev/vmctl-library/blob/main/docs/user/infiniband.md) | Exercise stock Linux verbs, OpenSM, and an experimental virtual InfiniBand cable between two VMs |
 
+Try the [mlx5 DOCA Flow qualification lab](examples/mlx5-doca/README.md) to run
+direct vendor SDK samples, verify rewrites and routing actions, and test rule
+lifecycle from VMs. Its three-VM topology also opens in vmctl-vis.
+
 For the smallest introduction to vmctl, start with the vmctl
 [first-VM tutorial](https://github.com/NVIDIA-dev/vmctl/blob/main/docs/user/first-vm.md).
 

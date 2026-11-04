@@ -1,0 +1,4 @@
+.artifacts/
+__pycache__/
+# Endpoint image recipes are source; generated output stays ignored.
+!endpoint/build/

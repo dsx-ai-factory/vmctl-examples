@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
+version: "0.6"
+name: mlx5-doca
+networks:
+  mlx5-doca-wire: {mtu: 1500}
+devices:
+  eswitch:
+    build: ../../../vmctl-library/devices/mlx5/cmd/mlx5-direct
+    parameters:
+      mac: "02:dc:a0:00:00:10"
+      num_vfs: "0"
+      privilege_mode: trusted-host
+      log_level: error
+      profiling: "true"
+vms:
+  mlx5-doca-host:
+    image: mlx5-doca/endpoint:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/qemu-efi-aarch64/QEMU_EFI.fd
+    cpus: 2
+    memory_mib: 2048
+    nics: []
+    devices:
+      nic: {source: eswitch, port: host}
+    wait_ready: true
+    ready_timeout: 5m
+  mlx5-doca-dpu:
+    image: library/mlx5-doca-benchmark:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/qemu-efi-aarch64/QEMU_EFI.fd
+    cpus: 4
+    memory_mib: 8192
+    nics: []
+    allow_egress: true
+    devices:
+      nic: {source: eswitch, port: dpu, network: mlx5-doca-wire}
+    wait_ready: true
+    ready_timeout: 5m
+  mlx5-doca-peer:
+    image: mlx5-doca/endpoint:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/qemu-efi-aarch64/QEMU_EFI.fd
+    cpus: 2
+    memory_mib: 2048
+    nics:
+      - {network: mlx5-doca-wire, mac: "02:dc:a0:00:01:01"}
+    wait_ready: true
+    ready_timeout: 5m
