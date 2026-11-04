@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "name": "queue-stress",
+  "scope": "Fourteen bounded perftest bandwidth pairs with TX depth 1024 and 4096 iterations in both endpoint placements: RC SEND/WRITE/READ/CAS/FAA and UC SEND/WRITE. READ/atomic credits are 16; SEND receive depth is 1024. Exercises cyclic queue reuse and completion accounting, not payload integrity or hardware performance. Not a complete upstream suite.",
+  "suites": ["perftest"],
+  "pyverbs": [],
+  "google": [],
+  "perftest": "queue-stress-14",
+  "not_selected_reason": "This separate profile selects only explicit perftest queue stress cases; no Pyverbs or Google cases are executed."
+}

@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
+
+# Run from the composed source workspace. Ethernet carries test coordination;
+# the two native device attachments carry the modeled InfiniBand traffic.
+version: "0.6"
+name: infiniband
+networks:
+  infiniband-management:
+    mtu: 1500
+devices:
+  cable:
+    build: ../../devices/mlx5/cmd/mlx5-ib
+vms:
+  infiniband-a:
+    image: infiniband/guest-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    cpus: 2
+    memory_mib: 2048
+    nics:
+      - network: infiniband-management
+        mac: "02:49:42:00:00:01"
+    devices:
+      hca:
+        source: cable
+        port: a
+    wait_ready: true
+    ready_timeout: 5m
+  infiniband-b:
+    image: infiniband/guest-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    cpus: 2
+    memory_mib: 2048
+    nics:
+      - network: infiniband-management
+        mac: "02:49:42:00:00:02"
+    devices:
+      hca:
+        source: cable
+        port: b
+    wait_ready: true
+    ready_timeout: 5m

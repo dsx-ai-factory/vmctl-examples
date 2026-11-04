@@ -1,0 +1,524 @@
+{
+  "schema_version": 1,
+  "name": "baseline",
+  "scope": "Selected unchanged tests: original 66 Pyverbs tests, 40 Google tests, and 28 cross-guest perftest pairs. This is not any complete upstream suite.",
+  "pyverbs": [
+    {
+      "id": "tests.test_device.DeviceTest.test_dev_list",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_open_dev",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_device",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_pkey",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_get_pkey_index",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_gid",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_gid_table",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_gid_table_bad_flow",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_gid_ex",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_gid_ex_bad_flow",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "All gid indices populated, cannot check bad flow",
+        "rationale": "This negative test requires an unpopulated GID-table slot; the fixture can populate all slots."
+      }
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_device_ex",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_phys_port_cnt_ex",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_port",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_device.DeviceTest.test_query_port_bad_flow",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_pd.PDTest.test_alloc_pd",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_pd.PDTest.test_dealloc_pd",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_pd.PDTest.test_multiple_pd_creation",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_pd.PDTest.test_destroy_pd_twice",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_cq.CQAPITest.test_create_cq",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_cq.CQAPITest.test_create_cq_with_comp_channel",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_cq.CQAPITest.test_create_cq_bad_flow",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_cqex.CQEXAPITest.test_create_cq_ex",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_cqex.CQEXAPITest.test_create_cq_ex_bad_flow",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_rc_qp_no_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_uc_qp_no_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_ud_qp_no_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_raw_qp_no_attr",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "To Create RAW QP must be done by user with CAP_NET_RAW on Ethernet link layer",
+        "rationale": "The selected fixture has an InfiniBand link, whereas raw-packet QPs require Ethernet."
+      }
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_rc_qp_with_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_uc_qp_with_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_ud_qp_with_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_raw_qp_with_attr",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "To Create RAW QP must be done by user with CAP_NET_RAW on Ethernet link layer",
+        "rationale": "The selected fixture has an InfiniBand link, whereas raw-packet QPs require Ethernet."
+      }
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_rc_qp_ex_no_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_uc_qp_ex_no_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_ud_qp_ex_no_attr",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "Create UD QP without extended attrs is not supported",
+        "rationale": "Pinned upstream random_valid_qp_create_flags chooses IBV_QP_CREATE_BLOCK_SELF_MCAST_LB (2) from Mellanox vendor ID without checking block_lb_mc capability. Multicast and multicast-loopback control are outside this unicast profile; block_lb_mc stays unadvertised. This exact EOPNOTSUPP-derived skip remains untested, not passed.",
+        "upstream_source": "tests/utils.py:random_valid_qp_create_flags; tests/test_qp.py:QPTest.create_qp"
+      }
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_raw_qp_ex_no_attr",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "To Create RAW QP must be done by user with CAP_NET_RAW on Ethernet link layer",
+        "rationale": "The selected fixture has an InfiniBand link, whereas raw-packet QPs require Ethernet."
+      }
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_rc_qp_ex_with_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_uc_qp_ex_with_attr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_ud_qp_ex_with_attr",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "Create UD QP with extended attrs is not supported",
+        "rationale": "Pinned upstream random_valid_qp_create_flags chooses IBV_QP_CREATE_BLOCK_SELF_MCAST_LB (2) from Mellanox vendor ID without checking block_lb_mc capability. Multicast and multicast-loopback control are outside this unicast profile; block_lb_mc stays unadvertised. This exact EOPNOTSUPP-derived skip remains untested, not passed.",
+        "upstream_source": "tests/utils.py:random_valid_qp_create_flags; tests/test_qp.py:QPTest.create_qp"
+      }
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_raw_qp_ex_with_attr",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "To Create RAW QP must be done by user with CAP_NET_RAW on Ethernet link layer",
+        "rationale": "The selected fixture has an InfiniBand link, whereas raw-packet QPs require Ethernet."
+      }
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_raw_qp_ex_with_illegal_caps_max_send_wr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_raw_qp_ex_with_illegal_caps_max_send_sge",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_raw_qp_ex_with_illegal_caps_max_recv_sge",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_raw_qp_ex_with_illegal_caps_max_recv_wr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_query_rc_qp",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_query_uc_qp",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_query_ud_qp",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "Create UD QP without extended attrs is not supported",
+        "rationale": "Pinned upstream random_valid_qp_create_flags chooses IBV_QP_CREATE_BLOCK_SELF_MCAST_LB (2) from Mellanox vendor ID without checking block_lb_mc capability. Multicast and multicast-loopback control are outside this unicast profile; block_lb_mc stays unadvertised. This exact EOPNOTSUPP-derived skip remains untested, not passed.",
+        "upstream_source": "tests/utils.py:random_valid_qp_create_flags; tests/test_qp.py:QPTest.create_qp"
+      }
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_query_raw_qp",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "To Create RAW QP must be done by user with CAP_NET_RAW on Ethernet link layer",
+        "rationale": "The selected fixture has an InfiniBand link, whereas raw-packet QPs require Ethernet."
+      }
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_query_data_in_order",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_modify_ud_qp",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "Create UD QP without extended attrs is not supported",
+        "rationale": "Pinned upstream random_valid_qp_create_flags chooses IBV_QP_CREATE_BLOCK_SELF_MCAST_LB (2) from Mellanox vendor ID without checking block_lb_mc capability. Multicast and multicast-loopback control are outside this unicast profile; block_lb_mc stays unadvertised. This exact EOPNOTSUPP-derived skip remains untested, not passed.",
+        "upstream_source": "tests/utils.py:random_valid_qp_create_flags; tests/test_qp.py:QPTest.create_qp"
+      }
+    },
+    {
+      "id": "tests.test_qp.QPTest.test_create_ud_qp_with_privileged_qkey",
+      "timeout_seconds": 180,
+      "allowed_skip": {
+        "reason": "Create UD QP without extended attrs is not supported",
+        "rationale": "Pinned upstream random_valid_qp_create_flags chooses IBV_QP_CREATE_BLOCK_SELF_MCAST_LB (2) from Mellanox vendor ID without checking block_lb_mc capability. Multicast and multicast-loopback control are outside this unicast profile; block_lb_mc stays unadvertised. This exact EOPNOTSUPP-derived skip remains untested, not passed.",
+        "upstream_source": "tests/utils.py:random_valid_qp_create_flags; tests/test_qp.py:QPTest.create_qp"
+      }
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_mr_rereg_addr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_mrex_rereg_addr",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_mr_rereg_atomic",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_mr_rereg_access",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_mrex_rereg_access",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_mr_rereg_access_bad_flow",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_mr_rereg_pd",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_reg_mr_bad_flags",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_reg_mrex_bad_flags",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_mr.MRTest.test_reg_mrex_inval_params",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qpex.QpExTestCase.test_qp_ex_rc_send",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qpex.QpExTestCase.test_qp_ex_ud_send",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qpex.QpExTestCase.test_qp_ex_rc_rdma_write",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_qpex.QpExTestCase.test_qp_ex_rc_rdma_read",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_cqex.CqExTestCase.test_rc_traffic_cq_ex",
+      "timeout_seconds": 180
+    },
+    {
+      "id": "tests.test_cqex.CqExTestCase.test_ud_traffic_cq_ex",
+      "timeout_seconds": 180
+    }
+  ],
+  "google": [
+    {
+      "binary": "device_test",
+      "id": "DeviceTest.GetDeviceList",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "device_test",
+      "id": "DeviceTest.Open",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "device_test",
+      "id": "DeviceTest.OpenInAnotherThread",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "device_test",
+      "id": "DeviceTest.QueryDevice",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "pd_test",
+      "id": "PdTest.AllocPd",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "pd_test",
+      "id": "PdTest.DeleteInvalidPd",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "pd_test",
+      "id": "PdTest.AllocQpWithInvalidPd",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "pd_test",
+      "id": "PdTest.AllocMrWithInvalidPd",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "pd_test",
+      "id": "PdTest.MrRefCount",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "pd_test",
+      "id": "PdTest.QpRefCount",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.Basic",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.DestroyInvalidCq",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.NegativeCqe",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.ZeroCqe",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.MaxCqe",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.WithChannel",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.ShareChannel",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.NegativeCompVector",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.ZeroCompVector",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.LargeCompVector",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "cq_test",
+      "id": "CqTest.AboveMaxCompVector",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "mr_test",
+      "id": "MrTest.RegisterMemory",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "mr_test",
+      "id": "MrTest.DeregInvalidMr",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "mr_test",
+      "id": "MrTest.RemoteWriteWithoutLocalWrite",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "mr_test",
+      "id": "MrTest.RemoteAtomicWithoutLocalWrite",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpTest.Create",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpTest.CreateUd",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpTest.CreateWithInlineMax",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpTest.ZeroSendWr",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpTest.QueueRefs",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpTest.UnknownType",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpTest.CreateWithInvalidSendCq",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpTest.CreateWithInvalidRecvCq",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpTest.DeallocPdWithOutstandingQp",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpStateTest.DestroyFromReset",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "qp_test",
+      "id": "QpStateTest.DestroyFromInit",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "rc_test",
+      "id": "LoopbackRcQpTest.Send",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "rc_test",
+      "id": "LoopbackRcQpTest.BasicRead",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "rc_test",
+      "id": "LoopbackRcQpTest.BasicWrite",
+      "timeout_seconds": 90
+    },
+    {
+      "binary": "ud_test",
+      "id": "LoopbackUdQpTest.Send",
+      "timeout_seconds": 90
+    }
+  ],
+  "perftest": "bounded-28",
+  "not_selected_reason": "Outside this explicit selected profile; not executed or validated. Consult the recorded discovered inventory."
+}
