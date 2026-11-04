@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Guest-only Ethernet integrity stream for the isolated mlx5 coexistence pair.
 
 Copy this file to each dedicated Ethernet guest. Run setup a/b, then server b

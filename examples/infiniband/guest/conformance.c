@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 
 // Stock libibverbs conformance probe. TCP exchanges metadata and barriers only;
 // every tested payload or failed memory access is submitted through real verbs.
