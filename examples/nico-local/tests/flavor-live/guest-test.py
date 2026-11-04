@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Read-only checks of an applied DPUFlavor, using real OS and OVS state.
 
 Run as root inside a deployed DPU with the flavor spec JSON as first argument.

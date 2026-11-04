@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Reconcile NICo service reachability from remote EVPN type-5 advertisements.
 
 FRR owns prefixes, router MACs, VTEPs, neighbors and FDB entries. This service

@@ -1,6 +1,6 @@
 <!--
 SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-SPDX-License-Identifier: Apache-2.0
+SPDX-License-Identifier: MIT
 -->
 
 # Example labs
@@ -65,3 +65,16 @@ forwarding works. Each lab records its tested scope and remaining limitations.
 
 Use that lab's cleanup commands when finished. Deleting a checkout does not
 stop or remove running VMs.
+
+## Licensing and contributions
+
+First-party source is licensed under [MIT](LICENSE). This project is currently
+not accepting contributions; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Source dependencies are separate projects and retain their own licenses:
+
+| Source dependency | Repository | License at the recorded pin |
+| --- | --- | --- |
+| `deps/vmctl` | [source](https://github.com/NVIDIA/vmctl) | [MIT](deps/vmctl/LICENSE) |
+| `deps/vmctl-library` | [source](https://github.com/NVIDIA/vmctl-library) | [MIT](deps/vmctl-library/LICENSE) |
+| `deps/vmctl-library/deps/vmctl` | [source](https://github.com/NVIDIA/vmctl) | [MIT](deps/vmctl-library/deps/vmctl/LICENSE) |

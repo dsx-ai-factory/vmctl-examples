@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 
 package main
 
@@ -53,14 +53,14 @@ func newRshimInstaller(root string, pin []byte, client *http.Client) (*rshimInst
 	if err != nil || len(digest) != sha256.Size {
 		return nil, errors.New("stock BFB pin requires a 64-character SHA256 digest")
 	}
-	if err := os.MkdirAll(root, 0700); err != nil {
+	if err := os.MkdirAll(root, 0700); err != nil { // #nosec G703 -- The caller builds root beneath guest-owned /var/lib/nico-local/rshim after validating the instance as canonical 1..8.
 		return nil, fmt.Errorf("create RShim installation journal: %w", err)
 	}
 	downloadClient := *client
 	downloadClient.Timeout = 20 * time.Minute
 	r := &rshimInstaller{root: root, digest: selected.SHA256, client: &downloadClient,
 		job: installermedia.Status{Phase: "waiting"}, run: runBFBInstall}
-	raw, err := os.ReadFile(filepath.Join(root, "installation.json"))
+	raw, err := os.ReadFile(filepath.Join(root, "installation.json")) // #nosec G304 G703 -- Fixed journal name under private guest state for the validated instance; no request path enters root.
 	if errors.Is(err, os.ErrNotExist) {
 		return r, nil
 	}
@@ -95,7 +95,7 @@ func (r *rshimInstaller) save() error {
 		return fmt.Errorf("encode RShim installation journal: %w", err)
 	}
 	path := filepath.Join(r.root, "installation.json")
-	file, err := os.OpenFile(path+".new", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
+	file, err := os.OpenFile(path+".new", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600) // #nosec G304 -- Fixed journal staging name under the instance's root-controlled 0700 directory; access is serialized.
 	if err != nil {
 		return fmt.Errorf("stage RShim installation journal: %w", err)
 	}
@@ -190,7 +190,7 @@ func (r *rshimInstaller) install(ctx context.Context, url, config string) error 
 }
 
 func hashFile(path string) (digest string, result error) {
-	file, err := os.Open(path)
+	file, err := os.Open(path) // #nosec G304 -- The sole caller supplies the fixed stock.bfb cache path under private instance state.
 	if err != nil {
 		return "", err
 	}
@@ -268,7 +268,7 @@ func rshimBootLog(reader io.Reader) (ready bool, result error) {
 }
 
 func runBFBInstall(ctx context.Context, image, config, logPath string) (result error) {
-	output, err := os.OpenFile(logPath, os.O_CREATE|os.O_TRUNC|os.O_RDWR, 0600)
+	output, err := os.OpenFile(logPath, os.O_CREATE|os.O_TRUNC|os.O_RDWR, 0600) // #nosec G304 -- install supplies the fixed bfb-install.log path under private instance state, never a request filename.
 	if err != nil {
 		return err
 	}

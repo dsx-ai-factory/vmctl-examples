@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 
 // host-firmware-installer models the narrow host-firmware behavior missing
 // from generic QEMU: installing the host image selected in NICo from NICo's

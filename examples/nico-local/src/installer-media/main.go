@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 
 // installer-media packages the example's existing ARM installer UKI for BMC
 // virtual media. It never launches a VM, mounts a filesystem or writes a device.

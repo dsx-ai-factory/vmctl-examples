@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 import copy, json, pathlib, subprocess, unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 class Stock(unittest.TestCase):

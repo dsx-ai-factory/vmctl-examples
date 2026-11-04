@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 VM_BIN=${VM_BIN:-vm}
 [[ $# -gt 0 ]] || { echo 'usage: prepare-targets.sh HOST_NUMBER...' >&2; exit 2; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 #
 # Waits until NICo has discovered every host listed in NICO_LOCAL_GPU_HOSTS
 # with the four GPUs of its simulated GB200 tray, as Scout's nvidia-smi query

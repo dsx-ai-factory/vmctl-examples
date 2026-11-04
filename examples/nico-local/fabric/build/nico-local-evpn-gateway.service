@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 [Unit]
 Description=Reconcile NICo service forwarding with learned EVPN VNIs
 Requires=nico-local-fabric.service
