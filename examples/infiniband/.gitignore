@@ -4,3 +4,5 @@
 !guest/arm64/build/
 guest/build/inputs/
 guest/arm64/build/inputs/
+!upstream/build/
+upstream/build/inputs/

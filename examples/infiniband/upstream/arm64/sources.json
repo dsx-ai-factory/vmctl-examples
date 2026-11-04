@@ -1,0 +1,44 @@
+{
+  "sources": [
+    {
+      "file": "rdma-core.tar.gz",
+      "sha256": "c7db745c72fca8168503b73bb0c6f0ff110a865944b7f73f791480c2bff1ab87",
+      "repository": "https://github.com/linux-rdma/rdma-core",
+      "revision": "558104fc33266abe8a9deb50a81769d1a72fbf72",
+      "source_modifications": [],
+      "url": "https://codeload.github.com/linux-rdma/rdma-core/tar.gz/refs/tags/v61.0"
+    },
+    {
+      "file": "google-rdma-unit-test.tar.gz",
+      "sha256": "6824b60a867aa954f28626172108bf6bce4f7ca1ed2604b11d9da8157a3906f8",
+      "repository": "https://github.com/google/rdma-unit-test",
+      "revision": "bfb14becd4bc2ab1cd6d9081f891ebdae7799366",
+      "source_modifications": [],
+      "url": "https://codeload.github.com/google/rdma-unit-test/tar.gz/bfb14becd4bc2ab1cd6d9081f891ebdae7799366"
+    },
+    {
+      "file": "bazel-7.2.1-linux-arm64",
+      "sha256": "5a4cc979353671e438b9469b833924c2361e25a580cc278a75877aedc27c1c53",
+      "repository": "https://github.com/bazelbuild/bazel",
+      "revision": "7.2.1",
+      "source_modifications": [],
+      "url": "https://github.com/bazelbuild/bazel/releases/download/7.2.1/bazel-7.2.1-linux-arm64"
+    }
+  ],
+  "schema_version": 1,
+  "packages": {
+    "python3-pyverbs": "61.0-2ubuntu3",
+    "perftest": "25.01.0+0.80-1build1"
+  },
+  "perftest_reference": {
+    "repository": "https://github.com/linux-rdma/perftest",
+    "revision": "6730e979998f8e58dfccf3de0b7d8bea6536fe4c",
+    "tag": "25.01.0-0.80",
+    "executed_as": "pinned Ubuntu package; binary SHA256 captured at runtime"
+  },
+  "pyverbs_default_inventory": {
+    "count": 356,
+    "sha256": "a5bb47f8fc0ecf9777b8983f92c2828778336e07cd88bb1a97836eb18fac8c49",
+    "encoding": "SHA256 of sorted default discovered test IDs as compact JSON; pins v61.0 tests with Ubuntu python3-pyverbs61.0-2ubuntu3"
+  }
+}

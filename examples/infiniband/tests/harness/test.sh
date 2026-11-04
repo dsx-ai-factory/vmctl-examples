@@ -10,6 +10,7 @@ for test in \
     "$directory/coexistence_test.py" \
     "$directory/coexistence_host_test.py" \
     "$directory/lifecycle_test.py" \
-    "$directory/cancellation_test.py"; do
+    "$directory/cancellation_test.py" \
+    "$directory/../test_upstream.py"; do
     python3 "$test"
 done
