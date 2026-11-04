@@ -34,7 +34,33 @@ def validate_action(record, action, pci):
         raise RuntimeError('Bind did not create one HCA with the stock driver')
     if action == 'function-reset' and (before.get('driver') is not None or after.get('driver') is not None or before.get('function_reset') not in ('flr', 'af_flr')):
         raise RuntimeError('PCI function reset lacks an unbound function and an explicit FLR method')
+    if action == 'function-reset':
+        method, reset = before['function_reset'], record.get('reset', {})
+        if (before.get('reset_capabilities', {}).get(method) is not True
+                or after.get('reset_capabilities', {}).get(method) is not True
+                or reset.get('requested_method') != method or reset.get('selected_methods') != [method]
+                or reset.get('reset_write_completed') is not True
+                or reset.get('restored_methods') != before.get('reset_methods')
+                or after.get('reset_methods') != before.get('reset_methods')):
+            raise RuntimeError('PCI function reset lacks capability, exclusive method selection, or completion evidence')
+    stable_environment(record.get('environment_before'), record.get('environment_after'))
     return record
+
+
+def stable_environment(before, after):
+    if (not isinstance(before, dict) or not before.get('boot_id')
+            or not before.get('other_pci') or not before.get('other_network')):
+        raise RuntimeError('Missing guest boot identity or unrelated PCI/network evidence')
+    if before != after:
+        raise RuntimeError('Guest rebooted or unrelated PCI/network state changed during lifecycle action')
+
+
+def case_plan(actions, reset_cycles):
+    if isinstance(reset_cycles, bool) or not isinstance(reset_cycles, int) or not 1 <= reset_cycles <= 100:
+        raise ValueError('Function-reset cycles must be an integer from 1 through 100')
+    return [dict(action=action, machine=machine, cycle=cycle, status='not_run')
+            for action in actions for cycle in range(1, (reset_cycles if action == 'function-reset' else 1) + 1)
+            for machine in acceptance.MACHINES]
 
 
 def stop_sm(run, label):
@@ -95,10 +121,10 @@ def checked_transfers(run, phase, ports, results):
     return results
 
 
-def qualify(run, actions, ports):
+def qualify(run, actions, ports, reset_cycles=3):
     report = run.report['lifecycle'] = dict(status='running', baseline_ports=ports,
-        cases=[dict(action=action, machine=machine, status='not_run') for action in actions for machine in acceptance.MACHINES],
-        scope='Driver unbind/rebind and explicitly supported PCI function reset; stable GUIDs and bidirectional payload-checked READ/WRITE/UD recovery')
+        cases=case_plan(actions, reset_cycles), function_reset_cycles=reset_cycles, baseline_guests={},
+        scope='Quiesced driver unbind/rebind and explicit PCI function reset; repeated cycles, stable guest/PCI/GUID identities, and bidirectional payload-checked READ/WRITE/UD recovery. Does not qualify live-driver reset or uninterrupted Ethernet traffic')
     run.report.setdefault('probe_images', {})
     expected = hashlib.sha256((HERE.parent / 'guest/conformance.c').read_bytes()).hexdigest()
     for machine in acceptance.MACHINES:
@@ -106,6 +132,10 @@ def qualify(run, actions, ports):
         binary = run.shell(machine, machine + '-lifecycle-probe-binary', 'sha256sum', '/usr/local/bin/ib-conformance')
         run.report['probe_images'][machine] = acceptance.check_probe_image(manifest, binary, expected)
         run.vm_command(machine + '-copy-lifecycle-helper', 'cp', str(HERE / 'lifecycle_guest.py'), machine + ':/tmp/ib-upstream-lifecycle.py')
+        guest = json.loads(run.shell(machine, machine + '-lifecycle-baseline', 'sudo', 'python3',
+            '/tmp/ib-upstream-lifecycle.py', 'discover', '--device', ports[machine]['device']))
+        stable_environment(guest.get('environment_before'), guest.get('environment_after'))
+        report['baseline_guests'][machine] = guest
     report['baseline_transfers'] = []
     checked_transfers(run, 'lifecycle-before', ports, report['baseline_transfers'])
     for index, case in enumerate(report['cases'], 1):
@@ -121,16 +151,30 @@ def qualify(run, actions, ports):
                 case.update(status='unqualified', reason='No explicit PCI FLR/AF-FLR sysfs capability; no reset was performed')
                 run.save()
                 continue
+            environment = discovered['environment_after']
+            stable_environment(environment, discovered['environment_before'])
+            stable_environment(report['baseline_guests'][machine]['environment_after'], environment)
+            case['baseline_environment'] = environment
             before_sm = run.shell('infiniband-a', label + '-opensm-before', 'sudo', 'cat', '/tmp/infiniband-opensm.log')
             case['sm_before_sha256'] = hashlib.sha256(before_sm.encode()).hexdigest()
             case['sm_stopped'] = stop_sm(run, label)
             pci = capability['pci']
             case['actions'] = []
+            case['peer_checks'] = []
+            peer = next(name for name in acceptance.MACHINES if name != machine)
+            peer_baseline = report['baseline_guests'][peer]
             sequence = ['unbind', 'bind'] if action == 'unbind-rebind' else ['unbind', 'function-reset', 'bind']
             for operation in sequence:
                 result = json.loads(run.shell(machine, label + '-' + operation, 'sudo', 'timeout', '--kill-after=5s', '45s',
                     'python3', '/tmp/ib-upstream-lifecycle.py', operation, '--pci', pci, timeout=55))
                 case['actions'].append(validate_action(result, operation, pci))
+                stable_environment(environment, result['environment_after'])
+                peer_now = json.loads(run.shell(peer, label + '-' + operation + '-peer', 'sudo', 'python3',
+                    '/tmp/ib-upstream-lifecycle.py', 'discover', '--pci', peer_baseline['after']['pci']))
+                stable_environment(peer_baseline['environment_after'], peer_now.get('environment_after'))
+                if peer_now.get('after') != peer_baseline['after']:
+                    raise RuntimeError('Peer PCI function or driver binding changed during lifecycle action')
+                case['peer_checks'].append(dict(after_action=operation, machine=peer, observation=peer_now))
                 run.save()
             discovered_ports = {name: run.discover(name) for name in acceptance.MACHINES}
             start_sm(run, label, discovered_ports)

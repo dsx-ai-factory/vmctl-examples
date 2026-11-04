@@ -188,30 +188,58 @@ stress cases. Driver and PCI lifecycle recovery is a separately invoked gate.
 
 ## Driver and PCI lifecycle recovery
 
+The AMD64 quiesced FLR profile passed on 2026-11-04 with three resets per
+endpoint and 42 content-checked transfer pairs. It requires the native runtime
+from [core revision 83e0cd9a](https://github.com/NVIDIA/vmctl/commit/83e0cd9a34b7a845013617f870dea7e7e2ef76ec);
+updating library sources alone does not add FLR to an older installed runtime.
+See the [audited validation record](https://github.com/NVIDIA/vmctl-library/blob/bc02e8cb3e97529548fd3cfcc37c3cb9d9f70b7e/docs/validation/infiniband-pci-flr-20261104.json)
+for source identities and limits. ARM64 guest FLR remains unqualified.
+
 ```sh
-python3 examples/infiniband/upstream/run.py --lifecycle unbind-rebind function-reset
+python3 examples/infiniband/upstream/run.py --lifecycle unbind-rebind function-reset --reset-cycles 3
 ```
 
 This mode owns a fresh pair of guests and runs no upstream suite selections.
 It verifies the fixture's payload-checking probe source/binary identities,
 then checks bidirectional RDMA READ, RDMA WRITE, and UD payloads before any
-disruption. It performs each selected action on each endpoint. OpenSM is
+disruption. It performs driver unbind/rebind once on each endpoint and function
+reset three times per endpoint by default, alternating endpoints between
+cycles. `--reset-cycles` accepts 1 through 100. OpenSM is
 stopped and confirmed to have no remaining main process before removing an
 HCA. Each action must complete a real driver-unbind/driver-bind transition;
 the function-reset case additionally writes the selected function's reset
 interface while unbound, using an explicitly advertised FLR or AF-FLR method.
-It never substitutes a reset of the PCI bus.
+The corresponding PCI configuration capability must also be present. The
+helper reads back `reset_method` to prove that only that method is selected
+before writing the reset interface, then restores and checks the original
+method preference. It never substitutes a reset of the PCI bus.
 
 After each action, a new OpenSM execution must produce a fresh `SUBNET UP`,
 both ports must become ACTIVE with distinct LIDs, and the original node
 GUIDs, port GUIDs, and GIDs must survive. Six fresh bidirectional,
 content-checked transfer pairs must then pass. The report keeps capabilities,
 before/after driver states, exact actions, recovered identities, and both
-endpoints' payload results. A reset file's existence alone cannot pass this
+endpoints' payload results. Each action also checks the guest boot identity,
+unrelated PCI driver bindings, and non-HCA network identities/state. The peer
+must remain reachable with its original boot identity, PCI function and driver
+binding throughout the sequence. Guest control-channel checks use `vm shell`;
+they do not establish uninterrupted Ethernet packet delivery. The fresh
+payload probes use Ethernet for coordination and InfiniBand for their data.
+A reset file's existence alone cannot pass this
 gate. Missing explicit function-reset support produces `unqualified`, not a
 pass or accepted skip, and the command returns nonzero. A failed transition
 or recovery aborts further lifecycle actions and still removes the owned
-guests. Existing endpoint-restart fixture tests remain a separate gate.
+guests. This is a **quiesced function-reset** gate: the driver is unbound before
+reset. It does not qualify resetting a live driver with outstanding application
+work. Model/native reset regressions and existing endpoint-restart fixture
+tests remain separate gates.
+
+When testing a core change inside the repository's disposable outer development
+VM, `--vm /absolute/path/to/vm` selects its checkout-built client. The runner
+still requires native KVM and verifies that the selected executable and state
+directory match the running `vm-daemon.service`. This option does not bypass
+the core repository's disposable-VM workflow. Ordinary library/example runs
+continue to use the installed `vm` from `PATH`.
 
 ## NICo discovery compatibility
 

@@ -55,14 +55,14 @@ def connection_unavailable(error):
                                                    'connection reset', 'context deadline exceeded')))
 
 
-def require_host():
+def require_host(client_override=None):
     if platform.system() != 'Linux' or platform.machine() not in ('x86_64', 'aarch64', 'arm64'):
         raise RuntimeError('The InfiniBand fixture requires amd64 or arm64 Linux')
     if not os.access('/dev/kvm', os.R_OK | os.W_OK):
         raise RuntimeError('Readable/writable /dev/kvm is required; TCG is not accepted')
-    client = shutil.which('vm')
+    client = shutil.which(str(client_override) if client_override is not None else 'vm')
     if client is None:
-        raise RuntimeError('The installed vm client must be in PATH')
+        raise RuntimeError('The selected vm client must be executable and available')
     result = subprocess.run(['systemctl', '--user', 'show', 'vm-daemon.service',
                              '-p', 'MainPID', '--value'], check=True,
                             stdout=subprocess.PIPE, text=True, timeout=10)
@@ -71,7 +71,7 @@ def require_host():
         raise RuntimeError('The managed vm user daemon is not running')
     executable = Path(f'/proc/{pid}/exe')
     if not executable.samefile(client):
-        raise RuntimeError(f'Installed vm does not match the running daemon: {client}')
+        raise RuntimeError(f'Selected vm does not match the running daemon: {client}')
     result = subprocess.run(['systemctl', '--user', 'show', 'vm-daemon.service',
                              '-p', 'Environment', '--value'], check=True,
                             stdout=subprocess.PIPE, text=True, timeout=10)

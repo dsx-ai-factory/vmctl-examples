@@ -20,6 +20,7 @@ import perftest
 import prepare
 import run
 import lifecycle
+import lifecycle_guest
 from results import gtest_result, summarize, unittest_result
 
 SELECTOR = 'tests.test_device.DeviceTest.test_open_dev'
@@ -354,19 +355,25 @@ def ports():
             for index, machine in enumerate(run.acceptance.MACHINES, 1)}
 
 
+def guest_environment():
+    return dict(boot_id='same-boot', other_pci={'0000:00:01.0': dict(driver='virtio-pci')},
+                other_network={'eth0': dict(address='02:49:42:00:00:01', operstate='up')})
+
+
 class LifecycleTests(unittest.TestCase):
     def test_missing_function_reset_is_unqualified_on_both_endpoints(self):
         runner = Mock()
         runner.report = {}
         capability = dict(pci='0000:09:00.0', driver='mlx5_core', reset_exists=False,
                           reset_methods=[], function_reset=None, infiniband_devices=['ibp9s0'])
-        runner.shell.return_value = json.dumps(dict(action='discover', after=capability))
+        runner.shell.return_value = json.dumps(dict(action='discover', after=capability,
+            environment_before=guest_environment(), environment_after=guest_environment()))
         with patch.object(run.acceptance, 'check_probe_image', return_value={}), \
                 patch.object(lifecycle, 'checked_transfers'):
             lifecycle.qualify(runner, ['function-reset'], ports())
         result = runner.report['lifecycle']
         self.assertEqual(result['status'], 'unqualified')
-        self.assertEqual([case['status'] for case in result['cases']], ['unqualified', 'unqualified'])
+        self.assertEqual([case['status'] for case in result['cases']], ['unqualified'] * 6)
         self.assertFalse(any('stop-sm' in call.args[1] for call in runner.shell.call_args_list))
 
     def test_stable_guids_require_real_link_recovery_and_distinct_lids(self):
@@ -380,10 +387,14 @@ class LifecycleTests(unittest.TestCase):
 
     def test_unbind_reset_bind_validate_transitions_not_file_existence(self):
         pci = '0000:09:00.0'
-        bound = dict(pci=pci, driver='mlx5_core', infiniband_devices=['ibp9s0'], function_reset='flr')
-        unbound = dict(pci=pci, driver=None, infiniband_devices=[], function_reset='flr')
+        bound = dict(pci=pci, driver='mlx5_core', infiniband_devices=['ibp9s0'], function_reset='flr',
+                     reset_capabilities={'flr': True}, reset_methods=['flr', 'bus'])
+        unbound = dict(bound, driver=None, infiniband_devices=[])
+        reset = dict(requested_method='flr', selected_methods=['flr'], reset_write_completed=True,
+                     restored_methods=['flr', 'bus'])
         for action, before, after in [('unbind', bound, unbound), ('function-reset', unbound, unbound), ('bind', unbound, bound)]:
-            record = dict(action=action, completed=True, before=before, after=after)
+            record = dict(action=action, completed=True, before=before, after=after, reset=reset,
+                          environment_before=guest_environment(), environment_after=guest_environment())
             lifecycle.validate_action(record, action, pci)
             wrong = json.loads(json.dumps(record)); wrong['after']['pci'] = '0000:00:01.0'
             with self.assertRaises(RuntimeError): lifecycle.validate_action(wrong, action, pci)
@@ -391,6 +402,87 @@ class LifecycleTests(unittest.TestCase):
             lifecycle.validate_action(dict(action='unbind', completed=True, before=bound, after=bound), 'unbind', pci)
         with self.assertRaises(RuntimeError):
             lifecycle.validate_action(dict(action='function-reset', completed=True, before=bound, after=bound), 'function-reset', pci)
+
+    def test_reset_report_requires_exclusive_method_and_pci_capability(self):
+        pci = '0000:09:00.0'
+        state = dict(pci=pci, driver=None, infiniband_devices=[], function_reset='flr',
+                     reset_capabilities={'flr': True}, reset_methods=['flr', 'bus'])
+        record = dict(action='function-reset', completed=True, before=state, after=state,
+                      reset=dict(requested_method='flr', selected_methods=['flr'], reset_write_completed=True,
+                                 restored_methods=['flr', 'bus']),
+                      environment_before=guest_environment(), environment_after=guest_environment())
+        lifecycle.validate_action(record, 'function-reset', pci)
+        for key, value in [('selected_methods', ['flr', 'bus']), ('requested_method', 'bus'),
+                           ('reset_write_completed', False), ('restored_methods', ['flr'])]:
+            wrong = json.loads(json.dumps(record)); wrong['reset'][key] = value
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                lifecycle.validate_action(wrong, 'function-reset', pci)
+        wrong = json.loads(json.dumps(record)); wrong['before']['reset_capabilities']['flr'] = False
+        with self.assertRaises(RuntimeError): lifecycle.validate_action(wrong, 'function-reset', pci)
+
+    def test_guest_reboot_or_other_device_changes_fail_lifecycle(self):
+        for key, value in [('boot_id', 'new-boot'), ('other_pci', {}), ('other_network', {})]:
+            wrong = guest_environment(); wrong[key] = value
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                lifecycle.stable_environment(guest_environment(), wrong)
+        for value in (None, {}, {'boot_id': 'present'}):
+            with self.assertRaises(RuntimeError): lifecycle.stable_environment(value, value)
+
+    def test_reset_cycles_alternate_endpoints_and_keep_rebind_independent(self):
+        cases = lifecycle.case_plan(['unbind-rebind', 'function-reset'], 3)
+        self.assertEqual(len(cases), 8)
+        self.assertEqual([c['action'] for c in cases[:2]], ['unbind-rebind'] * 2)
+        self.assertEqual([(c['cycle'], c['machine']) for c in cases[2:]],
+                         [(cycle, machine) for cycle in (1, 2, 3) for machine in run.acceptance.MACHINES])
+        for invalid in (0, -1, 101, True, '3'):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                lifecycle.case_plan(['function-reset'], invalid)
+
+    def test_repeated_reset_orchestration_checks_peer_and_aborts_on_peer_reboot(self):
+        class Runner:
+            def __init__(self, reboot_peer=False):
+                self.report, self.resets, self.reboot_peer = {}, 0, reboot_peer
+                self.drivers = dict.fromkeys(run.acceptance.MACHINES, 'mlx5_core')
+            def save(self): pass
+            def vm_command(self, *args): pass
+            def discover(self, machine): return ports()[machine]
+            def wait_subnet(self, *args): return ports()
+            def state(self, machine):
+                driver = self.drivers[machine]
+                return dict(pci='0000:09:00.0', driver=driver, reset_exists=True,
+                            reset_methods=['flr', 'bus'], function_reset='flr', reset_capabilities={'flr': True},
+                            infiniband_devices=['ibp9s0'] if driver else [])
+            def shell(self, machine, label, *args, **kwargs):
+                if '/tmp/ib-upstream-lifecycle.py' not in args:
+                    return ''
+                operation = args[args.index('/tmp/ib-upstream-lifecycle.py') + 1]
+                before = self.state(machine)
+                if operation == 'unbind': self.drivers[machine] = None
+                elif operation == 'bind': self.drivers[machine] = 'mlx5_core'
+                elif operation == 'function-reset': self.resets += 1
+                environment = guest_environment()
+                if self.reboot_peer and self.resets and machine == 'infiniband-b':
+                    environment['boot_id'] = 'peer-rebooted'
+                return json.dumps(dict(action=operation, before=before, after=self.state(machine), completed=True,
+                    reset=dict(requested_method='flr', selected_methods=['flr'], reset_write_completed=True,
+                               restored_methods=['flr', 'bus']),
+                    environment_before=environment, environment_after=environment))
+        with patch.object(run.acceptance, 'check_probe_image', return_value={}), \
+                patch.object(lifecycle, 'checked_transfers') as transfers, \
+                patch.object(lifecycle, 'stop_sm'), patch.object(lifecycle, 'start_sm'):
+            runner = Runner()
+            lifecycle.qualify(runner, ['function-reset'], ports(), reset_cycles=3)
+            report = runner.report['lifecycle']
+            self.assertEqual((report['status'], runner.resets, transfers.call_count), ('passed', 6, 7))
+            self.assertTrue(all(len(case['actions']) == 3 and len(case['peer_checks']) == 3
+                                and case['status'] == 'passed' for case in report['cases']))
+            runner = Runner(reboot_peer=True)
+            with self.assertRaisesRegex(RuntimeError, 'Guest rebooted'):
+                lifecycle.qualify(runner, ['function-reset'], ports(), reset_cycles=3)
+            self.assertEqual(runner.resets, 1)
+            self.assertEqual(runner.report['lifecycle']['status'], 'failed')
+            self.assertEqual([case['status'] for case in runner.report['lifecycle']['cases']],
+                             ['failed'] + ['not_run'] * 5)
 
     def test_payload_failure_cannot_become_recovered_lifecycle(self):
         class Runner:
@@ -417,6 +509,90 @@ class LifecycleTests(unittest.TestCase):
             lifecycle.checked_transfers(Runner(), 'phase', ports(), records)
         self.assertEqual(len(records), 6)
         self.assertTrue(all(r['status'] == 'passed' and len(r['endpoint_results']) == 2 for r in records))
+
+
+class LifecycleGuestTests(unittest.TestCase):
+    def test_capability_parser_reads_hardware_bits_and_rejects_malformed_chain(self):
+        config = bytearray(256)
+        config[6] = 0x10; config[0x34] = 0x40
+        config[0x40] = 0x10; config[0x41] = 0x80
+        config[0x47] = 0x10  # PCI_EXP_DEVCAP_FLR = bit 28.
+        config[0x80] = 0x13; config[0x83] = 0x02
+        self.assertEqual(lifecycle_guest.reset_capabilities(config), {'flr': True, 'af_flr': True})
+        config[0x47] = config[0x83] = 0
+        self.assertEqual(lifecycle_guest.reset_capabilities(config), {'flr': False, 'af_flr': False})
+        config[0x81] = 0x40
+        with self.assertRaisesRegex(RuntimeError, 'cyclic'):
+            lifecycle_guest.reset_capabilities(config)
+        with self.assertRaisesRegex(RuntimeError, '256 bytes'):
+            lifecycle_guest.reset_capabilities(config[:64])
+        config[0x81] = 0xfc; config[0xfc] = 0x10
+        with self.assertRaisesRegex(RuntimeError, 'Truncated'):
+            lifecycle_guest.reset_capabilities(config)
+
+    def test_reset_selects_only_flr_then_restores_methods(self):
+        before = dict(driver=None, reset_exists=True, function_reset='flr',
+                      reset_methods=['flr', 'bus'], reset_capabilities={'flr': True})
+        with tempfile.TemporaryDirectory() as directory:
+            device = Path(directory)
+            (device / 'reset_method').write_text('flr bus'); (device / 'reset').write_text('')
+            result = lifecycle_guest.function_reset(device, before)
+            self.assertEqual(result, dict(requested_method='flr', selected_methods=['flr'],
+                                         reset_write_completed=True, restored_methods=['flr', 'bus']))
+            self.assertEqual((device / 'reset_method').read_text(), 'flr bus')
+            self.assertEqual((device / 'reset').read_text(), '1')
+            for update in ({'driver': 'mlx5_core'}, {'function_reset': 'bus'}, {'reset_exists': False},
+                           {'reset_capabilities': {'flr': False}}):
+                (device / 'reset').write_text('')
+                with self.subTest(update=update), self.assertRaises(RuntimeError):
+                    lifecycle_guest.function_reset(device, dict(before, **update))
+                self.assertEqual((device / 'reset').read_text(), '')
+
+    def test_reset_readback_failure_never_writes_reset_and_restores_preference(self):
+        before = dict(driver=None, reset_exists=True, function_reset='flr',
+                      reset_methods=['flr', 'bus'], reset_capabilities={'flr': True})
+        with tempfile.TemporaryDirectory() as directory:
+            device = Path(directory)
+            (device / 'reset_method').write_text('flr bus'); (device / 'reset').write_text('')
+            with patch.object(Path, 'read_text', return_value='flr bus'):
+                with self.assertRaisesRegex(RuntimeError, 'only the requested'):
+                    lifecycle_guest.function_reset(device, before)
+            self.assertEqual((device / 'reset').read_text(), '')
+            self.assertEqual((device / 'reset_method').read_text(), 'flr bus')
+
+    def test_failed_reset_restores_preference_and_does_not_pass(self):
+        before = dict(driver=None, reset_exists=True, function_reset='flr',
+                      reset_methods=['flr', 'bus'], reset_capabilities={'flr': True})
+        with tempfile.TemporaryDirectory() as directory:
+            device = Path(directory)
+            (device / 'reset_method').write_text('flr bus'); (device / 'reset').mkdir()
+            with self.assertRaises(OSError): lifecycle_guest.function_reset(device, before)
+            self.assertEqual((device / 'reset_method').read_text(), 'flr bus')
+
+
+class ClientSelectionTests(unittest.TestCase):
+    def test_explicit_client_still_requires_matching_daemon_and_state(self):
+        client = '/disposable/checkout/build/bin/vm'
+        with patch.object(run.acceptance.platform, 'system', return_value='Linux'), \
+                patch.object(run.acceptance.platform, 'machine', return_value='x86_64'), \
+                patch.object(run.acceptance.os, 'access', return_value=True), \
+                patch.object(run.acceptance.shutil, 'which', return_value=client) as which, \
+                patch.object(run.acceptance.subprocess, 'run') as command, \
+                patch.object(Path, 'samefile', return_value=True) as samefile:
+            command.side_effect = [Mock(stdout='123\n'), Mock(stdout='VM_STATE_DIR=/disposable/state\n')]
+            with patch.dict(run.acceptance.os.environ, {'VM_STATE_DIR': '/disposable/state'}):
+                self.assertEqual(run.acceptance.require_host(Path(client)), client)
+            which.assert_called_once_with(client)
+            samefile.assert_called_once_with(client)
+            command.side_effect = [Mock(stdout='123\n')]
+            samefile.return_value = False
+            with self.assertRaisesRegex(RuntimeError, 'does not match'):
+                run.acceptance.require_host(Path(client))
+            samefile.return_value = True
+            command.side_effect = [Mock(stdout='123\n'), Mock(stdout='VM_STATE_DIR=/disposable/state\n')]
+            with patch.dict(run.acceptance.os.environ, {'VM_STATE_DIR': '/wrong-state'}), \
+                    self.assertRaisesRegex(RuntimeError, 'Export VM_STATE_DIR'):
+                run.acceptance.require_host(Path(client))
 
 
 if __name__ == '__main__':

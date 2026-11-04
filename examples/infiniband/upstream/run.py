@@ -100,11 +100,12 @@ def google_inventory(text):
 
 
 class Upstream(acceptance.Run):
-    def __init__(self, output, vm, profile, suites, image, lifecycle_actions=None):
+    def __init__(self, output, vm, profile, suites, image, lifecycle_actions=None, reset_cycles=3):
         super().__init__(output, vm)
         self.toolchain = toolchain_directory()
         self.profile, self.suites, self.image = profile, suites, image
         self.lifecycle_actions = lifecycle_actions or []
+        self.reset_cycles = reset_cycles
         self.case_sequence = 0
         self.report.update(kind='selected-upstream-compatibility', profile=profile,
                            selected_suites=suites, lifecycle_actions=self.lifecycle_actions, suites={}, cases=[], attempts=[],
@@ -318,7 +319,7 @@ class Upstream(acceptance.Run):
                         raise
                 self.save()
             if self.lifecycle_actions:
-                lifecycle.qualify(self, self.lifecycle_actions, active)
+                lifecycle.qualify(self, self.lifecycle_actions, active, self.reset_cycles)
             statuses = [self.report['suites'][suite]['status'] for suite in self.suites]
             if self.lifecycle_actions:
                 statuses.append(self.report['lifecycle']['status'])
@@ -380,8 +381,11 @@ def main():
     parser.add_argument('--image', help='Prepared image (default: upstream image for the native architecture)')
     parser.add_argument('--output', type=Path, help='Fresh output directory (default: timestamped fixture output)')
     parser.add_argument('--plan', action='store_true', help='Print the exact selected inventory without running VMs')
+    parser.add_argument('--vm', type=Path, help='Explicit vm client; must match the running user daemon (for disposable core-development guests)')
     parser.add_argument('--lifecycle', nargs='+', choices=('unbind-rebind', 'function-reset'),
                         help='Run only the specified lifecycle qualification actions, on both endpoints')
+    parser.add_argument('--reset-cycles', type=int, default=3,
+                        help='Function-reset cycles per endpoint, 1 through 100 (default: 3)')
     args = parser.parse_args()
     profile = load_profile(args.profile)
     try:
@@ -392,8 +396,12 @@ def main():
         if len(set(args.lifecycle)) != len(args.lifecycle):
             parser.error('Each lifecycle action may be selected only once')
         suites = []
+    try:
+        lifecycle_cases = lifecycle.case_plan(args.lifecycle or [], args.reset_cycles)
+    except ValueError as error:
+        parser.error(str(error))
     if args.plan:
-        print(json.dumps(dict(profile=profile, suites=suites, lifecycle=args.lifecycle,
+        print(json.dumps(dict(profile=profile, suites=suites, lifecycle=args.lifecycle, lifecycle_cases=lifecycle_cases,
                               perftest=selected_matrix(profile)), indent=2))
         return 0
     try:
@@ -401,12 +409,12 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     image = args.image or ('infiniband/upstream-arm64:latest' if toolchain.name == 'arm64' else 'infiniband/upstream-amd64:latest')
-    vm = acceptance.require_host()
+    vm = acceptance.require_host(args.vm) if args.vm is not None else acceptance.require_host()
     output = (args.output or FIXTURE / 'output' / ('upstream-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ'))).resolve()
     output.mkdir(parents=True, exist_ok=False)
     for number in (signal.SIGINT, signal.SIGTERM):
         signal.signal(number, perftest.interrupt)
-    run = Upstream(output, vm, profile, suites, image, args.lifecycle)
+    run = Upstream(output, vm, profile, suites, image, args.lifecycle, args.reset_cycles)
     result = run.execute()
     print('Upstream compatibility report:', output / 'report.json', flush=True)
     return 0 if result else 1
