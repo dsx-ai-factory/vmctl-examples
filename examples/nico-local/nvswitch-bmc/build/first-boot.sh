@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 #
 # Gives the switch tray's BMC its static address on the switch management
 # network, then runs the library BMC's own first-boot hook:

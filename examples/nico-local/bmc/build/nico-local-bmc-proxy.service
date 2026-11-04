@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 [Unit]
 Description=NICo lab DPU BMC Redfish and installer media
 After=network-online.target vm-bmc-mock.service

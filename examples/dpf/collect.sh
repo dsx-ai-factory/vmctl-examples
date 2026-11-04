@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Collect before stack down, including when upstream setup or a test fails.
 set -euo pipefail
 artifacts=${1:?usage: collect.sh artifacts-directory}

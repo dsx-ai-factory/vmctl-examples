@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 [[ $# == 1 && -d $1 ]] || { echo 'usage: install-ovs-cni.sh LINKED_BUILD_DIRECTORY' >&2; exit 2; }
 artifacts=$(realpath -- "$1")

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Run inside management after applying DPFOperatorConfig. The OCI annotation
 # client uses the controller's Go trust store, independently of Argo CD.
 set -euo pipefail

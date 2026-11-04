@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Print the NVLink rack's NICo site configuration for HOST_COUNT hosts.
 
 library/nico/rms-arm64 appends it to NICo's site configuration. NICo derives

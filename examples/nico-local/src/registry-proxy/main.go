@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 
 // registry-proxy gives DPF's OCI client a TLS endpoint for the example's local
 // plain-HTTP registry. It has no NICo- or firmware-specific behavior.
