@@ -28,7 +28,7 @@ room for its metadata within the modeled 9216-byte wire limit.
 
 Core is pinned to `9da4d569799909d28aa1de4f5a30a471b3e5e180` for the current
 native device SDK. Library is pinned to
-`8cc573ac8ddd758010969dece0405db09a4e2bdd`, including the shared `docaflow`
+`b678c92cf4a81e492b187df3d5171192471b0463`, including the shared `docaflow`
 module, inline TTL SET support, compiled rewrite transactions and counter-capacity
 fix. Its 65,536 counters allow the kernel's existing 128 counters and DOCA's
 minimum 32,768-counter pool to coexist. See the
@@ -39,7 +39,7 @@ actual hugepage size; CT offload is disabled and the OVS flow limit is 128 for
 this emulator qualification. These are test settings, not production sizing.
 
 The host VMs enable `virt,iommu=smmuv3`. RShim runs in DPF's DMS container,
-so the image builder layers the pinned core DMA-enabled daemon onto the matching
+so the image builder layers the pinned Library DMA-enabled daemon onto the matching
 released HostAgent image. A derivative operator changes only its DMS image
 reference; all other release defaults remain intact. The source revision,
 patch and helper come from the pinned Library RShim sources through the
@@ -67,10 +67,9 @@ nonzero chunk/byte counts when claiming DMA use; `mode=fifo` records fallback.
 
 The stack has six VMs: management, DPU control plane, two hosts and two DPUs.
 Allow at least 64 GiB guest RAM plus host/build overhead, native ARM64 KVM,
-and the installed `vm` client matching its user daemon. The core dependency
-must include the RShim feature from [PR #274](https://github.com/NVIDIA-dev/vmctl/pull/274)
-and startup/recovery fixes from [PR #284](https://github.com/NVIDIA-dev/vmctl/pull/284).
-The library must include its native mlx5 bridge fix (PR #9).
+and the installed `vm` client matching its user daemon. Core supplies the native
+device SDK and startup/recovery fixes. Library supplies RShim, its guest daemon
+build inputs, and the native mlx5 bridge and DOCA Flow fixes.
 The core and library revisions, including the fixes described above, are pinned
 by this checkout. Build and operate from the composed workspace:
 
