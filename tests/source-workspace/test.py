@@ -35,11 +35,13 @@ class WorkspacePinTest(unittest.TestCase):
         helper.parent.mkdir(parents=True)
         shutil.copy2(REPO / 'deps/vmctl-library/scripts/source-workspace.py', helper)
         put(core / 'go.mod', 'module example.invalid/vmctl\n')
-        put(core / 'devices/rshim/main.go', 'direct core RShim')
+        put(core / 'devices/rshim/main.go', 'stale core RShim')
+        put(core / 'pkg/device/device.go', 'direct core SDK')
         put(core / 'devices/mlx5/main.go', 'stale core mlx5')
         put(library / 'library/dpu/build/Image.pkr.hcl', 'library recipe')
         put(library / 'devices/mlx5/main.go', 'library mlx5')
-        put(library / 'deps/vmctl/devices/rshim/main.go', 'wrong transitive core')
+        put(library / 'devices/rshim/main.go', 'library RShim')
+        put(library / 'deps/vmctl/pkg/device/device.go', 'wrong transitive core')
         put(root / 'examples/profile/vm.yaml', 'example topology')
         self.command = [sys.executable, str(root / 'source-workspace')]
         self.env = {k: v for k, v in os.environ.items()
@@ -51,16 +53,25 @@ class WorkspacePinTest(unittest.TestCase):
 
     def test_direct_core_with_library_and_example_ownership(self):
         result = self.invoke('--', sys.executable, '-c',
-                             "from pathlib import Path; print(Path('devices/rshim/main.go').read_text())")
+                             "from pathlib import Path; print(Path('pkg/device/device.go').read_text())")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), 'direct core RShim')
+        self.assertEqual(result.stdout.strip(), 'direct core SDK')
         workspace = self.root / '.source-workspace'
         self.assertEqual((workspace / 'devices/mlx5/main.go').read_text(), 'library mlx5')
+        self.assertEqual((workspace / 'devices/rshim/main.go').read_text(), 'library RShim')
         self.assertEqual((workspace / 'examples/profile/vm.yaml').read_text(), 'example topology')
         self.assertIn('devices/rshim/main.go', json.loads((workspace / '.vmctl-source-workspace.json').read_text())['files'])
 
+    def test_library_rshim_works_after_core_removes_device(self):
+        (self.core / 'devices/rshim/main.go').unlink()
+        result = self.invoke('--', sys.executable, '-c',
+                             "from pathlib import Path; print(Path('devices/rshim/main.go').read_text())")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), 'library RShim')
+
     def test_preflight_rejects_incomplete_sources_before_running_child(self):
-        for relative in ('deps/vmctl/go.mod', 'deps/vmctl-library/library/dpu/build/Image.pkr.hcl'):
+        for relative in ('deps/vmctl/go.mod', 'deps/vmctl-library/devices/rshim/main.go',
+                         'deps/vmctl-library/library/dpu/build/Image.pkr.hcl'):
             with self.subTest(path=relative):
                 path = self.root / relative
                 original = path.read_text()
@@ -77,14 +88,14 @@ class WorkspacePinTest(unittest.TestCase):
     def test_explicit_core_checkout_replaces_pin_without_changing_it(self):
         override = self.root / 'development-core'
         shutil.copytree(self.core, override)
-        (override / 'devices/rshim/main.go').write_text('development RShim')
+        (override / 'pkg/device/device.go').write_text('development SDK')
         self.env['VMCTL_CORE_SOURCE'] = str(override)
         result = self.invoke('--', sys.executable, '-c',
-                             "from pathlib import Path; print(Path('devices/rshim/main.go').read_text())")
+                             "from pathlib import Path; print(Path('pkg/device/device.go').read_text())")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), 'development RShim')
-        self.assertEqual((self.core / 'devices/rshim/main.go').read_text(), 'direct core RShim')
-        (override / 'devices/rshim/main.go').unlink()
+        self.assertEqual(result.stdout.strip(), 'development SDK')
+        self.assertEqual((self.core / 'pkg/device/device.go').read_text(), 'direct core SDK')
+        (override / 'go.mod').unlink()
         result = self.invoke(sys.executable, '-c', "print('child ran')")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(str(override), result.stderr)
