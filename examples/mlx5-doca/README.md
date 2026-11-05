@@ -33,7 +33,8 @@ Device builds require managed Go 1.26.10 or newer. Build the Ubuntu 24.04 and
 For this development branch, place the `vmctl-library` and `vmctl-examples`
 checkouts beside each other and use `codex/dca` in both. Both `build.sh` and
 `vm.yaml` deliberately use that sibling Library source, including the changed
-emulator. The currently pinned Examples submodule predates these changes.
+emulator. The recorded Examples Library pin includes these DOCA changes; keep
+the sibling checkout aligned with that pin.
 If using another checkout layout, adjust the existing `devices.eswitch.build`
 path and `build.sh`'s Library path together.
 
