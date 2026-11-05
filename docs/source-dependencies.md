@@ -23,11 +23,9 @@ git submodule update --init --recursive
 
 The [library](https://github.com/NVIDIA-dev/vmctl-library) is pinned at
 `deps/vmctl-library`, and vmctl is pinned directly at `deps/vmctl`. The core pin
-includes RShim support from [vmctl PR #274](https://github.com/NVIDIA-dev/vmctl/pull/274)
-and the startup/recovery fixes from
-[vmctl PR #284](https://github.com/NVIDIA-dev/vmctl/pull/284), plus the DMA device
-extension and pinned userspace daemon build inputs in `devices/rshim/guest/`.
-The library pin includes its mlx5 bridge and checksum fixes from PR #9.
+includes the current native device SDK and startup/recovery fixes. Library owns
+the mlx5 and RShim devices, including RShim's pinned userspace daemon build
+inputs in `devices/rshim/guest/`.
 
 `./source-workspace -- COMMAND ...` composes these pins with the example sources
 and runs the command in `.source-workspace/`. The direct core pin takes precedence
@@ -42,11 +40,10 @@ changing either recorded submodule pin:
 VMCTL_CORE_SOURCE=/absolute/path/vmctl ./source-workspace bash
 ```
 
-The RShim DMA image integration requires the matching core device extension and
-`devices/rshim/guest/` source/build inputs, both included in the default pin.
-Keep them together when selecting a development checkout. The selected core
-supplies RShim while the library supplies mlx5; both source checkouts are checked
-before a child command starts.
+The RShim DMA image integration requires the Library-owned device and matching
+`devices/rshim/guest/` source/build inputs. Keep them together when selecting a
+development checkout. Core supplies the SDK and build tools; Library supplies
+RShim and mlx5. Both source checkouts are checked before a child command starts.
 
 The wrapper holds the workspace lock until its command or shell exits, so
 another invocation cannot replace files underneath an active command. A second

@@ -26,9 +26,9 @@ separate `dpf-doca-*` machine and network names. Image tags remain shared so
 unchanged images use the normal build cache. DOCA's uplink MTU is 9100, leaving
 room for its metadata within the modeled 9216-byte wire limit.
 
-Core is pinned to `a360c051346e150c54ee8e8b02bb9a71bf527a16` for its RShim
-DMA guest build inputs. Library is pinned to
-`9effdb5a5a70dd3a468196b2c4a1118fa36bc7c4`, including the shared `docaflow`
+Core is pinned to `9da4d569799909d28aa1de4f5a30a471b3e5e180` for the current
+native device SDK. Library is pinned to
+`8cc573ac8ddd758010969dece0405db09a4e2bdd`, including the shared `docaflow`
 module, inline TTL SET support, compiled rewrite transactions and counter-capacity
 fix. Its 65,536 counters allow the kernel's existing 128 counters and DOCA's
 minimum 32,768-counter pool to coexist. See the
@@ -42,7 +42,7 @@ The host VMs enable `virt,iommu=smmuv3`. RShim runs in DPF's DMS container,
 so the image builder layers the pinned core DMA-enabled daemon onto the matching
 released HostAgent image. A derivative operator changes only its DMS image
 reference; all other release defaults remain intact. The source revision,
-patch and helper must come from the matching core checkout through the
+patch and helper come from the pinned Library RShim sources through the
 [source workspace](../../docs/source-dependencies.md).
 The node image loads CUSE and VFIO at boot; the RShim container does not need
 its own copy of the host kernel's module files.
