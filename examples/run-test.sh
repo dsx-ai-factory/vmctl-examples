@@ -136,7 +136,7 @@ run_test() {
   local key=$1 script=$2
   check_test "$script"
   printf 'Running example test: %s\n' "$key"
-  bash "$script"
+  bash "$script" </dev/null
 }
 
 if [[ ${1:-} == --list ]]; then

@@ -108,8 +108,11 @@ if grep -Fq 'BMC_MOCK_IMAGE:' "$stack"; then
   exit 1
 fi
 grep -Fq '. /etc/vm/bmc-defaults' "$example_dir/bmc/build/first-boot.sh"
+# The library-owned Scout image patches are unrelated to the DPF source path.
 if find "$repo_root/library/nico" "$example_dir" -type f -name '*.patch' \
     ! -path '*/bmc-mock/*' \
+    ! -path '*/library/nico/lab/build/boot-artifacts/scout-postinst.patch' \
+    ! -path '*/library/nico/lab-arm64/build/boot-artifacts/scout-postinst.patch' \
     -print -quit | grep -q .; then
   echo 'an unapproved source patch remains in the NICo DPF path' >&2
   exit 1
