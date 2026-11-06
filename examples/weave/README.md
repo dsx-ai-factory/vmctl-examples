@@ -5,11 +5,20 @@ This draft example runs the public DOCA Platform WeavePhysical tests against an
 DPF installation and uses the original 28-test selection and throughput
 assertions. It is a reuse/qualification workflow, not an automated cold installer.
 
-The companion library review branch `codex/weave-devices` contains the device
-frontends and shared mechanisms. Main's HWS selector port is already merged
-through library PR #42. The device branch still needs compatible Core firmware
-and 64-bit BAR APIs, so the ordinary repository dependency pins alone are not
-sufficient for this draft. See that branch's `docs/weave-devices.md`.
+The companion [library PR #43](https://github.com/NVIDIA/vmctl-library/pull/43)
+provides BF4/CX9 frontends backed by `shared/mlx5/model`. Both profiles and the
+existing mlx5 device use the shared HWS rewrite adapter and docaflow executor.
+Device-specific privileges, VF support, SF geometry and peer names remain
+separate profile choices. Main's HWS selector port is already merged through
+library PR #42.
+
+The device branch still needs compatible Core firmware and 64-bit BAR APIs,
+so the ordinary repository dependency pins alone are not sufficient for this
+draft. See the library's `docs/weave-devices.md`; its
+`scripts/test-weave-devices.sh /path/to/compatible/core` runs both profiles,
+race checks and all three staged native builds. The recorded physical result
+below predates that consolidation; the refactored devices have local regression
+and build validation, but have not rerun the physical Weave suite.
 
 ## Prepare the upstream tests
 
