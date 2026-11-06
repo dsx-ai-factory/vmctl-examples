@@ -6,7 +6,7 @@ DPF installation and uses the original 28-test selection and throughput
 assertions. It is a reuse/qualification workflow, not an automated cold installer.
 
 The companion [library PR #43](https://github.com/NVIDIA/vmctl-library/pull/43)
-provides BF4/CX9 frontends backed by `shared/mlx5/model`. Both profiles and the
+provides BF4/CX9 frontends backed by `devices/mlx5/shared/model`. Both profiles and the
 existing mlx5 device use the shared HWS rewrite adapter and docaflow executor.
 Device-specific privileges, VF support, SF geometry and peer names remain
 separate profile choices. Main's HWS selector port is already merged through
