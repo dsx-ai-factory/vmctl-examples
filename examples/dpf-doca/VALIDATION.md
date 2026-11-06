@@ -5,6 +5,84 @@ SPDX-License-Identifier: MIT
 
 # DPF DOCA validation
 
+## MTU 9000 comparison after the Spark5 reboot
+
+On 2026-11-05, both existing stacks were restarted on Spark5 with KVM and
+reached DPF/Kubernetes Ready before measurement. Each stack retained its six
+VMs and existing CPU/RAM allocations. The optimized DOCA device package remains
+`sha256:fc5e6a7e14db095e82bf5db1656247e588a8a0cea42a787670ce971018afc7d8`;
+stock uses
+`sha256:779a838dac79f1b51a021da4d0fa44dab628df6d41d0c834206154bfad3f68c4`.
+These are the cached packages from the preceding qualification. The shared
+`docaflow` Go sources and `hws_edit.go` are unchanged between the pre-rebase
+Library commit `9effdb5` and published commit `b678c92`. This throughput run
+uses the cached integration build; the native tests below cover the rebased pins.
+
+Both host endpoints used MTU 9000. The routed workload and endpoint addresses
+are the same as below, with temporary rule cookie `0xd0caf10500000004`. One
+TCP stream ran for 20 measured seconds after a three-second omission period,
+with three alternating forward/reverse repetitions per mode. Both stacks
+remained running, and only one carried benchmark traffic at a time. No
+compilation or active CPU profiling overlapped the measurements. The interrupted
+pre-reboot MTU sweep is excluded.
+
+Receiver Gbit/s, median of three runs; observed ranges in parentheses:
+
+| Execution path | Forward | Reverse |
+| --- | ---: | ---: |
+| DOCA + shared `docaflow` executor | 3.127 (2.932–3.131) | 3.126 (3.075–3.153) |
+| Same device/OVS, offload disabled | 1.905 (1.880–1.942) | 1.912 (1.890–1.917) |
+| `dpf-stock`, kernel OVS | 2.185 (2.136–2.202) | 2.209 (2.183–2.235) |
+
+DOCA is **43.1% faster forward / 41.5% faster reverse** than stock OVS,
+and **64.2% / 63.5% faster** than the same device with offload disabled.
+These are repeated emulator measurements. TCP retransmissions remain present;
+the individual counts and raw iperf output are retained with each run.
+
+Every mode passed the following checks:
+
+- Both endpoints reported MTU 9000, and every TCP run reported MSS 8948.
+- Three 8972-byte ICMP payloads per direction passed with fragmentation
+  disabled, arriving at TTL 62.
+- Captured UDP probes contained 9000-byte IPv4 packets, with the expected
+  replacement MACs, TTL 64 reduced to 62, intact 8972-byte payloads, and valid
+  IPv4/UDP checksums. Small-packet checks passed as well.
+- Two flow snapshots on each DPU showed advancing counters for the exact TCP
+  endpoint pair and the required MAC/TTL actions. DOCA runs showed
+  `offloaded:yes, dp:doca`; both software controls showed `dp:ovs`.
+- Each DOCA run advanced the shared executor by 965,646–1,058,249 transactions
+  per DPU. Every same-device software run recorded exactly zero new shared
+  executor transactions. The stock package has no executor counter.
+
+The same-device software control retained `doca-init=true` and changed
+`hw-offload=false`, followed by an OVS restart and rediscovery of port numbers.
+Stock retained `doca-init=false`, `hw-offload=false` and the `system` datapath.
+After restoring DOCA, an additional confirmation pair measured **3.193 / 3.006
+Gbit/s** with passing offload, shared-executor and jumbo-packet checks. That pair
+is separate from the three-run medians.
+
+After all bandwidth measurements finished, the full native ARM64 `mlx5` suite
+and nested `docaflow` suite passed with CGO enabled against rebased Library
+`b678c92` and Core `9da4d569`. OVS mode cycling temporarily left its CNI marker
+pods unready; one recovered automatically and the other was recreated before
+the final health check. At **16:14 PST on November 5**, both stacks had six
+running VMs, two Ready DPUs, two Ready DPU nodes, two Ready SFC agents, no
+unready cluster pods, and passing passthrough pings. Temporary rules, routed
+addresses/neighbors/routes and iperf servers were removed. Both endpoint MTUs
+were restored to 1500; DOCA offload is enabled on `dpf-doca`, while `dpf-stock`
+retains software OVS. Vis is responding and both stacks remain running.
+
+Evidence is retained on Spark5 under
+`/home/dt-admin/dpf-doca-artifacts/profile/mtu9000-20261105-postreboot/`
+and locally under `examples/dpf-doca/output/perf-mtu9000-20261105/evidence/`.
+The `doca-on`, `doca-off`, `stock-off` and `restored-on` directories contain
+qualified results, raw iperf output, flow snapshots, packet proofs, device
+counters and process CPU accounting. `summary.json` contains the aggregates;
+`health-final.log` and `fixed-final-health/` record cleanup and readiness.
+`compare_mtu9000.py`, `confirm_mtu9000.py`, their existing routing helpers and
+`summarize.py` are retained in the local artifact directory; the two runners
+also remain in Spark5's parent `profile/` directory.
+
 ## Routed qualification after fixes
 
 The branch now executes real routed traffic through the shared `docaflow`
