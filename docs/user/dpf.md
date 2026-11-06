@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: MIT
 -->
 
-# DPF lab
+# DPF lab with DOCA OVS
 
 Install the unchanged NVIDIA BFB onto two virtual DPUs through DPF 26.4
 HostAgent and RShim. The six-VM topology has a management cluster, a DPU
@@ -15,8 +15,10 @@ through an emulated RShim device.
 Follow the stock installer, DPF's external reboot requests and installed-OS
 verification through RShim serial login. The checksum-pinned BFB supplies the
 DPU OS; a separate DPUFlavor configures the virtual board. Physical firmware
-flashing is disabled. This DPF example uses kernel OVS and its example CNI
-adapter; NICo retains its separate Redfish and vendor DOCA OVS/HBN workflow.
+flashing is disabled. The installed vendor DOCA OVS uses a userspace `netdev`
+datapath, DPDK ports, hardware offload and the unchanged vendor OVS CNI. DPF
+owns the service chains. The pinned Library mlx5 device executes packet
+rewrites through its shared `docaflow` module.
 
 ## A starting point
 
@@ -39,7 +41,8 @@ bash examples/dpf/provision.sh /absolute/path/reboot-evidence
 
 `provision.sh` waits for both DPUs to reach Ready, verifies the external
 reboots, and checks cloud-init and recovery login through each RShim console.
-The stack and VM names retain the `dpf-stock` prefix.
+The stack and VM names use the `dpf-doca` prefix. This replaces the former
+kernel OVS profile in `examples/dpf`; the repository has one DPF stack.
 
 For optional upstream acceptance cases, run the following **instead of**
 `provision.sh` on a fresh configured stack:
@@ -55,8 +58,10 @@ bash examples/dpf/collect.sh /absolute/path/dpf-evidence
 bash examples/dpf/down.sh
 ```
 
-Provisioning, external reboots, cloud-init completion and serial login passed
-on both DPUs under the former `examples/dpf/rshim/` layout. That result does
-not qualify the relocated entrypoints or the optional upstream acceptance
-cases, which have not been rerun. See the [validation record](../../examples/dpf/VALIDATION.md)
-for the tested scope.
+On Spark5, both DPUs passed provisioning, external reboot and serial-login
+checks. DOCA forwarding checks verified advancing offload counters, routed
+MAC/TTL rewrites and packet checksums, including MTU 9000. The source directory
+consolidation was checked locally; the live results predate that consolidation.
+The optional upstream acceptance cases remain unqualified. See the
+[validation record](../../examples/dpf/VALIDATION.md) for the tested scope,
+measured throughput and historical kernel OVS baseline.

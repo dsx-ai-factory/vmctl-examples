@@ -9,8 +9,8 @@ fixture=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 case "$group" in all|core|services) ;; *) echo 'Group must be all, core or services.' >&2; exit 2 ;; esac
 [[ $(cat "$runner/version") == v26.4.0 ]]
 (cd "$runner" && sha256sum -c SHA256SUMS)
-vm cp "$runner/e2e.test" dpf-stock-management:/tmp/dpf-e2e.test
-vm cp "$fixture/assert-report.py" dpf-stock-management:/tmp/dpf-assert-report.py
+vm cp "$runner/e2e.test" dpf-doca-management:/tmp/dpf-e2e.test
+vm cp "$fixture/assert-report.py" dpf-doca-management:/tmp/dpf-assert-report.py
 umask 077
 reboot_artifacts=${3:-$(mktemp -d /tmp/rshim-external-reboots.XXXXXX)}
 mkdir -p "$reboot_artifacts"
@@ -29,7 +29,7 @@ cleanup() {
     done
 }
 trap cleanup EXIT
-vm shell dpf-stock-management -- sudo bash -se -- "$group" <<'GUEST' &
+vm shell dpf-doca-management -- sudo bash -se -- "$group" <<'GUEST' &
 set -euo pipefail
 umask 077
 source /usr/share/dpf/versions.env

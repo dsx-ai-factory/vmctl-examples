@@ -13,7 +13,7 @@ HERE = pathlib.Path(__file__).parent
 
 class InstalledBaselineTest(unittest.TestCase):
     def test_both_boards_must_finish_cloud_init_and_failures_propagate(self):
-        for failed in ('', 'dpf-stock-host-1', 'dpf-stock-host-2'):
+        for failed in ('', 'dpf-doca-host-1', 'dpf-doca-host-2'):
             with self.subTest(failed=failed), tempfile.TemporaryDirectory() as tmp:
                 root = pathlib.Path(tmp)
                 vm = root / 'vm'
@@ -36,8 +36,8 @@ if args[0]=='shell':
                 self.assertEqual(result.returncode, 17 if failed else 0, result.stderr)
                 calls = [json.loads(x) for x in (root / 'calls').read_text().splitlines()]
                 checked = [c[1] for c in calls if c[0] == 'shell']
-                self.assertEqual(checked, ['dpf-stock-host-1'] if failed.endswith('1')
-                                 else ['dpf-stock-host-1', 'dpf-stock-host-2'])
+                self.assertEqual(checked, ['dpf-doca-host-1'] if failed.endswith('1')
+                                 else ['dpf-doca-host-1', 'dpf-doca-host-2'])
 
 
 if __name__ == '__main__':

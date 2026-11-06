@@ -26,8 +26,7 @@ if ! openssl x509 -in "$tls/server.crt" -noout -checkend 86400; then
     echo 'Registry TLS certificate expires within 24 hours; recreate the disposable lab and its DPU flavor before provisioning. Existing trust was not rotated.' >&2
     exit 1
 fi
-openssl x509 -in "$tls/server.crt" -noout -checkip 192.168.50.10
-openssl verify -CAfile "$tls/server.crt" "$tls/server.crt"
+openssl verify -CAfile "$tls/server.crt" -verify_ip 192.168.50.10 "$tls/server.crt"
 cert_key=$(openssl x509 -in "$tls/server.crt" -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum)
 private_key=$(openssl pkey -in "$tls/server.key" -pubout -outform DER | sha256sum)
 [[ $cert_key == "$private_key" ]] || {

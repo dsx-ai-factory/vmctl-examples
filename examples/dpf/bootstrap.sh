@@ -18,7 +18,7 @@ import subprocess
 
 targets = []
 for number in (1, 2):
-    name = f'dpf-stock-dpu-{number}'
+    name = f'dpf-doca-dpu-{number}'
     machine = json.loads(subprocess.check_output(['vm', 'inspect', name], text=True))
     if not isinstance(machine, dict) or machine.get('name') != name:
         raise RuntimeError(f'{name}: inspection did not identify the expected target')
@@ -44,38 +44,38 @@ for name, state, seeded in targets:
 PY
 for tuple in 'management 10 0a' 'dpu-cp 11 0b' 'host-1 31 1f' 'host-2 32 20'; do
     read -r name address suffix <<<"$tuple"
-    vm cp "$scripts/configure-admin.sh" "dpf-stock-$name:/tmp/dpf-configure-admin.sh"
-    vm shell "dpf-stock-$name" -- sudo bash /tmp/dpf-configure-admin.sh "192.168.50.$address/24" "02:dd:50:00:00:$suffix"
-    vm cp "$scripts/bootstrap-node.sh" "dpf-stock-$name:/tmp/dpf-bootstrap-node.sh"
+    vm cp "$scripts/configure-admin.sh" "dpf-doca-$name:/tmp/dpf-configure-admin.sh"
+    vm shell "dpf-doca-$name" -- sudo bash /tmp/dpf-configure-admin.sh "192.168.50.$address/24" "02:dd:50:00:00:$suffix"
+    vm cp "$scripts/bootstrap-node.sh" "dpf-doca-$name:/tmp/dpf-bootstrap-node.sh"
     if [[ $name == host-* ]]; then
-        vm cp "$fixture/host-bridge.py" "dpf-stock-$name:/tmp/host-bridge.py"
-        vm cp "$fixture/configure-host-bridge.sh" "dpf-stock-$name:/tmp/rshim-configure-host-bridge.sh"
-        vm shell "dpf-stock-$name" -- sudo bash /tmp/rshim-configure-host-bridge.sh
+        vm cp "$fixture/host-bridge.py" "dpf-doca-$name:/tmp/host-bridge.py"
+        vm cp "$fixture/configure-host-bridge.sh" "dpf-doca-$name:/tmp/rshim-configure-host-bridge.sh"
+        vm shell "dpf-doca-$name" -- sudo bash /tmp/rshim-configure-host-bridge.sh
     fi
 done
-vm shell dpf-stock-management -- sudo bash /tmp/dpf-bootstrap-node.sh management 192.168.50.10 management
-vm shell dpf-stock-dpu-cp -- sudo bash /tmp/dpf-bootstrap-node.sh control-plane 192.168.50.11 dpu-control-plane
+vm shell dpf-doca-management -- sudo bash /tmp/dpf-bootstrap-node.sh management 192.168.50.10 management
+vm shell dpf-doca-dpu-cp -- sudo bash /tmp/dpf-bootstrap-node.sh control-plane 192.168.50.11 dpu-control-plane
 umask 077
 join_file=$(mktemp)
 trap 'rm -f -- "$join_file"' EXIT
-vm shell dpf-stock-management -- sudo kubeadm token create --print-join-command >"$join_file"
+vm shell dpf-doca-management -- sudo kubeadm token create --print-join-command >"$join_file"
 for n in 1 2; do
-    vm shell "dpf-stock-host-$n" -- sudo bash /tmp/dpf-bootstrap-node.sh host "192.168.50.$((30+n))" "worker$n"
-    vm cp "$join_file" "dpf-stock-host-$n:/tmp/dpf-join.sh"
-    vm shell "dpf-stock-host-$n" -- sudo bash -c 'if ! test -f /etc/kubernetes/kubelet.conf; then bash /tmp/dpf-join.sh; fi; rm -f /tmp/dpf-join.sh'
+    vm shell "dpf-doca-host-$n" -- sudo bash /tmp/dpf-bootstrap-node.sh host "192.168.50.$((30+n))" "worker$n"
+    vm cp "$join_file" "dpf-doca-host-$n:/tmp/dpf-join.sh"
+    vm shell "dpf-doca-host-$n" -- sudo bash -c 'if ! test -f /etc/kubernetes/kubelet.conf; then bash /tmp/dpf-join.sh; fi; rm -f /tmp/dpf-join.sh'
 done
 # HostAgent reads this label when its pod is first created. Setting it only
 # inside the upstream suite is too late once configure has started discovery.
-vm shell dpf-stock-management -- sudo kubectl --kubeconfig=/etc/kubernetes/admin.conf label nodes worker1 worker2 \
+vm shell dpf-doca-management -- sudo kubectl --kubeconfig=/etc/kubernetes/admin.conf label nodes worker1 worker2 \
     node-role.kubernetes.io/worker= \
     provisioning.dpu.nvidia.com/reboot-method=external \
     provisioning.dpu.nvidia.com/dpu-reboot-after-install= --overwrite
-vm cp "$scripts/install-operator.sh" dpf-stock-management:/tmp/dpf-install-operator.sh
-vm cp "$fixture/install-discovery.sh" dpf-stock-management:/tmp/rshim-install-discovery.sh
-vm shell dpf-stock-management -- sudo bash /tmp/dpf-install-operator.sh
-vm shell dpf-stock-management -- sudo bash /tmp/rshim-install-discovery.sh
-vm cp "$repo/examples/dpf/test-configs/logging/loki-values.yaml" dpf-stock-management:/tmp/rshim-loki-values.yaml
-vm cp "$repo/examples/dpf/test-configs/logging/otel-values.yaml" dpf-stock-management:/tmp/rshim-otel-values.yaml
-vm cp "$fixture/install-monitoring.sh" dpf-stock-management:/tmp/rshim-install-monitoring.sh
-vm cp "$fixture/host-cni.py" dpf-stock-management:/tmp/rshim-host-cni.py
-vm shell dpf-stock-management -- sudo bash /tmp/rshim-install-monitoring.sh
+vm cp "$scripts/install-operator.sh" dpf-doca-management:/tmp/dpf-install-operator.sh
+vm cp "$fixture/install-discovery.sh" dpf-doca-management:/tmp/rshim-install-discovery.sh
+vm shell dpf-doca-management -- sudo bash /tmp/dpf-install-operator.sh
+vm shell dpf-doca-management -- sudo bash /tmp/rshim-install-discovery.sh
+vm cp "$repo/examples/dpf/test-configs/logging/loki-values.yaml" dpf-doca-management:/tmp/rshim-loki-values.yaml
+vm cp "$repo/examples/dpf/test-configs/logging/otel-values.yaml" dpf-doca-management:/tmp/rshim-otel-values.yaml
+vm cp "$fixture/install-monitoring.sh" dpf-doca-management:/tmp/rshim-install-monitoring.sh
+vm cp "$fixture/host-cni.py" dpf-doca-management:/tmp/rshim-host-cni.py
+vm shell dpf-doca-management -- sudo bash /tmp/rshim-install-monitoring.sh

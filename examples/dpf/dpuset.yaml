@@ -15,7 +15,7 @@ spec:
     spec:
       bfb:
         name: bf-bundle
-      dpuFlavor: rshim-virtual
+      dpuFlavor: dpf-doca
       nodeEffect:
         noEffect: true
       cluster:

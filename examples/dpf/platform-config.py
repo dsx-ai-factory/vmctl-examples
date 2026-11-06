@@ -52,7 +52,7 @@ def prepare_networking_chart(values):
 
 def prepare_multus_chart(values):
     config = json.loads(values['multusDaemonConfig']['daemonConfigJson'])
-    config['binDir'] = '/usr/local/libexec/rshim-cni'
+    config['binDir'] = '/opt/cni/bin'
     values['multusDaemonConfig']['daemonConfigJson'] = json.dumps(config)
     return values
 
@@ -122,7 +122,7 @@ def install_hook(files):
     return '\n'.join(commands)
 
 
-def prepare_flavor(flavor, network_script, kubelet_script, guest_log_script, ovs_cni_script,
+def prepare_flavor(flavor, network_script, kubelet_script, guest_log_script, native_ovs_script,
                    sf_query_script=None, legacy_cloud_config_script=None, baseline='v26.4.0',
                    *, multus_config):
     multus = json.loads(multus_config)
@@ -144,7 +144,7 @@ def prepare_flavor(flavor, network_script, kubelet_script, guest_log_script, ovs
 EnvironmentFile=/etc/rshim-kubelet.env
 '''),
         ('/usr/local/libexec/rshim-bfrshlog', '0755', guest_log_script),
-        ('/usr/local/libexec/rshim-cni/ovs', '0755', ovs_cni_script),
+        ('/usr/local/libexec/dpf-doca-ovs', '0755', native_ovs_script),
         # Preserve the installed bfup script and its ordering. Its own calls to
         # bfrshlog reach the virtual UART through this service-local binding;
         # the original physical-platform utility remains unchanged on disk.

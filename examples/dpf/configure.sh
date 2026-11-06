@@ -12,20 +12,20 @@ bash "$fixture/configure-api-forwarder.sh"
 umask 077
 kubeconfig=$(mktemp)
 trap 'rm -f -- "$kubeconfig"' EXIT
-vm shell dpf-stock-dpu-cp -- sudo cat /etc/kubernetes/admin.conf >"$kubeconfig"
-vm cp "$kubeconfig" dpf-stock-management:/tmp/dpf-cluster-admin.conf
-vm cp "$fixture/flavor.yaml" dpf-stock-management:/tmp/rshim-flavor.yaml
-vm cp "$fixture/configure.py" dpf-stock-management:/tmp/rshim-configure.py
-vm cp "$fixture/../rshim/stock-bfb.json" dpf-stock-management:/tmp/stock-bfb.json
-vm cp "$fixture/../rshim/stock-bfb.py" dpf-stock-management:/tmp/stock-bfb.py
-vm cp "$fixture/../rshim/cloud-config.py" dpf-stock-management:/tmp/rshim-cloud-config.py
-vm cp "$fixture/platform-config.py" dpf-stock-management:/tmp/rshim-platform-config.py
-vm cp "$fixture/native-network.sh" dpf-stock-management:/tmp/rshim-native-network.sh
-vm cp "$fixture/kubelet-network.sh" dpf-stock-management:/tmp/rshim-kubelet-network.sh
-vm cp "$fixture/guest-log.py" dpf-stock-management:/tmp/rshim-guest-log.py
-vm cp "$fixture/ovs-cni.py" dpf-stock-management:/tmp/rshim-ovs-cni.py
-vm cp "$fixture/install-controller-trust.sh" dpf-stock-management:/tmp/rshim-install-controller-trust.sh
-vm shell dpf-stock-management -- sudo bash -se -- "$baseline" <<'GUEST'
+vm shell dpf-doca-dpu-cp -- sudo cat /etc/kubernetes/admin.conf >"$kubeconfig"
+vm cp "$kubeconfig" dpf-doca-management:/tmp/dpf-cluster-admin.conf
+vm cp "$fixture/flavor.yaml" dpf-doca-management:/tmp/rshim-flavor.yaml
+vm cp "$fixture/configure.py" dpf-doca-management:/tmp/rshim-configure.py
+vm cp "$fixture/../rshim/stock-bfb.json" dpf-doca-management:/tmp/stock-bfb.json
+vm cp "$fixture/../rshim/stock-bfb.py" dpf-doca-management:/tmp/stock-bfb.py
+vm cp "$fixture/../rshim/cloud-config.py" dpf-doca-management:/tmp/rshim-cloud-config.py
+vm cp "$fixture/platform-config.py" dpf-doca-management:/tmp/rshim-platform-config.py
+vm cp "$fixture/native-network.sh" dpf-doca-management:/tmp/rshim-native-network.sh
+vm cp "$fixture/kubelet-network.sh" dpf-doca-management:/tmp/rshim-kubelet-network.sh
+vm cp "$fixture/guest-log.py" dpf-doca-management:/tmp/rshim-guest-log.py
+vm cp "$fixture/native-ovs.sh" dpf-doca-management:/tmp/dpf-doca-native-ovs.sh
+vm cp "$fixture/install-controller-trust.sh" dpf-doca-management:/tmp/rshim-install-controller-trust.sh
+vm shell dpf-doca-management -- sudo bash -se -- "$baseline" <<'GUEST'
 set -euo pipefail
 umask 077
 export KUBECONFIG=/etc/kubernetes/admin.conf

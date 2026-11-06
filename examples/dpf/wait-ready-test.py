@@ -75,7 +75,7 @@ class ReadyPollingTests(unittest.TestCase):
                 [], 0, stdout=json.dumps({'items': dpus()}))) as run:
             self.assertEqual(module.read_dpus(), dpus())
         args = run.call_args.args[0]
-        self.assertEqual(args[:4], ['vm', 'shell', 'dpf-stock-management', '--'])
+        self.assertEqual(args[:4], ['vm', 'shell', 'dpf-doca-management', '--'])
         self.assertEqual(args[-4:], ['get', 'dpus', '-o', 'json'])
         self.assertIn('--request-timeout=20s', args)
         self.assertEqual(run.call_args.kwargs['timeout'], 30)

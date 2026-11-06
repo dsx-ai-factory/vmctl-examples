@@ -17,8 +17,8 @@ from dpf_poll import PendingObservation, detail, retry_read, retryable_read
 
 NAMESPACE = 'dpf-operator-system'
 ANNOTATION = 'provisioning.dpu.nvidia.com/dpunode-external-reboot-required'
-PAIRS = {'worker1': ('dpf-stock-host-1', 'dpf-stock-dpu-1'),
-         'worker2': ('dpf-stock-host-2', 'dpf-stock-dpu-2')}
+PAIRS = {'worker1': ('dpf-doca-host-1', 'dpf-doca-dpu-1'),
+         'worker2': ('dpf-doca-host-2', 'dpf-doca-dpu-2')}
 
 
 def requested(node):
@@ -48,7 +48,7 @@ class VMControl:
         return result.stdout.strip()
 
     def kube(self, *args):
-        return self.run('shell', 'dpf-stock-management', '--', 'sudo', 'kubectl',
+        return self.run('shell', 'dpf-doca-management', '--', 'sudo', 'kubectl',
                         '--kubeconfig=/etc/kubernetes/admin.conf', '--request-timeout=30s',
                         '-n', NAMESPACE, *args)
 
