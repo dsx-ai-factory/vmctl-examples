@@ -3,17 +3,17 @@
 
 # DPF HostAgent provisioning through RShim onto the existing virtio root disk.
 version: '0.6'
-name: dpf-stock
+name: dpf-doca
 networks:
-  dpf-stock-admin:
+  dpf-doca-admin:
     mtu: 1500
-  dpf-stock-fabric-a:
+  dpf-doca-fabric-a:
     mtu: 9216
-  dpf-stock-fabric-b:
+  dpf-doca-fabric-b:
     mtu: 9216
-  dpf-stock-tmfifo-1:
+  dpf-doca-tmfifo-1:
     mtu: 1500
-  dpf-stock-tmfifo-2:
+  dpf-doca-tmfifo-2:
     mtu: 1500
 devices:
   rshim-1:
@@ -37,7 +37,7 @@ devices:
       privilege_mode: trusted-host
       log_level: error
 vms:
-  dpf-stock-management:
+  dpf-doca-management:
     image: dpf/stock-node:latest
     arch: aarch64
     accelerator: kvm
@@ -49,10 +49,10 @@ vms:
     wait_ready: true
     ready_timeout: 5m
     nics:
-      - network: dpf-stock-admin
+      - network: dpf-doca-admin
         ip: 192.168.50.10/24
         mac: '02:dd:50:00:00:0a'
-  dpf-stock-dpu-cp:
+  dpf-doca-dpu-cp:
     image: dpf/stock-control-plane:latest
     arch: aarch64
     accelerator: kvm
@@ -64,10 +64,10 @@ vms:
     wait_ready: true
     ready_timeout: 5m
     nics:
-      - network: dpf-stock-admin
+      - network: dpf-doca-admin
         ip: 192.168.50.11/24
         mac: '02:dd:50:00:00:0b'
-  dpf-stock-host-1:
+  dpf-doca-host-1:
     image: dpf/stock-node:latest
     arch: aarch64
     machine_type: virt,iommu=smmuv3
@@ -80,7 +80,7 @@ vms:
     wait_ready: true
     ready_timeout: 5m
     nics:
-      - network: dpf-stock-admin
+      - network: dpf-doca-admin
         ip: 192.168.50.31/24
         mac: '02:dd:50:00:00:1f'
     devices:
@@ -92,8 +92,8 @@ vms:
         source: rshim-1
         port: host
         pci_address: '0000:08:00.2'
-        network: dpf-stock-tmfifo-1
-  dpf-stock-host-2:
+        network: dpf-doca-tmfifo-1
+  dpf-doca-host-2:
     image: dpf/stock-node:latest
     arch: aarch64
     machine_type: virt,iommu=smmuv3
@@ -106,7 +106,7 @@ vms:
     wait_ready: true
     ready_timeout: 5m
     nics:
-      - network: dpf-stock-admin
+      - network: dpf-doca-admin
         ip: 192.168.50.32/24
         mac: '02:dd:50:00:00:20'
     devices:
@@ -118,8 +118,8 @@ vms:
         source: rshim-2
         port: host
         pci_address: '0000:08:00.2'
-        network: dpf-stock-tmfifo-2
-  dpf-stock-dpu-1:
+        network: dpf-doca-tmfifo-2
+  dpf-doca-dpu-1:
     image: dpf/stock-target:latest
     arch: aarch64
     accelerator: kvm
@@ -131,10 +131,10 @@ vms:
     wait_ready: true
     ready_timeout: 5m
     nics:
-      - network: dpf-stock-admin
+      - network: dpf-doca-admin
         ip: 192.168.50.21/24
         mac: '02:00:00:01:00:03'
-      - network: dpf-stock-tmfifo-1
+      - network: dpf-doca-tmfifo-1
         mac: '02:00:00:00:00:01'
     smbios:
       manufacturer: Nvidia
@@ -145,16 +145,16 @@ vms:
         source: mlx5-1
         port: dpu
         pci_address: '0000:03:00.0'
-        network: dpf-stock-fabric-a
+        network: dpf-doca-fabric-a
       pf1:
         source: mlx5-1
         port: dpu-b
         pci_address: '0000:03:00.1'
-        network: dpf-stock-fabric-b
+        network: dpf-doca-fabric-b
       board:
         source: rshim-1
         port: chip
-  dpf-stock-dpu-2:
+  dpf-doca-dpu-2:
     image: dpf/stock-target:latest
     arch: aarch64
     accelerator: kvm
@@ -166,10 +166,10 @@ vms:
     wait_ready: true
     ready_timeout: 5m
     nics:
-      - network: dpf-stock-admin
+      - network: dpf-doca-admin
         ip: 192.168.50.22/24
         mac: '02:00:00:02:00:03'
-      - network: dpf-stock-tmfifo-2
+      - network: dpf-doca-tmfifo-2
         mac: '02:00:00:00:00:01'
     smbios:
       manufacturer: Nvidia
@@ -180,12 +180,12 @@ vms:
         source: mlx5-2
         port: dpu
         pci_address: '0000:03:00.0'
-        network: dpf-stock-fabric-a
+        network: dpf-doca-fabric-a
       pf1:
         source: mlx5-2
         port: dpu-b
         pci_address: '0000:03:00.1'
-        network: dpf-stock-fabric-b
+        network: dpf-doca-fabric-b
       board:
         source: rshim-2
         port: chip

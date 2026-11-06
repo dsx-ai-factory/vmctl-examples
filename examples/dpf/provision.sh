@@ -7,7 +7,7 @@ profile=$(cd -- "$(dirname -- "$0")" && pwd)
 umask 077
 artifacts=${1:?usage: provision.sh REBOOT_EVIDENCE_DIRECTORY}
 mkdir -p "$artifacts"
-vm cp "$profile/dpuset.yaml" dpf-stock-management:/tmp/stock-dpuset.yaml
+vm cp "$profile/dpuset.yaml" dpf-doca-management:/tmp/stock-dpuset.yaml
 python3 -u "$profile/external-reboot.py" "$artifacts" >"$artifacts/watcher.log" 2>&1 &
 watcher=$!
 provisioner=
@@ -25,7 +25,7 @@ trap cleanup EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 (
-vm shell dpf-stock-management -- sudo bash -se <<'GUEST'
+vm shell dpf-doca-management -- sudo bash -se <<'GUEST'
 set -euo pipefail
 export KUBECONFIG=/etc/kubernetes/admin.conf
 profile=/var/lib/dpf/rshim-profile

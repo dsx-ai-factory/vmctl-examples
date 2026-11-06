@@ -10,9 +10,9 @@ images=${1:?usage: install-registry.sh source-built-test-images-directory}
     exit 1
 }
 (cd "$images" && sha256sum -c SHA256SUMS)
-vm cp "$images/images.tar" dpf-stock-management:/tmp/rshim-test-images.tar
-vm cp "$fixture/registry-certificate.sh" dpf-stock-management:/tmp/rshim-registry-certificate.sh
-vm shell dpf-stock-management -- sudo bash -se <<'GUEST'
+vm cp "$images/images.tar" dpf-doca-management:/tmp/rshim-test-images.tar
+vm cp "$fixture/registry-certificate.sh" dpf-doca-management:/tmp/rshim-registry-certificate.sh
+vm shell dpf-doca-management -- sudo bash -se <<'GUEST'
 set -euo pipefail
 umask 077
 export KUBECONFIG=/etc/kubernetes/admin.conf
@@ -107,8 +107,8 @@ kubectl -n dpf-operator-system label secret rshim-test-charts argocd.argoproj.io
 curl --fail --silent --show-error "https://$registry/v2/"
 GUEST
 for number in 1 2; do
-    vm cp "$images/dms-image.tar" "dpf-stock-host-$number:/tmp/rshim-dms-image.tar"
-    vm shell "dpf-stock-host-$number" -- sudo bash -se <<'GUEST'
+    vm cp "$images/dms-image.tar" "dpf-doca-host-$number:/tmp/rshim-dms-image.tar"
+    vm shell "dpf-doca-host-$number" -- sudo bash -se <<'GUEST'
 set -euo pipefail
 source /usr/share/dpf/versions.env
 ctr -n k8s.io images import /tmp/rshim-dms-image.tar
@@ -118,7 +118,7 @@ GUEST
 done
 # Select the derivative operator only after both workers have the matching
 # DMS image. Other release defaults still refer to the released DPF images.
-vm shell dpf-stock-management -- sudo bash -se <<'GUEST'
+vm shell dpf-doca-management -- sudo bash -se <<'GUEST'
 set -euo pipefail
 export KUBECONFIG=/etc/kubernetes/admin.conf
 source /usr/share/dpf/versions.env

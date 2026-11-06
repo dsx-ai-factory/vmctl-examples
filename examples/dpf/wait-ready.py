@@ -13,7 +13,7 @@ from dpf_poll import PendingObservation, detail, retry_read
 
 def read_dpus():
     result = subprocess.run([
-        'vm', 'shell', 'dpf-stock-management', '--', 'sudo', 'kubectl',
+        'vm', 'shell', 'dpf-doca-management', '--', 'sudo', 'kubectl',
         '--kubeconfig=/etc/kubernetes/admin.conf', '--request-timeout=20s',
         '-n', 'dpf-operator-system', 'get', 'dpus', '-o', 'json',
     ], check=True, capture_output=True, text=True, timeout=30)

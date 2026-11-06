@@ -29,7 +29,7 @@ def write(name, value):
     return str(path)
 
 
-pv = manifest('v1', 'PersistentVolume', 'dpf-stock-bfb', {
+pv = manifest('v1', 'PersistentVolume', 'dpf-doca-bfb', {
     'capacity': {'storage': '20Gi'}, 'volumeMode': 'Filesystem',
     'accessModes': ['ReadWriteOnce'], 'persistentVolumeReclaimPolicy': 'Retain',
     'storageClassName': '',
@@ -39,7 +39,7 @@ pv = manifest('v1', 'PersistentVolume', 'dpf-stock-bfb', {
     ]}]}},
 }, namespaced=False)
 pvc = manifest('v1', 'PersistentVolumeClaim', 'bfb-pvc', {
-    'volumeName': 'dpf-stock-bfb', 'storageClassName': '',
+    'volumeName': 'dpf-doca-bfb', 'storageClassName': '',
     'accessModes': ['ReadWriteOnce'], 'resources': {'requests': {'storage': '20Gi'}},
 })
 operator = manifest('operator.dpu.nvidia.com/v1alpha1', 'DPFOperatorConfig', 'dpfoperatorconfig', {
@@ -87,7 +87,7 @@ operator['spec']['multus'] = {'helmChart': operator['spec']['flannel']['helmChar
 platform_config.prepare_flavor(flavor, pathlib.Path('/tmp/rshim-native-network.sh').read_text(),
                               pathlib.Path('/tmp/rshim-kubelet-network.sh').read_text(),
                               pathlib.Path('/tmp/rshim-guest-log.py').read_text(),
-                              pathlib.Path('/tmp/rshim-ovs-cni.py').read_text(),
+                              pathlib.Path('/tmp/dpf-doca-native-ovs.sh').read_text(),
                               baseline=baseline,
                               multus_config=(output / f'multus-{baseline}.conf').read_text())
 certificate = pathlib.Path('/usr/local/share/ca-certificates/rshim-registry.crt').read_bytes()

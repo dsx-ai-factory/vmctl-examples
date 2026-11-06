@@ -82,7 +82,7 @@ class ExternalRebootTest(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertEqual(result.stderr, (
                 'External reboot command failed.\n'
-                '  command: vm shell dpf-stock-management -- sudo kubectl '
+                '  command: vm shell dpf-doca-management -- sudo kubectl '
                 '--kubeconfig=/etc/kubernetes/admin.conf --request-timeout=30s '
                 '-n dpf-operator-system get dpunode -o json\n'
                 '  exit code: 17\n'
@@ -144,8 +144,8 @@ class ExternalRebootTest(unittest.TestCase):
         self.assertTrue(control.acknowledged)
         self.assertEqual([e['step'] for e in events],
                          ['requested', 'shutdown_observed', 'verified', 'acknowledged'])
-        self.assertIn(('restart', '--force', 'dpf-stock-host-1'), control.commands)
-        self.assertIn(('start', 'dpf-stock-dpu-1'), control.commands)
+        self.assertIn(('restart', '--force', 'dpf-doca-host-1'), control.commands)
+        self.assertIn(('start', 'dpf-doca-dpu-1'), control.commands)
 
     def test_unchanged_vm_generation_is_never_acknowledged(self):
         control = Control(new_generation='old')
@@ -200,7 +200,7 @@ class ExternalRebootTest(unittest.TestCase):
         self_test = self
         control = RunningLegacyControl()
         module.reboot_pair(control, self.node, self.dpus, lambda event: None, legacy_serial=True)
-        self.assertEqual(control.commands[0], ('stop', 'dpf-stock-dpu-1'))
+        self.assertEqual(control.commands[0], ('stop', 'dpf-doca-dpu-1'))
         self.assertFalse(any(command[0] == 'kill' for command in control.commands))
         self.assertTrue(control.acknowledged)
 
@@ -242,7 +242,7 @@ class ExternalRebootTest(unittest.TestCase):
             # A deleted or not-yet-observed DPU supplies no reboot evidence.
             module.reboot_pair(control, self.node, self.dpus, lambda event: None)
         self.assertEqual(control.commands,
-                         [('restart', '--force', 'dpf-stock-host-1'), ('start', 'dpf-stock-dpu-1')])
+                         [('restart', '--force', 'dpf-doca-host-1'), ('start', 'dpf-doca-dpu-1')])
         self.assertTrue(control.acknowledged)
 
     def test_transient_acknowledgement_failure_is_not_retried_as_a_read(self):
@@ -290,7 +290,7 @@ class ExternalRebootTest(unittest.TestCase):
         control = Control()
 
         def partial_progress(*args, **kwargs):
-            control.run('restart', '--force', 'dpf-stock-host-1')
+            control.run('restart', '--force', 'dpf-doca-host-1')
             raise ValueError('fixture mutation validation failure')
 
         with mock.patch.object(control, 'objects', side_effect=[
@@ -299,7 +299,7 @@ class ExternalRebootTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'mutation validation failure'):
                 module.watch_once(control, lambda event: None)
         reboot.assert_called_once()
-        self.assertEqual(control.commands, [('restart', '--force', 'dpf-stock-host-1')])
+        self.assertEqual(control.commands, [('restart', '--force', 'dpf-doca-host-1')])
 
     def test_reboot_timeout_preserves_transport_diagnostic(self):
         class UnreachableControl(Control):

@@ -8,7 +8,7 @@ umask 077
 mkdir -p "$artifacts"
 status=0
 for name in management dpu-cp host-1 host-2 dpu-1 dpu-2; do
-    machine="dpf-stock-$name"
+    machine="dpf-doca-$name"
     if vm inspect "$machine" >"$artifacts/$name-machine.json"; then
         if ! python3 - "$artifacts/$name-machine.json" "$artifacts/$name-native.log" <<'PY'
 import json, pathlib, shutil, sys
@@ -24,7 +24,7 @@ PY
         echo "Could not collect $machine live serial log (it may be stopped)." >&2
     fi
 done
-if ! vm shell dpf-stock-management -- sudo bash -se >"$artifacts/cluster-state.log" 2>&1 <<'GUEST'
+if ! vm shell dpf-doca-management -- sudo bash -se >"$artifacts/cluster-state.log" 2>&1 <<'GUEST'
 set -euo pipefail
 export KUBECONFIG=/etc/kubernetes/admin.conf
 kubectl --request-timeout=30s get nodes -o wide
@@ -33,7 +33,7 @@ kubectl --request-timeout=30s -n dpf-operator-system get dpu,dpunode,dpudevice,d
 kubectl --request-timeout=30s get events -A --sort-by=.lastTimestamp
 GUEST
 then echo 'Could not collect complete management-cluster state.' >&2; status=1; fi
-if ! vm shell dpf-stock-dpu-cp -- sudo bash -se >"$artifacts/dpu-cluster-state.log" 2>&1 <<'GUEST'
+if ! vm shell dpf-doca-dpu-cp -- sudo bash -se >"$artifacts/dpu-cluster-state.log" 2>&1 <<'GUEST'
 set -euo pipefail
 export KUBECONFIG=/etc/kubernetes/admin.conf
 kubectl --request-timeout=30s get nodes -o wide
@@ -42,13 +42,13 @@ kubectl --request-timeout=30s get events -A --sort-by=.lastTimestamp
 GUEST
 then echo 'Could not collect complete DPU-cluster state.' >&2; status=1; fi
 for n in 1 2; do
-    if ! vm shell dpf-stock-management -- sudo kubectl --kubeconfig=/etc/kubernetes/admin.conf \
+    if ! vm shell dpf-doca-management -- sudo kubectl --kubeconfig=/etc/kubernetes/admin.conf \
         --request-timeout=30s -n dpf-operator-system logs "worker$n-dms" --all-containers --prefix \
         >"$artifacts/worker$n-dms.log" 2>&1; then
         echo "Could not collect worker$n DMS/HostAgent logs." >&2; status=1
     fi
 done
-if ! vm shell dpf-stock-management -- sudo bash -se >"$artifacts/bfb-registry.log" 2>&1 <<'GUEST'
+if ! vm shell dpf-doca-management -- sudo bash -se >"$artifacts/bfb-registry.log" 2>&1 <<'GUEST'
 set -euo pipefail
 export KUBECONFIG=/etc/kubernetes/admin.conf
 selector=dpu.nvidia.com/component=bfb-registry
@@ -66,7 +66,7 @@ GUEST
 then echo 'Could not collect complete BFB registry diagnostics.' >&2; status=1; fi
 reports=$(mktemp "$artifacts/.reports.XXXXXX")
 trap 'rm -f -- "$reports"' EXIT
-if vm shell dpf-stock-management -- sudo bash -se >"$reports" <<'GUEST'
+if vm shell dpf-doca-management -- sudo bash -se >"$reports" <<'GUEST'
 set -euo pipefail
 # A DPUSet-only provisioning run does not create upstream Ginkgo reports.
 if [[ -d /var/lib/dpf/reports ]]; then

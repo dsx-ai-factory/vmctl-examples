@@ -17,7 +17,7 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 MULTUS_CONFIG = json.dumps({
     'cniVersion': '0.3.1', 'name': 'multus-cni-network', 'type': 'multus',
-    'binDir': '/usr/local/libexec/rshim-cni',
+    'binDir': '/opt/cni/bin',
     'kubeconfig': '/etc/cni/net.d/multus.d/multus.kubeconfig',
     'delegates': [{'cniVersion': '0.3.1', 'name': 'default-cni-network',
                    'type': 'flannel'}],
@@ -138,7 +138,7 @@ class ClusterNetworkTest(unittest.TestCase):
                   'kubeMultusDs': {'image': {'tag': 'unchanged'}}}
         module.prepare_multus_chart(values)
         result = json.loads(values['multusDaemonConfig']['daemonConfigJson'])
-        self.assertEqual(result.pop('binDir'), '/usr/local/libexec/rshim-cni')
+        self.assertEqual(result.pop('binDir'), '/opt/cni/bin')
         self.assertEqual(result, config)
         self.assertEqual(values['kubeMultusDs']['image']['tag'], 'unchanged')
 
@@ -293,8 +293,8 @@ rshim_install_platform "$TEST_ROOT"
         self.assertNotIn('ExecStart=', binding)
         self.assertEqual(files['/usr/local/libexec/rshim-bfrshlog']['raw'], '# guest log\n')
         self.assertEqual(files['/usr/local/libexec/rshim-bfrshlog']['permissions'], '0755')
-        self.assertEqual(files['/usr/local/libexec/rshim-cni/ovs']['raw'], '# ovs cni\n')
-        self.assertEqual(files['/usr/local/libexec/rshim-cni/ovs']['permissions'], '0755')
+        self.assertEqual(files['/usr/local/libexec/dpf-doca-ovs']['raw'], '# ovs cni\n')
+        self.assertEqual(files['/usr/local/libexec/dpf-doca-ovs']['permissions'], '0755')
         self.assertNotIn('/opt/cni/bin/ovs', files)
 
     def test_install_before_cloud_init_preserves_exact_contents_and_modes(self):

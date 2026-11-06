@@ -20,7 +20,7 @@ class PrepareInstallerTargetTest(unittest.TestCase):
         self.state = self.path / 'state.json'
         self.commands = self.path / 'commands.jsonl'
         self.state.write_text(json.dumps({
-            f'dpf-stock-dpu-{number}': {'running': True, 'seed': True}
+            f'dpf-doca-dpu-{number}': {'running': True, 'seed': True}
             for number in (1, 2)
         }))
         command = self.path / 'vm'
@@ -44,7 +44,7 @@ if args[0] == 'inspect':
     print(json.dumps(machine))
 elif args[0] in ('stop', 'kill', 'start'):
     name = args[1]
-    assert name in ('dpf-stock-dpu-1', 'dpf-stock-dpu-2'), args
+    assert name in ('dpf-doca-dpu-1', 'dpf-doca-dpu-2'), args
     target = state[name]
     if args[0] == 'stop':
         sys.exit('initial guest ignored the shutdown request')
@@ -80,18 +80,18 @@ state_path.write_text(json.dumps(state))
 
     def set_target(self, number, **changes):
         state = json.loads(self.state.read_text())
-        state[f'dpf-stock-dpu-{number}'].update(changes)
+        state[f'dpf-doca-dpu-{number}'].update(changes)
         self.state.write_text(json.dumps(state))
 
     def test_targets_are_off_and_seeds_detached_before_restarting(self):
         result = self.run_bootstrap()
         self.assertEqual(result.returncode, 0, result.stderr)
         state = json.loads(self.state.read_text())
-        self.assertEqual(set(state), {'dpf-stock-dpu-1', 'dpf-stock-dpu-2'})
+        self.assertEqual(set(state), {'dpf-doca-dpu-1', 'dpf-doca-dpu-2'})
         for target in state.values():
             self.assertEqual(target, {'running': True, 'seed': False, 'prepared': True})
         calls = self.calls()
-        self.assertEqual(calls[:2], [['inspect', 'dpf-stock-dpu-1'], ['inspect', 'dpf-stock-dpu-2']])
+        self.assertEqual(calls[:2], [['inspect', 'dpf-doca-dpu-1'], ['inspect', 'dpf-doca-dpu-2']])
         staged = {call[-1] for call in calls if call[0] == 'cp'}
         for call in calls:
             if call[0] != 'shell':
@@ -118,14 +118,14 @@ state_path.write_text(json.dumps(state))
         result = self.run_bootstrap()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call for call in self.calls() if call[0] == 'kill'],
-                         [['kill', 'dpf-stock-dpu-1']])
-        self.assertFalse(any(call[0] in ('start', 'machine') and call[-1] == 'dpf-stock-dpu-2'
+                         [['kill', 'dpf-doca-dpu-1']])
+        self.assertFalse(any(call[0] in ('start', 'machine') and call[-1] == 'dpf-doca-dpu-2'
                              for call in self.calls()))
 
     def test_both_inspections_finish_before_any_mutation(self):
-        result = self.run_bootstrap(TEST_INSPECT_FAILURE='dpf-stock-dpu-2')
+        result = self.run_bootstrap(TEST_INSPECT_FAILURE='dpf-doca-dpu-2')
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.calls(), [['inspect', 'dpf-stock-dpu-1'], ['inspect', 'dpf-stock-dpu-2']])
+        self.assertEqual(self.calls(), [['inspect', 'dpf-doca-dpu-1'], ['inspect', 'dpf-doca-dpu-2']])
 
     def test_invalid_or_transitional_second_target_prevents_all_mutations(self):
         for override in ({'config_drive_path': []}, {'state': 'frozen'},
@@ -143,18 +143,18 @@ state_path.write_text(json.dumps(state))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(any(call[0] == 'kill' for call in self.calls()))
         self.assertEqual([call for call in self.calls() if call[0] == 'machine'],
-                         [['machine', 'detach-config-drive', 'dpf-stock-dpu-1']])
+                         [['machine', 'detach-config-drive', 'dpf-doca-dpu-1']])
         self.assertEqual([call for call in self.calls() if call[0] == 'start'],
-                         [['start', 'dpf-stock-dpu-1'], ['start', 'dpf-stock-dpu-2']])
+                         [['start', 'dpf-doca-dpu-1'], ['start', 'dpf-doca-dpu-2']])
 
     def test_start_failure_after_detach_is_recoverable_on_rerun(self):
-        result = self.run_bootstrap(TEST_START_FAILURE='dpf-stock-dpu-1')
+        result = self.run_bootstrap(TEST_START_FAILURE='dpf-doca-dpu-1')
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(json.loads(self.state.read_text())['dpf-stock-dpu-1'],
+        self.assertEqual(json.loads(self.state.read_text())['dpf-doca-dpu-1'],
                          {'running': False, 'seed': False})
         result = self.run_bootstrap()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(any(call[0] in ('kill', 'machine') and call[-1] == 'dpf-stock-dpu-1'
+        self.assertFalse(any(call[0] in ('kill', 'machine') and call[-1] == 'dpf-doca-dpu-1'
                              for call in self.calls()))
 
 

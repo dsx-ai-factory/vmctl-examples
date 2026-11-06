@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
-# Virtual platform profile for the unchanged NVIDIA BFB and DPF agents.
+# Native DOCA OVS profile for the unchanged NVIDIA BFB and DPF agents.
 apiVersion: provisioning.dpu.nvidia.com/v1alpha1
 kind: DPUFlavor
 metadata:
-  name: rshim-virtual
+  name: dpf-doca
   namespace: dpf-operator-system
 spec:
   bfcfgParameters:
@@ -89,11 +89,25 @@ spec:
       permissions: '0644'
       raw: |
         CREATE_OVS_BRIDGES="no"
-        OVS_DOCA="no"
+        OVS_DOCA="yes"
     - operation: override
       path: /etc/mellanox/mlnx-sf.conf
       permissions: '0644'
       raw: ''
+    - operation: override
+      path: /etc/systemd/system/ovs-vswitchd.service.d/20-dpf-doca.conf
+      permissions: '0644'
+      raw: |
+        [Service]
+        ExecStart=
+        ExecStart=/usr/sbin/ovs-vswitchd unix:/run/openvswitch/db.sock --pidfile=/run/openvswitch/ovs-vswitchd.pid --detach --no-chdir
+        ExecReload=
+    - operation: override
+      path: /etc/systemd/system/ovs-vswitchd.service.d/30-dpf-doca-config.conf
+      permissions: '0644'
+      raw: |
+        [Unit]
+        ConditionPathExists=/run/dpf-doca-ovs-configured
   grub:
     kernelParameters:
       - console=ttyAMA0
@@ -120,16 +134,4 @@ spec:
         - LINK_TYPE_P2=ETH
   ovs:
     rawConfigScript: |
-      systemctl enable --now openvswitch-switch
-      ovs-vsctl --timeout 15 --if-exists del-br ovsbr1
-      ovs-vsctl --timeout 15 --if-exists del-br ovsbr2
-      ovs-vsctl --timeout 15 set Open_vSwitch . other_config:doca-init=false other_config:hw-offload=false
-      ovs-vsctl --timeout 15 --may-exist add-br br-sfc
-      ovs-vsctl --timeout 15 set bridge br-sfc datapath_type=system fail_mode=secure
-      ovs-vsctl --timeout 15 --may-exist add-br br-hbn
-      ovs-vsctl --timeout 15 set bridge br-hbn datapath_type=system
-      for port in p0 p1; do
-        ovs-vsctl --timeout 15 --may-exist add-port br-sfc "$port"
-        ovs-vsctl --timeout 15 set Interface "$port" type=system mtu_request=9216
-        ovs-vsctl --timeout 15 set Port "$port" external_ids:dpf-type=physical
-      done
+      /usr/local/libexec/dpf-doca-ovs

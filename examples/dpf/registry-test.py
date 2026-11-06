@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 import yaml
@@ -44,6 +45,9 @@ class RegistryCertificateTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.certificate(root, days=1)
+            # OpenSSL uses whole seconds: move strictly inside the 24-hour
+            # window instead of depending on the equality behavior at 86400.
+            time.sleep(1.1)
             before = (root / 'server.crt').read_bytes()
             result = self.run_helper(root)
             self.assertNotEqual(result.returncode, 0)
@@ -131,7 +135,7 @@ else:
             selected = next(i for i, event in enumerate(events)
                             if event[:3] == ['helm', 'upgrade', 'dpf-operator'])
             for number in (1, 2):
-                host = f'dpf-stock-host-{number}'
+                host = f'dpf-doca-host-{number}'
                 imported = next(i for i, event in enumerate(events)
                                 if event[:3] == ['vm', 'shell', host])
                 self.assertLess(imported, selected)
@@ -157,7 +161,7 @@ else:
     def test_worker_import_failure_keeps_released_operator_selected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            result = self.install(root, failed_host='dpf-stock-host-2')
+            result = self.install(root, failed_host='dpf-doca-host-2')
             self.assertEqual(result.returncode, 17, result.stderr)
             events = [json.loads(line) for line in (root / 'events.jsonl').read_text().splitlines()]
             self.assertFalse(any(event[:3] == ['helm', 'upgrade', 'dpf-operator'] for event in events))

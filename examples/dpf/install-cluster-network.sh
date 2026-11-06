@@ -3,13 +3,13 @@
 # SPDX-License-Identifier: MIT
 # Keep released templates/images; select the shared admin interface using the
 # chart's supported Flannel args and Multus plugin search directory values.
-# Each VM has the same private NAT IP and uses the kernel OVS datapath.
+# Each VM has the same private NAT IP; service ports use the vendor OVS CNI.
 set -euo pipefail
 fixture=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 baseline=${1:-v26.4.0}
 case "$baseline" in v26.4.0|v25.10.1) ;; *) echo "Unsupported baseline: $baseline" >&2; exit 2 ;; esac
-vm cp "$fixture/platform-config.py" dpf-stock-management:/tmp/rshim-platform-config.py
-vm shell dpf-stock-management -- sudo bash -se -- "$baseline" <<'GUEST'
+vm cp "$fixture/platform-config.py" dpf-doca-management:/tmp/rshim-platform-config.py
+vm shell dpf-doca-management -- sudo bash -se -- "$baseline" <<'GUEST'
 set -euo pipefail
 umask 077
 charts=$(mktemp -d)
@@ -57,7 +57,7 @@ assert '--iface-can-reach=192.168.50.11' in container['command'], container['com
 configs = [json.loads(o['data']['daemon-config.json']) for o in objects
            if o and o['kind'] == 'ConfigMap' and 'daemon-config.json' in o.get('data', {})]
 assert len(configs) == 1, configs
-assert configs[0]['binDir'] == '/usr/local/libexec/rshim-cni', configs
+assert configs[0]['binDir'] == '/opt/cni/bin', configs
 PY
     helm push "$work/dpu-networking-$version.tgz" oci://192.168.50.10:5000/rshim-tests
 done
