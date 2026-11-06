@@ -1,0 +1,431 @@
+# Reference topology from the qualified fixture; see README before use.
+version: '0.6'
+name: weave-physical
+networks:
+  weave-physical-admin:
+    mtu: 1500
+  weave-physical-bf4-a:
+    mtu: 9700
+  weave-physical-bf4-b:
+    mtu: 9700
+  weave-physical-n1-cx9-0-p0:
+    mtu: 9700
+  weave-physical-n1-cx9-0-p1:
+    mtu: 9700
+  weave-physical-n1-cx9-1-p0:
+    mtu: 9700
+  weave-physical-n1-cx9-1-p1:
+    mtu: 9700
+  weave-physical-n2-cx9-0-p0:
+    mtu: 9700
+  weave-physical-n2-cx9-0-p1:
+    mtu: 9700
+  weave-physical-n2-cx9-1-p0:
+    mtu: 9700
+  weave-physical-n2-cx9-1-p1:
+    mtu: 9700
+devices:
+  n1-cx9-0:
+    build: ${LIBRARY_ROOT}/build/connectx9/cmd/connectx9
+    parameters:
+      mac: 02:49:01:00:01:01
+      management: ecpf
+      planes: '2'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: ${WEAVE_FIRMWARE_CATALOG}
+      dpa_libraries: ${WEAVE_DPA_LIBRARIES}
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+  n1-cx9-1:
+    build: ${LIBRARY_ROOT}/build/connectx9/cmd/connectx9
+    parameters:
+      mac: 02:49:01:00:02:01
+      management: ecpf
+      planes: '2'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: ${WEAVE_FIRMWARE_CATALOG}
+      dpa_libraries: ${WEAVE_DPA_LIBRARIES}
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+  n1-bf4:
+    build: ${LIBRARY_ROOT}/build/bf4/cmd/bf4
+    parameters:
+      mac: 02:49:01:00:03:01
+      privilege_mode: zero-trust
+      firmware_psid: MT_0000001774
+      num_vfs: '46'
+      sriov_enabled: 'true'
+      num_sfs: '20'
+      sf_bar_size: '14'
+      dpa_libraries: ${WEAVE_DPA_LIBRARIES}
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+  n2-cx9-0:
+    build: ${LIBRARY_ROOT}/build/connectx9/cmd/connectx9
+    parameters:
+      mac: 02:49:02:00:01:01
+      management: ecpf
+      planes: '2'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: ${WEAVE_FIRMWARE_CATALOG}
+      dpa_libraries: ${WEAVE_DPA_LIBRARIES}
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+  n2-cx9-1:
+    build: ${LIBRARY_ROOT}/build/connectx9/cmd/connectx9
+    parameters:
+      mac: 02:49:02:00:02:01
+      management: ecpf
+      planes: '2'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: ${WEAVE_FIRMWARE_CATALOG}
+      dpa_libraries: ${WEAVE_DPA_LIBRARIES}
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+  n2-bf4:
+    build: ${LIBRARY_ROOT}/build/bf4/cmd/bf4
+    parameters:
+      mac: 02:49:02:00:03:01
+      privilege_mode: zero-trust
+      firmware_psid: MT_0000001774
+      num_vfs: '46'
+      sriov_enabled: 'true'
+      num_sfs: '20'
+      sf_bar_size: '14'
+      dpa_libraries: ${WEAVE_DPA_LIBRARIES}
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+vms:
+  weave-physical-control:
+    image: ${WEAVE_CONTROL_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 8
+    memory_mib: 16384
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 10m
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.10/24
+      mac: 02:49:50:00:00:0a
+  weave-physical-dpu-1:
+    image: ${WEAVE_DPU_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 4
+    memory_mib: 8192
+    allow_egress: true
+    wait_ready: false
+    ready_timeout: 10m
+    disk_model: nvme
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.21/24
+      mac: 02:49:50:00:00:15
+    devices:
+      cx9-0-0:
+        source: n1-cx9-0
+        port: ecpf
+        network: weave-physical-n1-cx9-0-p0
+        pci_address: '0000:01:00.0'
+      cx9-0-1:
+        source: n1-cx9-0
+        port: ecpf1
+        network: weave-physical-n1-cx9-0-p1
+        pci_address: '0000:01:00.1'
+      cx9-1-0:
+        source: n1-cx9-1
+        port: ecpf
+        network: weave-physical-n1-cx9-1-p0
+        pci_address: '0000:02:00.0'
+      cx9-1-1:
+        source: n1-cx9-1
+        port: ecpf1
+        network: weave-physical-n1-cx9-1-p1
+        pci_address: '0000:02:00.1'
+      bf4-0:
+        source: n1-bf4
+        port: dpu
+        network: weave-physical-bf4-a
+        pci_address: '0000:03:00.0'
+      bf4-1:
+        source: n1-bf4
+        port: dpu-b
+        network: weave-physical-bf4-b
+        pci_address: '0000:03:00.1'
+  weave-physical-host-1:
+    image: ${WEAVE_HOST_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 2
+    memory_mib: 4096
+    allow_egress: true
+    wait_ready: false
+    ready_timeout: 10m
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.31/24
+      mac: 02:49:50:00:00:1f
+    devices:
+      cx9-0-0:
+        source: n1-cx9-0
+        port: host
+      cx9-0-1:
+        source: n1-cx9-0
+        port: host1
+      cx9-1-0:
+        source: n1-cx9-1
+        port: host
+      cx9-1-1:
+        source: n1-cx9-1
+        port: host1
+      bf4-0:
+        source: n1-bf4
+        port: host
+      bf4-1:
+        source: n1-bf4
+        port: host-b
+  weave-physical-dpu-bmc-1:
+    image: ${WEAVE_BMC_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 1
+    memory_mib: 1024
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 10m
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.41/24
+      mac: 02:49:50:00:00:29
+    power_target: weave-physical-dpu-1
+    depends_on:
+    - weave-physical-dpu-1
+    env:
+      BMC_HARDWARE_PROFILE:
+        value: dell_poweredge_r760_bf4
+      BMC_MACHINE_ROLE:
+        value: dpu
+      BMC_DPU_COUNT:
+        value: '1'
+      BMC_DPU_INDEX:
+        value: '0'
+      BMC_INSTANCE_INDEX:
+        value: '1'
+      BMC_DPU_PSID:
+        value: MT_0000001774
+  weave-physical-host-bmc-1:
+    image: ${WEAVE_BMC_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 1
+    memory_mib: 1024
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 10m
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.51/24
+      mac: 02:49:50:00:00:33
+    power_target: weave-physical-host-1
+    depends_on:
+    - weave-physical-host-1
+    env:
+      BMC_HARDWARE_PROFILE:
+        value: dell_poweredge_r760_bf4
+      BMC_MACHINE_ROLE:
+        value: host
+      BMC_DPU_COUNT:
+        value: '1'
+      BMC_DPU_INDEX:
+        value: '0'
+      BMC_INSTANCE_INDEX:
+        value: '1'
+  weave-physical-dpu-2:
+    image: ${WEAVE_DPU_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 4
+    memory_mib: 8192
+    allow_egress: true
+    wait_ready: false
+    ready_timeout: 10m
+    disk_model: nvme
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.22/24
+      mac: 02:49:50:00:00:16
+    devices:
+      cx9-0-0:
+        source: n2-cx9-0
+        port: ecpf
+        network: weave-physical-n2-cx9-0-p0
+        pci_address: '0000:01:00.0'
+      cx9-0-1:
+        source: n2-cx9-0
+        port: ecpf1
+        network: weave-physical-n2-cx9-0-p1
+        pci_address: '0000:01:00.1'
+      cx9-1-0:
+        source: n2-cx9-1
+        port: ecpf
+        network: weave-physical-n2-cx9-1-p0
+        pci_address: '0000:02:00.0'
+      cx9-1-1:
+        source: n2-cx9-1
+        port: ecpf1
+        network: weave-physical-n2-cx9-1-p1
+        pci_address: '0000:02:00.1'
+      bf4-0:
+        source: n2-bf4
+        port: dpu
+        network: weave-physical-bf4-a
+        pci_address: '0000:03:00.0'
+      bf4-1:
+        source: n2-bf4
+        port: dpu-b
+        network: weave-physical-bf4-b
+        pci_address: '0000:03:00.1'
+  weave-physical-host-2:
+    image: ${WEAVE_HOST_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 2
+    memory_mib: 4096
+    allow_egress: true
+    wait_ready: false
+    ready_timeout: 10m
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.32/24
+      mac: 02:49:50:00:00:20
+    devices:
+      cx9-0-0:
+        source: n2-cx9-0
+        port: host
+      cx9-0-1:
+        source: n2-cx9-0
+        port: host1
+      cx9-1-0:
+        source: n2-cx9-1
+        port: host
+      cx9-1-1:
+        source: n2-cx9-1
+        port: host1
+      bf4-0:
+        source: n2-bf4
+        port: host
+      bf4-1:
+        source: n2-bf4
+        port: host-b
+  weave-physical-dpu-bmc-2:
+    image: ${WEAVE_BMC_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 1
+    memory_mib: 1024
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 10m
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.42/24
+      mac: 02:49:50:00:00:2a
+    power_target: weave-physical-dpu-2
+    depends_on:
+    - weave-physical-dpu-2
+    env:
+      BMC_HARDWARE_PROFILE:
+        value: dell_poweredge_r760_bf4
+      BMC_MACHINE_ROLE:
+        value: dpu
+      BMC_DPU_COUNT:
+        value: '1'
+      BMC_DPU_INDEX:
+        value: '0'
+      BMC_INSTANCE_INDEX:
+        value: '2'
+      BMC_DPU_PSID:
+        value: MT_0000001774
+  weave-physical-host-bmc-2:
+    image: ${WEAVE_BMC_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 1
+    memory_mib: 1024
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 10m
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.52/24
+      mac: 02:49:50:00:00:34
+    power_target: weave-physical-host-2
+    depends_on:
+    - weave-physical-host-2
+    env:
+      BMC_HARDWARE_PROFILE:
+        value: dell_poweredge_r760_bf4
+      BMC_MACHINE_ROLE:
+        value: host
+      BMC_DPU_COUNT:
+        value: '1'
+      BMC_DPU_INDEX:
+        value: '0'
+      BMC_INSTANCE_INDEX:
+        value: '2'
+  weave-physical-fabric:
+    max_nic_slots: 9
+    image: ${WEAVE_FABRIC_IMAGE}
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    firmware: ${WEAVE_BOOT_FIRMWARE}
+    cpus: 2
+    memory_mib: 2048
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 10m
+    nics:
+    - network: weave-physical-admin
+      ip: 192.168.50.60/24
+      mac: 02:49:50:00:00:3c
+    - network: weave-physical-n1-cx9-0-p0
+      mac: 02:49:ff:01:00:00
+    - network: weave-physical-n1-cx9-0-p1
+      mac: 02:49:ff:01:00:01
+    - network: weave-physical-n1-cx9-1-p0
+      mac: 02:49:ff:01:01:00
+    - network: weave-physical-n1-cx9-1-p1
+      mac: 02:49:ff:01:01:01
+    - network: weave-physical-n2-cx9-0-p0
+      mac: 02:49:ff:02:00:00
+    - network: weave-physical-n2-cx9-0-p1
+      mac: 02:49:ff:02:00:01
+    - network: weave-physical-n2-cx9-1-p0
+      mac: 02:49:ff:02:01:00
+    - network: weave-physical-n2-cx9-1-p1
+      mac: 02:49:ff:02:01:01

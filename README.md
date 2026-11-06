@@ -43,6 +43,7 @@ topologies to explore rack-scale workflows:
 
 | Lab | Why you might choose it |
 | --- | --- |
+| [Weave on BF4/CX9 (draft)](examples/weave/README.md) | Reuse a dedicated provisioned fixture for the full public WeavePhysical selection; records throughput-only failures separately |
 | [DPF with DOCA OVS](docs/user/dpf.md) | Install the unchanged NVIDIA BFB through DPF HostAgent and RShim, then offload service chains through the Library mlx5 device and shared docaflow actions |
 | [NICo](docs/user/nico.md) | Explore discovery, provisioning, and tenant networking across a control plane, switch, compute systems, DPUs, and BMCs |
 | [NVLink GPU fabric](docs/user/nvlink-gpu.md) | Partition GB200 GPUs on two compute trays through an NVLink switch tray's NMX controller, and watch each GPU's `nvidia-smi` follow |
