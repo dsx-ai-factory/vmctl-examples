@@ -27,9 +27,9 @@ so unchanged images use the normal build cache. The `stock` image names refer
 to the vendor BFB workflow. DOCA's uplink MTU is 9100, leaving
 room for its metadata within the modeled 9216-byte wire limit.
 
-Core is pinned to `9da4d569799909d28aa1de4f5a30a471b3e5e180` for the current
+Core is pinned to `a4b3de99400c930f4f98015d864a5ed214b4b323` for the current
 native device SDK. Library is pinned to
-`feeb3fb5562913518db59618bad8a5ac3da7ff77`, including the shared `docaflow`
+`8e5871f139f1bb8dfe6bc1430c0d3f3759021d26`, including the shared `docaflow`
 module, inline TTL SET support, compiled rewrite transactions and counter-capacity
 fix. Its 65,536 counters allow the kernel's existing 128 counters and DOCA's
 minimum 32,768-counter pool to coexist. See the
