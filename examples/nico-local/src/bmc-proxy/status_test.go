@@ -16,7 +16,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nvidia-dev/vmctl/internal/installermedia"
+	"github.com/NVIDIA/vmctl/internal/installermedia"
 )
 
 func acceptedStore(t *testing.T, id string) *mediaStore {

@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nvidia-dev/vmctl/internal/installermedia"
+	"github.com/NVIDIA/vmctl/internal/installermedia"
 )
 
 func rshimTestInstaller(t *testing.T, payload string) *rshimInstaller {
