@@ -127,3 +127,14 @@ compatibility. The emulated device does not execute vendor NIC firmware.
 
 The imported harness scripts retain their Apache-2.0 headers; the license is
 in `LICENSE`. The upstream project and runtime dependencies retain their own licenses.
+
+## Separate Nico ASTRA qualification
+
+On 2026-11-09 the retained two-host Nico/ASTRA lab passed bidirectional HTTP and
+full-MTU ICMP over BF4 and all eight CX9/Weave PF pairs, including 48/48 packets
+after convergence. These were custom tenant probes against Nico-created
+attachments, not this upstream suite. They do not update `qualification.json`
+or establish RDMA, isolation, performance or cold-install acceptance for a new
+candidate. The configuration and evidence are tracked in
+[Nico lab MR #11](https://github.com/NVIDIA/vmctl-examples/pull/11); device fixes
+are in [library MR #43](https://github.com/NVIDIA/vmctl-library/pull/43).
