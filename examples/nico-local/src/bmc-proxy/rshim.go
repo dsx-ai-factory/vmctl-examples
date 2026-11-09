@@ -20,8 +20,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nvidia-dev/vmctl/internal/installermedia"
-	"github.com/nvidia-dev/vmctl/internal/subprocess"
+	"github.com/NVIDIA/vmctl/internal/installermedia"
+	"github.com/NVIDIA/vmctl/internal/subprocess"
 )
 
 // Match the core RShim boot stream's maximum configuration trailer size.

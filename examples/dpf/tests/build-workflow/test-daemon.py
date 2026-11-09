@@ -46,7 +46,11 @@ class DaemonTests(unittest.TestCase):
 
 class SDKTests(unittest.TestCase):
     def test_public_sdk_is_supported(self):
-        verify_sdk('/usr/bin/vm: go1.26.7\n\tmod\tgithub.com/nvidia-dev/vmctl\t(devel)\n')
+        verify_sdk('/usr/bin/vm: go1.26.7\n\tmod\tgithub.com/NVIDIA/vmctl\t(devel)\n')
+
+    def test_previous_organization_sdk_is_rejected_before_building(self):
+        with self.assertRaisesRegex(ValueError, 'Update the client and daemon together'):
+            verify_sdk('\tmod\tgithub.com/nvidia-dev/vmctl\t(devel)\n')
 
     def test_legacy_sdk_is_rejected_before_building(self):
         with self.assertRaisesRegex(ValueError, 'Update the client and daemon together'):

@@ -17,7 +17,7 @@ def digest(path):
 
 
 def verify_sdk(metadata):
-    expected = 'github.com/nvidia-dev/vmctl'
+    expected = 'github.com/NVIDIA/vmctl'
     modules = [fields[1] for line in metadata.splitlines()
                if len(fields := line.split()) >= 2 and fields[0] == 'mod']
     if modules != [expected]:

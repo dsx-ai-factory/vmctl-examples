@@ -16,8 +16,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/nvidia-dev/vmctl/internal/diagnostic"
-	"github.com/nvidia-dev/vmctl/internal/installermedia"
+	"github.com/NVIDIA/vmctl/internal/diagnostic"
+	"github.com/NVIDIA/vmctl/internal/installermedia"
 )
 
 func (p *proxy) installStatus(ctx context.Context) (status installermedia.Status, result error) {
