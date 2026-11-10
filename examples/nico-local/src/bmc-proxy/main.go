@@ -84,6 +84,7 @@ type proxy struct {
 	media     *mediaStore
 	rshim     *rshimInstaller
 	installMu sync.Mutex
+	security  *certificateStore
 }
 
 type dpfSelection struct {
@@ -119,6 +120,10 @@ func run(args []string) error {
 		resolve:  statusAddress,
 		media:    &mediaStore{root: filepath.Join("/var/lib/nico-local/dpf-media", args[0]), template: "/usr/share/nico-local/boot-artifacts/dpu-installer-template.img"},
 	}
+	handler.security, err = newCertificateStore(filepath.Dir(args[2]), args[2], args[3])
+	if err != nil {
+		return fmt.Errorf("load BMC certificate state: %w", err)
+	}
 	if _, err := handler.media.accepted(); err != nil {
 		return err
 	}
@@ -143,7 +148,7 @@ func run(args []string) error {
 		ReadTimeout:       130 * time.Second,
 		WriteTimeout:      130 * time.Second,
 		IdleTimeout:       30 * time.Second,
-		TLSConfig:         &tls.Config{MinVersion: tls.VersionTLS12},
+		TLSConfig:         &tls.Config{MinVersion: tls.VersionTLS12, GetConfigForClient: handler.security.tlsConfig},
 	}
 	mediaServer := &http.Server{
 		Addr:              selected.mediaAddress,
@@ -192,6 +197,11 @@ func (p *proxy) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 }
 
 func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) error {
+	if p.security != nil {
+		if handled, err := p.serveCertificates(response, request); handled || err != nil {
+			return err
+		}
+	}
 	requestPath := request.URL.Path
 	if request.Method == http.MethodGet && requestPath == installTaskPath {
 		status, err := p.installStatus(request.Context())

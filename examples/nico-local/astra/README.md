@@ -2,10 +2,16 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Nico-managed ASTRA checkpoint
 
-These assets record the retained Spark4 BF4/CX9 lab qualified on 2026-11-09.
-They supplement the Nico lab; they are not yet a cold-install replacement for
-`../run.sh`. The generic lab renderer still describes the earlier mlx5 topology.
-Do not apply it over this retained fleet expecting it to preserve the ASTRA layout.
+`vm.yaml` is the checked-in, static two-host BF4/CX9 ASTRA stack. `fabric.yaml`
+is its separate, static pair of plane routers. Deployment consumes these files
+directly; no topology generator is required. The generic `../run.sh` still
+selects the older mlx5 lab and must not be used to launch this profile.
+
+These files also record the retained Spark4 lab tested on 2026-11-09. The main
+stack now selects empty installation targets, not snapshots of provisioned
+hosts or DPUs. It uses the existing `nico-local-dpf` and `nico-astra-fabric` stack
+names: applying it to the retained fleet is a replacement operation. The fresh
+end-to-end qualification is still pending.
 
 ## Topology and placement
 
@@ -65,11 +71,68 @@ controllers were not patched. Local configuration needed:
 - Supported Nico service-sync release after service-chain updates; do not force
   readiness, finalizers or database state.
 
-The adjacent BMC patches preserve the reviewed mock-side chassis management and
-Redfish cage-name changes. They are review artifacts against the staged mock
-source and depend on earlier mock inventory/power/media work; they are not an
-independently applicable upstream patch stack. The local proxy certificate changes are not included in this MR. Integrating the BMC adapter build and removing those
-staged-source dependencies remains necessary for cold provisioning.
+## BMC build and static deployment
+
+`bmc/source.json` pins the upstream archive and SHA-256. `bmc/astra-bmc.patch`
+contains the complete BMC prerequisite stack used in the retained lab: ASTRA
+CX9 inventory and cage names, EastWestControlEnabled, HostManagementNetworkAccess,
+boot-order/media lifecycle, BF4 firmware/PSID handling, resets, and persisted
+certificate/security state. It applies to that clean archive with zero fuzz;
+it does not depend on other patches in a workstation directory. Its Rust tests
+are included and run inside `bmc/Containerfile`. The DPU proxy's certificate
+implementation and TLS tests are also included in the example source.
+
+This example intentionally builds the tested BMC mock snapshot, separate from
+the library's newer `vm-bmc-mock` adapter. The generic library BMC recipe remains
+unchanged. Moving these capabilities to that adapter can be a later change; it
+must preserve the tested Redfish and boot contracts.
+
+On an ARM64/KVM build host, enter the composed source workspace, then stage and
+build the example-owned BMC parent and child. Source staging downloads and checks
+the pinned archive before image cache lookup; compilation stays in the image
+recipe. These commands build local artifacts and do not publish them:
+
+```sh
+./source-workspace -- bash
+astra="$PWD/examples/nico-local/astra"
+namespace=nvcr.io/0494871591892252/devtech-core
+python3 "$astra/bmc/stage.py" --output "$astra/output"
+vm image build --arg bmc_cpu_model=host \
+  -t "$namespace/nico-astra-bmc-base:local" "$astra/output/base/build"
+vm image build --from "$namespace/nico-astra-bmc-base:local" \
+  --arg nico_bmc_arch=aarch64 \
+  -t "$namespace/nico-astra-bmc:local" "$astra/output/bmc/build"
+vm image build --arg nico_host_arch=aarch64 \
+  -t "$namespace/nico-host-target:mr11-3f7818d" "$PWD/examples/nico-local/host/build"
+vm image build -t "$namespace/nico-dpu-target:mr11-3f7818d" \
+  "$PWD/examples/nico-local/dpu-target/build"
+```
+
+The static YAML also requires the BF4/CX9 packages built from library `1ffbbf0`
+under the `mr43-1ffbbf0-e2e` tags, the control-plane image tagged
+`nvcr.io/0494871591892252/devtech-core/nico-astra-controller:local`, and the
+fabric/NVSwitch images named in the files. These names are local build outputs,
+not a claim that artifacts are published at those registry references. The
+controller must include the selected Nico fork API, official DPF v26.8.0, the
+BF4 BFB and platform configuration described above. The controller image build
+and cold provisioning are still qualification prerequisites; the static YAML
+alone does not install or configure Nico services.
+
+After those images exist and the previous stacks have been deliberately removed:
+
+```sh
+vm stack -f "$astra/fabric.yaml" validate
+vm stack -f "$astra/vm.yaml" validate
+vm stack -f "$astra/fabric.yaml" up
+# Configure each router using configure-fabric.py with its half (0 or 1).
+vm stack -f "$astra/vm.yaml" up
+```
+
+The profile uses the same 32 placement entries per DPU in `placement-nics.json`.
+BMC inventory contains each board's plane-zero MAC. The device parameters retain
+46 VFs, 45 SFs and the firmware identities from the working lab. Tenant disks
+and DPU disks start empty; NICo/DPF must perform installation. No credentials,
+installed guest disks or generated certificates are included.
 
 ## Retained-lab probes
 
@@ -130,6 +193,6 @@ were Ready afterward; DPF still reported OperationalReady false with older
 noncritical pod warnings. HBN retained a temporary primary-uplink preference.
 
 Third-host isolation, ACLs, GPU direct memory, RDMA READ/SEND/atomics and BF4
-secondary-uplink redundancy remain unqualified. The generic renderer, BMC build
-integration and clean provisioning workflow still need work before this is a
-reproducible fresh-deployment example. No upstream physical suite rerun is claimed.
+secondary-uplink redundancy remain unqualified. The static stack and BMC build are now packaged; the controller image and
+clean provisioning workflow still need qualification before a reproducible
+fresh-deployment result can be claimed. No upstream physical suite rerun is claimed.

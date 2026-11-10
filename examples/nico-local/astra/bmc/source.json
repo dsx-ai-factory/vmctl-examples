@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/NVIDIA/infra-controller",
+  "commit": "5bd234db9575ebb88bcc0b12a37c1c7c1e072575",
+  "archive_url": "https://codeload.github.com/NVIDIA/infra-controller/tar.gz/5bd234db9575ebb88bcc0b12a37c1c7c1e072575",
+  "archive_sha256": "51fed5ff78ccb7c04ac9e6bf550a7f6718234ed4d8608c5f3d750b0cf68b3544",
+  "patch": "astra-bmc.patch",
+  "scope": "Complete BMC mock prerequisite stack from the retained ASTRA lab; separate from the library adapter."
+}

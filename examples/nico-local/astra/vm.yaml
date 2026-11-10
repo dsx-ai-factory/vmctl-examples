@@ -1,0 +1,1684 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+# Static two-host ASTRA stack; build the local image prerequisites in README.md.
+version: '0.6'
+name: nico-local-dpf
+devices:
+  board-power-1:
+    build: ../../../devices/power_reset_controller
+  board-power-2:
+    build: ../../../devices/power_reset_controller
+  gpu-tray-1:
+    build: ../../../devices/nvidia_gpu
+    parameters:
+      chassis_serial: NVLOCALRACK01
+      slot_number: '1'
+      tray_index: '0'
+      host_id: '1'
+  gpu-tray-2:
+    build: ../../../devices/nvidia_gpu
+    parameters:
+      chassis_serial: NVLOCALRACK01
+      slot_number: '2'
+      tray_index: '1'
+      host_id: '1'
+  bf4-rom-1:
+    parameters:
+      mac: 02:00:00:01:00:02
+      privilege_mode: zero-trust
+      firmware_psid: MT_0000001774
+      num_vfs: '46'
+      sriov_enabled: 'true'
+      num_sfs: '45'
+      sf_bar_size: '14'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+      firmware_inventory: '[{"psid":"MT_0000001774","version":"82.48.1886","release_date":"2026-08-03"}]'
+    image: nvcr.io/0494871591892252/devtech-core/bf4:mr43-1ffbbf0-e2e
+  bf4-rom-2:
+    parameters:
+      mac: 02:00:00:02:00:02
+      privilege_mode: zero-trust
+      firmware_psid: MT_0000001774
+      num_vfs: '46'
+      sriov_enabled: 'true'
+      num_sfs: '45'
+      sf_bar_size: '14'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+      firmware_inventory: '[{"psid":"MT_0000001774","version":"82.48.1886","release_date":"2026-08-03"}]'
+    image: nvcr.io/0494871591892252/devtech-core/bf4:mr43-1ffbbf0-e2e
+  cx9-astra-1-0:
+    parameters:
+      mac: 02:60:01:00:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-1-1:
+    parameters:
+      mac: 02:60:01:01:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-1-2:
+    parameters:
+      mac: 02:60:01:02:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-1-3:
+    parameters:
+      mac: 02:60:01:03:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-1-4:
+    parameters:
+      mac: 02:60:01:04:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-1-5:
+    parameters:
+      mac: 02:60:01:05:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-1-6:
+    parameters:
+      mac: 02:60:01:06:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-1-7:
+    parameters:
+      mac: 02:60:01:07:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-2-0:
+    parameters:
+      mac: 02:60:02:00:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-2-1:
+    parameters:
+      mac: 02:60:02:01:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-2-2:
+    parameters:
+      mac: 02:60:02:02:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-2-3:
+    parameters:
+      mac: 02:60:02:03:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-2-4:
+    parameters:
+      mac: 02:60:02:04:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-2-5:
+    parameters:
+      mac: 02:60:02:05:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-2-6:
+    parameters:
+      mac: 02:60:02:06:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+  cx9-astra-2-7:
+    parameters:
+      mac: 02:60:02:07:00:10
+      management: ecpf
+      planes: '4'
+      eswitch_manager: 'true'
+      firmware_psid: MT_0000001774
+      firmware_catalog: '[{"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f","size":10118144,"psid":"MT_0000001774","version":"82.48.1886","components":[{"name":"nic","version":"82.48.1886","offset":0,"size":10118144,"sha256":"082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f"}]}]'
+      dpa_libraries: libflexio-al-cp.so
+      pcc_rp: 'true'
+      link_rate_mbps: '300000'
+    image: nvcr.io/0494871591892252/devtech-core/connectx9:mr43-1ffbbf0-e2e
+networks:
+  nico-local-dpf-admin:
+    mtu: 1500
+  nico-local-dpf-oob-underlay:
+    mtu: 1500
+  nico-local-dpf-fabric:
+    mtu: 1500
+  nico-local-dpf-boot-isolated-1:
+    mtu: 9216
+  nico-local-dpf-boot-isolated-1b:
+    mtu: 9216
+  nico-local-dpf-host-link-1:
+    mtu: 9000
+  nico-local-dpf-boot-isolated-2:
+    mtu: 9216
+  nico-local-dpf-boot-isolated-2b:
+    mtu: 9216
+  nico-local-dpf-host-link-2:
+    mtu: 9000
+  nico-local-dpf-uplink-1:
+    mtu: 9216
+  nico-local-dpf-uplink-2:
+    mtu: 9216
+  nico-local-dpf-uplink-3:
+    mtu: 9216
+  nico-local-dpf-uplink-4:
+    mtu: 9216
+  nico-local-dpf-uplink-5:
+    mtu: 9216
+  nico-local-dpf-uplink-6:
+    mtu: 9216
+  nico-local-dpf-uplink-7:
+    mtu: 9216
+  nico-local-dpf-uplink-8:
+    mtu: 9216
+  nico-local-dpf-uplink-9:
+    mtu: 9216
+  nico-local-dpf-uplink-10:
+    mtu: 9216
+  nico-local-dpf-uplink-11:
+    mtu: 9216
+  nico-local-dpf-uplink-12:
+    mtu: 9216
+  nico-local-dpf-uplink-13:
+    mtu: 9216
+  nico-local-dpf-uplink-14:
+    mtu: 9216
+  nico-local-dpf-uplink-15:
+    mtu: 9216
+  nico-local-dpf-uplink-16:
+    mtu: 9216
+  nico-local-dpf-uplink-1b:
+    mtu: 9216
+  nico-local-dpf-uplink-2b:
+    mtu: 9216
+  nico-local-dpf-uplink-3b:
+    mtu: 9216
+  nico-local-dpf-uplink-4b:
+    mtu: 9216
+  nico-local-dpf-uplink-5b:
+    mtu: 9216
+  nico-local-dpf-uplink-6b:
+    mtu: 9216
+  nico-local-dpf-uplink-7b:
+    mtu: 9216
+  nico-local-dpf-uplink-8b:
+    mtu: 9216
+  nico-local-dpf-uplink-9b:
+    mtu: 9216
+  nico-local-dpf-uplink-10b:
+    mtu: 9216
+  nico-local-dpf-uplink-11b:
+    mtu: 9216
+  nico-local-dpf-uplink-12b:
+    mtu: 9216
+  nico-local-dpf-uplink-13b:
+    mtu: 9216
+  nico-local-dpf-uplink-14b:
+    mtu: 9216
+  nico-local-dpf-uplink-15b:
+    mtu: 9216
+  nico-local-dpf-uplink-16b:
+    mtu: 9216
+  nico-local-dpf-nvl-1-1:
+    mtu: 1500
+  nico-local-dpf-nvl-1-2:
+    mtu: 1500
+  nico-local-dpf-nvl-1-3:
+    mtu: 1500
+  nico-local-dpf-nvl-1-4:
+    mtu: 1500
+  nico-local-dpf-nvl-2-1:
+    mtu: 1500
+  nico-local-dpf-nvl-2-2:
+    mtu: 1500
+  nico-local-dpf-nvl-2-3:
+    mtu: 1500
+  nico-local-dpf-nvl-2-4:
+    mtu: 1500
+  nico-astra-n1-g0-p0:
+    name: nico-astra-n1-g0-p0
+    external: true
+  nico-astra-n1-g0-p1:
+    name: nico-astra-n1-g0-p1
+    external: true
+  nico-astra-n1-g0-p2:
+    name: nico-astra-n1-g0-p2
+    external: true
+  nico-astra-n1-g0-p3:
+    name: nico-astra-n1-g0-p3
+    external: true
+  nico-astra-n1-g1-p0:
+    name: nico-astra-n1-g1-p0
+    external: true
+  nico-astra-n1-g1-p1:
+    name: nico-astra-n1-g1-p1
+    external: true
+  nico-astra-n1-g1-p2:
+    name: nico-astra-n1-g1-p2
+    external: true
+  nico-astra-n1-g1-p3:
+    name: nico-astra-n1-g1-p3
+    external: true
+  nico-astra-n1-g2-p0:
+    name: nico-astra-n1-g2-p0
+    external: true
+  nico-astra-n1-g2-p1:
+    name: nico-astra-n1-g2-p1
+    external: true
+  nico-astra-n1-g2-p2:
+    name: nico-astra-n1-g2-p2
+    external: true
+  nico-astra-n1-g2-p3:
+    name: nico-astra-n1-g2-p3
+    external: true
+  nico-astra-n1-g3-p0:
+    name: nico-astra-n1-g3-p0
+    external: true
+  nico-astra-n1-g3-p1:
+    name: nico-astra-n1-g3-p1
+    external: true
+  nico-astra-n1-g3-p2:
+    name: nico-astra-n1-g3-p2
+    external: true
+  nico-astra-n1-g3-p3:
+    name: nico-astra-n1-g3-p3
+    external: true
+  nico-astra-n1-g4-p0:
+    name: nico-astra-n1-g4-p0
+    external: true
+  nico-astra-n1-g4-p1:
+    name: nico-astra-n1-g4-p1
+    external: true
+  nico-astra-n1-g4-p2:
+    name: nico-astra-n1-g4-p2
+    external: true
+  nico-astra-n1-g4-p3:
+    name: nico-astra-n1-g4-p3
+    external: true
+  nico-astra-n1-g5-p0:
+    name: nico-astra-n1-g5-p0
+    external: true
+  nico-astra-n1-g5-p1:
+    name: nico-astra-n1-g5-p1
+    external: true
+  nico-astra-n1-g5-p2:
+    name: nico-astra-n1-g5-p2
+    external: true
+  nico-astra-n1-g5-p3:
+    name: nico-astra-n1-g5-p3
+    external: true
+  nico-astra-n1-g6-p0:
+    name: nico-astra-n1-g6-p0
+    external: true
+  nico-astra-n1-g6-p1:
+    name: nico-astra-n1-g6-p1
+    external: true
+  nico-astra-n1-g6-p2:
+    name: nico-astra-n1-g6-p2
+    external: true
+  nico-astra-n1-g6-p3:
+    name: nico-astra-n1-g6-p3
+    external: true
+  nico-astra-n1-g7-p0:
+    name: nico-astra-n1-g7-p0
+    external: true
+  nico-astra-n1-g7-p1:
+    name: nico-astra-n1-g7-p1
+    external: true
+  nico-astra-n1-g7-p2:
+    name: nico-astra-n1-g7-p2
+    external: true
+  nico-astra-n1-g7-p3:
+    name: nico-astra-n1-g7-p3
+    external: true
+  nico-astra-n2-g0-p0:
+    name: nico-astra-n2-g0-p0
+    external: true
+  nico-astra-n2-g0-p1:
+    name: nico-astra-n2-g0-p1
+    external: true
+  nico-astra-n2-g0-p2:
+    name: nico-astra-n2-g0-p2
+    external: true
+  nico-astra-n2-g0-p3:
+    name: nico-astra-n2-g0-p3
+    external: true
+  nico-astra-n2-g1-p0:
+    name: nico-astra-n2-g1-p0
+    external: true
+  nico-astra-n2-g1-p1:
+    name: nico-astra-n2-g1-p1
+    external: true
+  nico-astra-n2-g1-p2:
+    name: nico-astra-n2-g1-p2
+    external: true
+  nico-astra-n2-g1-p3:
+    name: nico-astra-n2-g1-p3
+    external: true
+  nico-astra-n2-g2-p0:
+    name: nico-astra-n2-g2-p0
+    external: true
+  nico-astra-n2-g2-p1:
+    name: nico-astra-n2-g2-p1
+    external: true
+  nico-astra-n2-g2-p2:
+    name: nico-astra-n2-g2-p2
+    external: true
+  nico-astra-n2-g2-p3:
+    name: nico-astra-n2-g2-p3
+    external: true
+  nico-astra-n2-g3-p0:
+    name: nico-astra-n2-g3-p0
+    external: true
+  nico-astra-n2-g3-p1:
+    name: nico-astra-n2-g3-p1
+    external: true
+  nico-astra-n2-g3-p2:
+    name: nico-astra-n2-g3-p2
+    external: true
+  nico-astra-n2-g3-p3:
+    name: nico-astra-n2-g3-p3
+    external: true
+  nico-astra-n2-g4-p0:
+    name: nico-astra-n2-g4-p0
+    external: true
+  nico-astra-n2-g4-p1:
+    name: nico-astra-n2-g4-p1
+    external: true
+  nico-astra-n2-g4-p2:
+    name: nico-astra-n2-g4-p2
+    external: true
+  nico-astra-n2-g4-p3:
+    name: nico-astra-n2-g4-p3
+    external: true
+  nico-astra-n2-g5-p0:
+    name: nico-astra-n2-g5-p0
+    external: true
+  nico-astra-n2-g5-p1:
+    name: nico-astra-n2-g5-p1
+    external: true
+  nico-astra-n2-g5-p2:
+    name: nico-astra-n2-g5-p2
+    external: true
+  nico-astra-n2-g5-p3:
+    name: nico-astra-n2-g5-p3
+    external: true
+  nico-astra-n2-g6-p0:
+    name: nico-astra-n2-g6-p0
+    external: true
+  nico-astra-n2-g6-p1:
+    name: nico-astra-n2-g6-p1
+    external: true
+  nico-astra-n2-g6-p2:
+    name: nico-astra-n2-g6-p2
+    external: true
+  nico-astra-n2-g6-p3:
+    name: nico-astra-n2-g6-p3
+    external: true
+  nico-astra-n2-g7-p0:
+    name: nico-astra-n2-g7-p0
+    external: true
+  nico-astra-n2-g7-p1:
+    name: nico-astra-n2-g7-p1
+    external: true
+  nico-astra-n2-g7-p2:
+    name: nico-astra-n2-g7-p2
+    external: true
+  nico-astra-n2-g7-p3:
+    name: nico-astra-n2-g7-p3
+    external: true
+vms:
+  nico-local-dpf-tor:
+    image: nico-local-dpf/fabric:latest
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    max_nic_slots: 33
+    nics:
+    - network: nico-local-dpf-uplink-1
+      mac: '52:54:00:30:00:01'
+    - network: nico-local-dpf-uplink-2
+      mac: '52:54:00:30:00:02'
+    - network: nico-local-dpf-uplink-3
+      mac: '52:54:00:30:00:03'
+    - network: nico-local-dpf-uplink-4
+      mac: '52:54:00:30:00:04'
+    - network: nico-local-dpf-uplink-5
+      mac: '52:54:00:30:00:05'
+    - network: nico-local-dpf-uplink-6
+      mac: '52:54:00:30:00:06'
+    - network: nico-local-dpf-uplink-7
+      mac: '52:54:00:30:00:07'
+    - network: nico-local-dpf-uplink-8
+      mac: '52:54:00:30:00:08'
+    - network: nico-local-dpf-uplink-9
+      mac: '52:54:00:30:00:09'
+    - network: nico-local-dpf-uplink-10
+      mac: 52:54:00:30:00:0a
+    - network: nico-local-dpf-uplink-11
+      mac: 52:54:00:30:00:0b
+    - network: nico-local-dpf-uplink-12
+      mac: 52:54:00:30:00:0c
+    - network: nico-local-dpf-uplink-13
+      mac: 52:54:00:30:00:0d
+    - network: nico-local-dpf-uplink-14
+      mac: 52:54:00:30:00:0e
+    - network: nico-local-dpf-uplink-15
+      mac: 52:54:00:30:00:0f
+    - network: nico-local-dpf-uplink-16
+      mac: '52:54:00:30:00:10'
+    - network: nico-local-dpf-uplink-1b
+      mac: '52:54:00:30:00:11'
+    - network: nico-local-dpf-uplink-2b
+      mac: '52:54:00:30:00:12'
+    - network: nico-local-dpf-uplink-3b
+      mac: '52:54:00:30:00:13'
+    - network: nico-local-dpf-uplink-4b
+      mac: '52:54:00:30:00:14'
+    - network: nico-local-dpf-uplink-5b
+      mac: '52:54:00:30:00:15'
+    - network: nico-local-dpf-uplink-6b
+      mac: '52:54:00:30:00:16'
+    - network: nico-local-dpf-uplink-7b
+      mac: '52:54:00:30:00:17'
+    - network: nico-local-dpf-uplink-8b
+      mac: '52:54:00:30:00:18'
+    - network: nico-local-dpf-uplink-9b
+      mac: '52:54:00:30:00:19'
+    - network: nico-local-dpf-uplink-10b
+      mac: 52:54:00:30:00:1a
+    - network: nico-local-dpf-uplink-11b
+      mac: 52:54:00:30:00:1b
+    - network: nico-local-dpf-uplink-12b
+      mac: 52:54:00:30:00:1c
+    - network: nico-local-dpf-uplink-13b
+      mac: 52:54:00:30:00:1d
+    - network: nico-local-dpf-uplink-14b
+      mac: 52:54:00:30:00:1e
+    - network: nico-local-dpf-uplink-15b
+      mac: 52:54:00:30:00:1f
+    - network: nico-local-dpf-uplink-16b
+      mac: '52:54:00:30:00:20'
+    - network: nico-local-dpf-fabric
+      mac: 52:54:00:30:00:fe
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 5m
+  nico-local-dpf-nico:
+    image: nvcr.io/0494871591892252/devtech-core/nico-astra-controller:local
+    cpus: 16
+    memory_mib: 32768
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    nics:
+    - network: nico-local-dpf-admin
+      mac: 02:00:00:00:00:01
+    - network: nico-local-dpf-oob-underlay
+      mac: 02:00:00:00:00:03
+    - network: nico-local-dpf-fabric
+      mac: 02:00:00:00:00:02
+    allow_egress: true
+    publish:
+    - host_port: 28443
+      guest_port: 30084
+      protocol: tcp
+    - host_port: 28388
+      guest_port: 30083
+      protocol: tcp
+    - host_port: 28082
+      guest_port: 30082
+      protocol: tcp
+    - host_port: 28088
+      guest_port: 30080
+      protocol: tcp
+    env:
+      NICO_ADMIN_MAC:
+        value: 02:00:00:00:00:01
+      NICO_OOB_MAC:
+        value: 02:00:00:00:00:03
+      NICO_FABRIC_MAC:
+        value: 02:00:00:00:00:02
+      NICO_ADMIN_ADDRESS:
+        value: 192.168.49.250/24
+      NICO_NETWORK_MTU:
+        value: '1500'
+      NICO_CONFIGURE_TOPOLOGY:
+        value: 'true'
+      NICO_SITE_ADMIN_PREFIX:
+        value: 192.168.49.0/24
+      NICO_SITE_ADMIN_GATEWAY:
+        value: 192.168.49.1
+      NICO_SITE_BMC_PREFIX:
+        value: 192.168.50.0/24
+      NICO_SITE_BMC_GATEWAY:
+        value: 192.168.50.1
+      NICO_SITE_FABRIC_PREFIX:
+        value: 10.123.0.0/24
+      NICO_SITE_LOOPBACK_START:
+        value: 10.120.0.240
+      NICO_SITE_LOOPBACK_END:
+        value: 10.120.0.249
+      NICO_SITE_DHCP_VIP:
+        value: 192.168.51.200
+      NICO_SITE_API_VIP:
+        value: 192.168.51.221
+      NICO_SITE_DNS_VIPS:
+        value: 192.168.51.222,192.168.51.223
+      NICO_SITE_PXE_VIP:
+        value: 192.168.51.201
+      NICO_SITE_SSH_VIP:
+        value: 192.168.51.202
+      NICO_SITE_NTP_VIPS:
+        value: 192.168.51.203,192.168.51.204,192.168.51.205
+      NICO_SITE_UNBOUND_VIP:
+        value: 192.168.51.206
+      NICO_SITE_UPSTREAM_DNS:
+        value: auto
+      NICO_SITE_METALLB_INTERNAL_RANGE:
+        value: 192.168.51.200-192.168.51.220
+      NICO_SITE_METALLB_EXTERNAL_RANGE:
+        value: 192.168.51.221-192.168.51.230
+      NICO_DPF_K8S_API_VIP:
+        value: 192.168.50.250
+      NICO_DPF_K8S_API_PORT:
+        value: '16443'
+      NICO_DPF_DPU_INTERFACE:
+        value: nico-vm-oob
+      NICO_DPF_DPU_CLUSTER_VIP:
+        value: 192.168.50.232
+      NICO_DPF_HELM_REPOSITORY:
+        value: oci://192.168.49.250:32443/nico
+      NICO_DPF_SERVICE_REGISTRY:
+        value: 192.168.50.250:32000/nico
+      NICO_LOCAL_PXE_ADMIN_ORIGIN:
+        value: http://192.168.51.201:8080
+      NICO_LOCAL_DHCP_ADMIN_ADDRESS:
+        value: 192.168.49.200/24
+      NICO_LOCAL_DHCP_BMC_ADDRESS:
+        value: 192.168.50.200/24
+      NICO_LOCAL_BMC_PROXY_BMC_ADDRESS:
+        value: 192.168.50.210/24
+      NICO_LOCAL_PXE_ADMIN_TFTP_ADDRESS:
+        value: 192.168.49.231/24
+      NICO_LOCAL_PXE_ADMIN_HTTP_ADDRESS:
+        value: 192.168.49.201/32
+      NICO_LOCAL_PXE_BMC_TFTP_ADDRESS:
+        value: 192.168.50.231/24
+      NICO_LOCAL_PXE_BMC_HTTP_ADDRESS:
+        value: 192.168.50.201/32
+      NICO_LOCAL_API_FABRIC_ADDRESS:
+        value: 10.120.0.176/24
+      NICO_LOCAL_API_ADMIN_ADDRESS:
+        value: 192.168.49.176/24
+      NICO_LOCAL_API_BMC_ADDRESS:
+        value: 192.168.50.176/24
+      NICO_LOCAL_RELAY_ADMIN_IP:
+        value: 192.168.49.1
+      NICO_LOCAL_RELAY_BMC_IP:
+        value: 192.168.50.1
+      NICO_LOCAL_RELAY_ADMIN_ADDRESS:
+        value: 192.168.49.1/24
+      NICO_LOCAL_RELAY_BMC_ADDRESS:
+        value: 192.168.50.1/24
+      NICO_LOCAL_HOST_LEASES:
+        value: 02:00:00:01:00:02=192.168.49.5,02:00:00:02:00:02=192.168.49.6
+      NICO_LOCAL_HOST_COUNT:
+        value: '2'
+      NICO_LOCAL_PXE_BMC_TFTP_IP:
+        value: 192.168.50.231
+      NICO_LOCAL_PXE_BMC_BOOT_URL:
+        value: http://192.168.50.201:8080/public/blobs/internal/aarch64/scout.efi
+      NICO_LOCAL_HOST_ARCH:
+        value: aarch64
+    wait_ready: true
+    ready_timeout: 45m
+  nico-local-dpf-host-1:
+    image: nvcr.io/0494871591892252/devtech-core/nico-host-target:mr11-3f7818d
+    cpus: 1
+    memory_mib: 8192
+    accelerator: kvm
+    cpu_model: host
+    depends_on:
+    - nico-local-dpf-dpu-1
+    arch: aarch64
+    smbios:
+      manufacturer: NICo Local
+      product: Tenant Host
+      serial: '020000010004'
+    nic_model: virtio-net-pci
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    nics: []
+    devices:
+      board_power:
+        source: board-power-1
+        port: host
+        lifecycle:
+        - observe
+        pci_address: '0000:06:00.0'
+      nic:
+        source: bf4-rom-1
+        port: host
+        pci_address: '0000:03:00.0'
+      tray_gpu0:
+        source: gpu-tray-1
+        port: gpu0
+        network: nico-local-dpf-nvl-1-1
+        pci_address: 0000:0b:00.0
+      tray_gpu1:
+        source: gpu-tray-1
+        port: gpu1
+        network: nico-local-dpf-nvl-1-2
+        pci_address: 0000:0b:00.1
+      tray_gpu2:
+        source: gpu-tray-1
+        port: gpu2
+        network: nico-local-dpf-nvl-1-3
+        pci_address: 0000:0b:00.2
+      tray_gpu3:
+        source: gpu-tray-1
+        port: gpu3
+        network: nico-local-dpf-nvl-1-4
+        pci_address: 0000:0b:00.3
+      nic-b:
+        source: bf4-rom-1
+        port: host-b
+        pci_address: '0000:03:00.1'
+      cx9-0-0:
+        source: cx9-astra-1-0
+        port: host
+        pci_address: '0000:01:00.0'
+      cx9-0-1:
+        source: cx9-astra-1-0
+        port: host1
+        pci_address: '0000:01:00.1'
+      cx9-0-2:
+        source: cx9-astra-1-0
+        port: host2
+        pci_address: '0000:01:00.2'
+      cx9-0-3:
+        source: cx9-astra-1-0
+        port: host3
+        pci_address: '0000:01:00.3'
+      cx9-1-0:
+        source: cx9-astra-1-1
+        port: host
+        pci_address: '0000:02:00.0'
+      cx9-1-1:
+        source: cx9-astra-1-1
+        port: host1
+        pci_address: '0000:02:00.1'
+      cx9-1-2:
+        source: cx9-astra-1-1
+        port: host2
+        pci_address: '0000:02:00.2'
+      cx9-1-3:
+        source: cx9-astra-1-1
+        port: host3
+        pci_address: '0000:02:00.3'
+      cx9-2-0:
+        source: cx9-astra-1-2
+        port: host
+        pci_address: '0000:04:00.0'
+      cx9-2-1:
+        source: cx9-astra-1-2
+        port: host1
+        pci_address: '0000:04:00.1'
+      cx9-2-2:
+        source: cx9-astra-1-2
+        port: host2
+        pci_address: '0000:04:00.2'
+      cx9-2-3:
+        source: cx9-astra-1-2
+        port: host3
+        pci_address: '0000:04:00.3'
+      cx9-3-0:
+        source: cx9-astra-1-3
+        port: host
+        pci_address: '0000:05:00.0'
+      cx9-3-1:
+        source: cx9-astra-1-3
+        port: host1
+        pci_address: '0000:05:00.1'
+      cx9-3-2:
+        source: cx9-astra-1-3
+        port: host2
+        pci_address: '0000:05:00.2'
+      cx9-3-3:
+        source: cx9-astra-1-3
+        port: host3
+        pci_address: '0000:05:00.3'
+      cx9-4-0:
+        source: cx9-astra-1-4
+        port: host
+        pci_address: '0000:07:00.0'
+      cx9-4-1:
+        source: cx9-astra-1-4
+        port: host1
+        pci_address: '0000:07:00.1'
+      cx9-4-2:
+        source: cx9-astra-1-4
+        port: host2
+        pci_address: '0000:07:00.2'
+      cx9-4-3:
+        source: cx9-astra-1-4
+        port: host3
+        pci_address: '0000:07:00.3'
+      cx9-5-0:
+        source: cx9-astra-1-5
+        port: host
+        pci_address: '0000:08:00.0'
+      cx9-5-1:
+        source: cx9-astra-1-5
+        port: host1
+        pci_address: '0000:08:00.1'
+      cx9-5-2:
+        source: cx9-astra-1-5
+        port: host2
+        pci_address: '0000:08:00.2'
+      cx9-5-3:
+        source: cx9-astra-1-5
+        port: host3
+        pci_address: '0000:08:00.3'
+      cx9-6-0:
+        source: cx9-astra-1-6
+        port: host
+        pci_address: '0000:09:00.0'
+      cx9-6-1:
+        source: cx9-astra-1-6
+        port: host1
+        pci_address: '0000:09:00.1'
+      cx9-6-2:
+        source: cx9-astra-1-6
+        port: host2
+        pci_address: '0000:09:00.2'
+      cx9-6-3:
+        source: cx9-astra-1-6
+        port: host3
+        pci_address: '0000:09:00.3'
+      cx9-7-0:
+        source: cx9-astra-1-7
+        port: host
+        pci_address: 0000:0a:00.0
+      cx9-7-1:
+        source: cx9-astra-1-7
+        port: host1
+        pci_address: 0000:0a:00.1
+      cx9-7-2:
+        source: cx9-astra-1-7
+        port: host2
+        pci_address: 0000:0a:00.2
+      cx9-7-3:
+        source: cx9-astra-1-7
+        port: host3
+        pci_address: 0000:0a:00.3
+  nico-local-dpf-dpu-1:
+    image: nvcr.io/0494871591892252/devtech-core/nico-dpu-target:mr11-3f7818d
+    depends_on: []
+    arch: aarch64
+    cpus: 8
+    memory_mib: 24576
+    smbios:
+      manufacturer: Nvidia
+      product: BlueField-4 DPU
+      serial: MT020000010003
+    nic_model: virtio-net-pci
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    nics:
+    - network: nico-local-dpf-oob-underlay
+      mac: 02:00:00:01:00:03
+    - network: nico-local-dpf-boot-isolated-1
+      mac: '52:54:00:20:00:21'
+    - network: nico-local-dpf-boot-isolated-1b
+      mac: '52:54:00:22:00:21'
+    - network: nico-local-dpf-host-link-1
+      mac: '52:54:00:21:00:21'
+    devices:
+      board_power:
+        source: board-power-1
+        port: chip
+        lifecycle:
+        - ensure_on
+      nic-client:
+        source: bf4-rom-1
+        port: dpu
+        network: nico-local-dpf-uplink-1
+        pci_address: '0000:03:00.0'
+      nic-fabric-b:
+        source: bf4-rom-1
+        port: dpu-b
+        network: nico-local-dpf-uplink-1b
+        pci_address: '0000:03:00.1'
+      cx9-0-0:
+        source: cx9-astra-1-0
+        port: ecpf
+        pci_address: '0000:01:00.0'
+        network: nico-astra-n1-g0-p0
+      cx9-0-1:
+        source: cx9-astra-1-0
+        port: ecpf1
+        pci_address: '0000:01:00.1'
+        network: nico-astra-n1-g0-p1
+      cx9-0-2:
+        source: cx9-astra-1-0
+        port: ecpf2
+        pci_address: '0000:01:00.2'
+        network: nico-astra-n1-g0-p2
+      cx9-0-3:
+        source: cx9-astra-1-0
+        port: ecpf3
+        pci_address: '0000:01:00.3'
+        network: nico-astra-n1-g0-p3
+      cx9-1-0:
+        source: cx9-astra-1-1
+        port: ecpf
+        pci_address: '0000:02:00.0'
+        network: nico-astra-n1-g1-p0
+      cx9-1-1:
+        source: cx9-astra-1-1
+        port: ecpf1
+        pci_address: '0000:02:00.1'
+        network: nico-astra-n1-g1-p1
+      cx9-1-2:
+        source: cx9-astra-1-1
+        port: ecpf2
+        pci_address: '0000:02:00.2'
+        network: nico-astra-n1-g1-p2
+      cx9-1-3:
+        source: cx9-astra-1-1
+        port: ecpf3
+        pci_address: '0000:02:00.3'
+        network: nico-astra-n1-g1-p3
+      cx9-2-0:
+        source: cx9-astra-1-2
+        port: ecpf
+        pci_address: '0000:04:00.0'
+        network: nico-astra-n1-g2-p0
+      cx9-2-1:
+        source: cx9-astra-1-2
+        port: ecpf1
+        pci_address: '0000:04:00.1'
+        network: nico-astra-n1-g2-p1
+      cx9-2-2:
+        source: cx9-astra-1-2
+        port: ecpf2
+        pci_address: '0000:04:00.2'
+        network: nico-astra-n1-g2-p2
+      cx9-2-3:
+        source: cx9-astra-1-2
+        port: ecpf3
+        pci_address: '0000:04:00.3'
+        network: nico-astra-n1-g2-p3
+      cx9-3-0:
+        source: cx9-astra-1-3
+        port: ecpf
+        pci_address: '0000:05:00.0'
+        network: nico-astra-n1-g3-p0
+      cx9-3-1:
+        source: cx9-astra-1-3
+        port: ecpf1
+        pci_address: '0000:05:00.1'
+        network: nico-astra-n1-g3-p1
+      cx9-3-2:
+        source: cx9-astra-1-3
+        port: ecpf2
+        pci_address: '0000:05:00.2'
+        network: nico-astra-n1-g3-p2
+      cx9-3-3:
+        source: cx9-astra-1-3
+        port: ecpf3
+        pci_address: '0000:05:00.3'
+        network: nico-astra-n1-g3-p3
+      cx9-4-0:
+        source: cx9-astra-1-4
+        port: ecpf
+        pci_address: '0000:07:00.0'
+        network: nico-astra-n1-g4-p0
+      cx9-4-1:
+        source: cx9-astra-1-4
+        port: ecpf1
+        pci_address: '0000:07:00.1'
+        network: nico-astra-n1-g4-p1
+      cx9-4-2:
+        source: cx9-astra-1-4
+        port: ecpf2
+        pci_address: '0000:07:00.2'
+        network: nico-astra-n1-g4-p2
+      cx9-4-3:
+        source: cx9-astra-1-4
+        port: ecpf3
+        pci_address: '0000:07:00.3'
+        network: nico-astra-n1-g4-p3
+      cx9-5-0:
+        source: cx9-astra-1-5
+        port: ecpf
+        pci_address: '0000:08:00.0'
+        network: nico-astra-n1-g5-p0
+      cx9-5-1:
+        source: cx9-astra-1-5
+        port: ecpf1
+        pci_address: '0000:08:00.1'
+        network: nico-astra-n1-g5-p1
+      cx9-5-2:
+        source: cx9-astra-1-5
+        port: ecpf2
+        pci_address: '0000:08:00.2'
+        network: nico-astra-n1-g5-p2
+      cx9-5-3:
+        source: cx9-astra-1-5
+        port: ecpf3
+        pci_address: '0000:08:00.3'
+        network: nico-astra-n1-g5-p3
+      cx9-6-0:
+        source: cx9-astra-1-6
+        port: ecpf
+        pci_address: '0000:09:00.0'
+        network: nico-astra-n1-g6-p0
+      cx9-6-1:
+        source: cx9-astra-1-6
+        port: ecpf1
+        pci_address: '0000:09:00.1'
+        network: nico-astra-n1-g6-p1
+      cx9-6-2:
+        source: cx9-astra-1-6
+        port: ecpf2
+        pci_address: '0000:09:00.2'
+        network: nico-astra-n1-g6-p2
+      cx9-6-3:
+        source: cx9-astra-1-6
+        port: ecpf3
+        pci_address: '0000:09:00.3'
+        network: nico-astra-n1-g6-p3
+      cx9-7-0:
+        source: cx9-astra-1-7
+        port: ecpf
+        pci_address: 0000:0a:00.0
+        network: nico-astra-n1-g7-p0
+      cx9-7-1:
+        source: cx9-astra-1-7
+        port: ecpf1
+        pci_address: 0000:0a:00.1
+        network: nico-astra-n1-g7-p1
+      cx9-7-2:
+        source: cx9-astra-1-7
+        port: ecpf2
+        pci_address: 0000:0a:00.2
+        network: nico-astra-n1-g7-p2
+      cx9-7-3:
+        source: cx9-astra-1-7
+        port: ecpf3
+        pci_address: 0000:0a:00.3
+        network: nico-astra-n1-g7-p3
+    allow_egress: true
+    env:
+      DPU_CONTROL_MODE:
+        value: dpf
+      DPU_FACTORY_MAC:
+        value: 02:00:00:01:00:02
+      NICO_CORE_API:
+        value: https://carbide-api.forge.
+      NICO_PXE_URL:
+        value: http://192.168.50.201:8080
+      NICO_DPF_REGISTRY:
+        value: 192.168.50.250:32000
+      NICO_SITE_ADMIN_PREFIX:
+        value: 192.168.49.0/24
+      NICO_SITE_BMC_GATEWAY:
+        value: 192.168.50.1
+    cpu_model: host,sve=off
+    accelerator: kvm
+    disk_model: nvme
+  nico-local-dpf-host-bmc-1:
+    image: nvcr.io/0494871591892252/devtech-core/nico-astra-bmc:local
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    smbios:
+      manufacturer: NICo Local
+      product: Host BMC
+      serial: '1'
+    power_target: nico-local-dpf-host-1
+    nics:
+    - network: nico-local-dpf-oob-underlay
+      mac: 02:00:00:01:00:04
+    allow_egress: true
+    env:
+      BMC_DPU_COUNT:
+        value: '1'
+      BMC_DPU_PSID:
+        value: MT_0000001774
+      BMC_HARDWARE_PROFILE:
+        value: nvidia_dgx_vr
+      BMC_ASTRA_NIC_MACS:
+        value: 02:60:01:00:00:10,02:60:01:01:00:10,02:60:01:02:00:10,02:60:01:03:00:10,02:60:01:04:00:10,02:60:01:05:00:10,02:60:01:06:00:10,02:60:01:07:00:10
+  nico-local-dpf-dpu-bmc-1:
+    image: nvcr.io/0494871591892252/devtech-core/nico-astra-bmc:local
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    smbios:
+      manufacturer: NICo Local
+      product: DPU BMC
+      serial: '1'
+    power_target: nico-local-dpf-dpu-1
+    nics:
+    - network: nico-local-dpf-oob-underlay
+      mac: 02:00:00:01:00:01
+    allow_egress: true
+    env:
+      BMC_HARDWARE_PROFILE:
+        value: nvidia_dgx_vr
+      BMC_DPU_COUNT:
+        value: '1'
+      BMC_DPU_PSID:
+        value: MT_0000001774
+  nico-local-dpf-host-2:
+    image: nvcr.io/0494871591892252/devtech-core/nico-host-target:mr11-3f7818d
+    cpus: 1
+    memory_mib: 8192
+    accelerator: kvm
+    cpu_model: host
+    depends_on:
+    - nico-local-dpf-dpu-2
+    arch: aarch64
+    smbios:
+      manufacturer: NICo Local
+      product: Tenant Host
+      serial: '020000020004'
+    nic_model: virtio-net-pci
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    nics: []
+    devices:
+      board_power:
+        source: board-power-2
+        port: host
+        lifecycle:
+        - observe
+        pci_address: '0000:06:00.0'
+      nic:
+        source: bf4-rom-2
+        port: host
+        pci_address: '0000:03:00.0'
+      tray_gpu0:
+        source: gpu-tray-2
+        port: gpu0
+        network: nico-local-dpf-nvl-2-1
+        pci_address: 0000:0b:00.0
+      tray_gpu1:
+        source: gpu-tray-2
+        port: gpu1
+        network: nico-local-dpf-nvl-2-2
+        pci_address: 0000:0b:00.1
+      tray_gpu2:
+        source: gpu-tray-2
+        port: gpu2
+        network: nico-local-dpf-nvl-2-3
+        pci_address: 0000:0b:00.2
+      tray_gpu3:
+        source: gpu-tray-2
+        port: gpu3
+        network: nico-local-dpf-nvl-2-4
+        pci_address: 0000:0b:00.3
+      nic-b:
+        source: bf4-rom-2
+        port: host-b
+        pci_address: '0000:03:00.1'
+      cx9-0-0:
+        source: cx9-astra-2-0
+        port: host
+        pci_address: '0000:01:00.0'
+      cx9-0-1:
+        source: cx9-astra-2-0
+        port: host1
+        pci_address: '0000:01:00.1'
+      cx9-0-2:
+        source: cx9-astra-2-0
+        port: host2
+        pci_address: '0000:01:00.2'
+      cx9-0-3:
+        source: cx9-astra-2-0
+        port: host3
+        pci_address: '0000:01:00.3'
+      cx9-1-0:
+        source: cx9-astra-2-1
+        port: host
+        pci_address: '0000:02:00.0'
+      cx9-1-1:
+        source: cx9-astra-2-1
+        port: host1
+        pci_address: '0000:02:00.1'
+      cx9-1-2:
+        source: cx9-astra-2-1
+        port: host2
+        pci_address: '0000:02:00.2'
+      cx9-1-3:
+        source: cx9-astra-2-1
+        port: host3
+        pci_address: '0000:02:00.3'
+      cx9-2-0:
+        source: cx9-astra-2-2
+        port: host
+        pci_address: '0000:04:00.0'
+      cx9-2-1:
+        source: cx9-astra-2-2
+        port: host1
+        pci_address: '0000:04:00.1'
+      cx9-2-2:
+        source: cx9-astra-2-2
+        port: host2
+        pci_address: '0000:04:00.2'
+      cx9-2-3:
+        source: cx9-astra-2-2
+        port: host3
+        pci_address: '0000:04:00.3'
+      cx9-3-0:
+        source: cx9-astra-2-3
+        port: host
+        pci_address: '0000:05:00.0'
+      cx9-3-1:
+        source: cx9-astra-2-3
+        port: host1
+        pci_address: '0000:05:00.1'
+      cx9-3-2:
+        source: cx9-astra-2-3
+        port: host2
+        pci_address: '0000:05:00.2'
+      cx9-3-3:
+        source: cx9-astra-2-3
+        port: host3
+        pci_address: '0000:05:00.3'
+      cx9-4-0:
+        source: cx9-astra-2-4
+        port: host
+        pci_address: '0000:07:00.0'
+      cx9-4-1:
+        source: cx9-astra-2-4
+        port: host1
+        pci_address: '0000:07:00.1'
+      cx9-4-2:
+        source: cx9-astra-2-4
+        port: host2
+        pci_address: '0000:07:00.2'
+      cx9-4-3:
+        source: cx9-astra-2-4
+        port: host3
+        pci_address: '0000:07:00.3'
+      cx9-5-0:
+        source: cx9-astra-2-5
+        port: host
+        pci_address: '0000:08:00.0'
+      cx9-5-1:
+        source: cx9-astra-2-5
+        port: host1
+        pci_address: '0000:08:00.1'
+      cx9-5-2:
+        source: cx9-astra-2-5
+        port: host2
+        pci_address: '0000:08:00.2'
+      cx9-5-3:
+        source: cx9-astra-2-5
+        port: host3
+        pci_address: '0000:08:00.3'
+      cx9-6-0:
+        source: cx9-astra-2-6
+        port: host
+        pci_address: '0000:09:00.0'
+      cx9-6-1:
+        source: cx9-astra-2-6
+        port: host1
+        pci_address: '0000:09:00.1'
+      cx9-6-2:
+        source: cx9-astra-2-6
+        port: host2
+        pci_address: '0000:09:00.2'
+      cx9-6-3:
+        source: cx9-astra-2-6
+        port: host3
+        pci_address: '0000:09:00.3'
+      cx9-7-0:
+        source: cx9-astra-2-7
+        port: host
+        pci_address: 0000:0a:00.0
+      cx9-7-1:
+        source: cx9-astra-2-7
+        port: host1
+        pci_address: 0000:0a:00.1
+      cx9-7-2:
+        source: cx9-astra-2-7
+        port: host2
+        pci_address: 0000:0a:00.2
+      cx9-7-3:
+        source: cx9-astra-2-7
+        port: host3
+        pci_address: 0000:0a:00.3
+  nico-local-dpf-dpu-2:
+    image: nvcr.io/0494871591892252/devtech-core/nico-dpu-target:mr11-3f7818d
+    depends_on: []
+    arch: aarch64
+    cpus: 8
+    memory_mib: 24576
+    smbios:
+      manufacturer: Nvidia
+      product: BlueField-4 DPU
+      serial: MT020000020003
+    nic_model: virtio-net-pci
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    nics:
+    - network: nico-local-dpf-oob-underlay
+      mac: 02:00:00:02:00:03
+    - network: nico-local-dpf-boot-isolated-2
+      mac: '52:54:00:20:00:22'
+    - network: nico-local-dpf-boot-isolated-2b
+      mac: '52:54:00:22:00:22'
+    - network: nico-local-dpf-host-link-2
+      mac: '52:54:00:21:00:22'
+    devices:
+      board_power:
+        source: board-power-2
+        port: chip
+        lifecycle:
+        - ensure_on
+      nic-client:
+        source: bf4-rom-2
+        port: dpu
+        network: nico-local-dpf-uplink-2
+        pci_address: '0000:03:00.0'
+      nic-fabric-b:
+        source: bf4-rom-2
+        port: dpu-b
+        network: nico-local-dpf-uplink-2b
+        pci_address: '0000:03:00.1'
+      cx9-0-0:
+        source: cx9-astra-2-0
+        port: ecpf
+        pci_address: '0000:01:00.0'
+        network: nico-astra-n2-g0-p0
+      cx9-0-1:
+        source: cx9-astra-2-0
+        port: ecpf1
+        pci_address: '0000:01:00.1'
+        network: nico-astra-n2-g0-p1
+      cx9-0-2:
+        source: cx9-astra-2-0
+        port: ecpf2
+        pci_address: '0000:01:00.2'
+        network: nico-astra-n2-g0-p2
+      cx9-0-3:
+        source: cx9-astra-2-0
+        port: ecpf3
+        pci_address: '0000:01:00.3'
+        network: nico-astra-n2-g0-p3
+      cx9-1-0:
+        source: cx9-astra-2-1
+        port: ecpf
+        pci_address: '0000:02:00.0'
+        network: nico-astra-n2-g1-p0
+      cx9-1-1:
+        source: cx9-astra-2-1
+        port: ecpf1
+        pci_address: '0000:02:00.1'
+        network: nico-astra-n2-g1-p1
+      cx9-1-2:
+        source: cx9-astra-2-1
+        port: ecpf2
+        pci_address: '0000:02:00.2'
+        network: nico-astra-n2-g1-p2
+      cx9-1-3:
+        source: cx9-astra-2-1
+        port: ecpf3
+        pci_address: '0000:02:00.3'
+        network: nico-astra-n2-g1-p3
+      cx9-2-0:
+        source: cx9-astra-2-2
+        port: ecpf
+        pci_address: '0000:04:00.0'
+        network: nico-astra-n2-g2-p0
+      cx9-2-1:
+        source: cx9-astra-2-2
+        port: ecpf1
+        pci_address: '0000:04:00.1'
+        network: nico-astra-n2-g2-p1
+      cx9-2-2:
+        source: cx9-astra-2-2
+        port: ecpf2
+        pci_address: '0000:04:00.2'
+        network: nico-astra-n2-g2-p2
+      cx9-2-3:
+        source: cx9-astra-2-2
+        port: ecpf3
+        pci_address: '0000:04:00.3'
+        network: nico-astra-n2-g2-p3
+      cx9-3-0:
+        source: cx9-astra-2-3
+        port: ecpf
+        pci_address: '0000:05:00.0'
+        network: nico-astra-n2-g3-p0
+      cx9-3-1:
+        source: cx9-astra-2-3
+        port: ecpf1
+        pci_address: '0000:05:00.1'
+        network: nico-astra-n2-g3-p1
+      cx9-3-2:
+        source: cx9-astra-2-3
+        port: ecpf2
+        pci_address: '0000:05:00.2'
+        network: nico-astra-n2-g3-p2
+      cx9-3-3:
+        source: cx9-astra-2-3
+        port: ecpf3
+        pci_address: '0000:05:00.3'
+        network: nico-astra-n2-g3-p3
+      cx9-4-0:
+        source: cx9-astra-2-4
+        port: ecpf
+        pci_address: '0000:07:00.0'
+        network: nico-astra-n2-g4-p0
+      cx9-4-1:
+        source: cx9-astra-2-4
+        port: ecpf1
+        pci_address: '0000:07:00.1'
+        network: nico-astra-n2-g4-p1
+      cx9-4-2:
+        source: cx9-astra-2-4
+        port: ecpf2
+        pci_address: '0000:07:00.2'
+        network: nico-astra-n2-g4-p2
+      cx9-4-3:
+        source: cx9-astra-2-4
+        port: ecpf3
+        pci_address: '0000:07:00.3'
+        network: nico-astra-n2-g4-p3
+      cx9-5-0:
+        source: cx9-astra-2-5
+        port: ecpf
+        pci_address: '0000:08:00.0'
+        network: nico-astra-n2-g5-p0
+      cx9-5-1:
+        source: cx9-astra-2-5
+        port: ecpf1
+        pci_address: '0000:08:00.1'
+        network: nico-astra-n2-g5-p1
+      cx9-5-2:
+        source: cx9-astra-2-5
+        port: ecpf2
+        pci_address: '0000:08:00.2'
+        network: nico-astra-n2-g5-p2
+      cx9-5-3:
+        source: cx9-astra-2-5
+        port: ecpf3
+        pci_address: '0000:08:00.3'
+        network: nico-astra-n2-g5-p3
+      cx9-6-0:
+        source: cx9-astra-2-6
+        port: ecpf
+        pci_address: '0000:09:00.0'
+        network: nico-astra-n2-g6-p0
+      cx9-6-1:
+        source: cx9-astra-2-6
+        port: ecpf1
+        pci_address: '0000:09:00.1'
+        network: nico-astra-n2-g6-p1
+      cx9-6-2:
+        source: cx9-astra-2-6
+        port: ecpf2
+        pci_address: '0000:09:00.2'
+        network: nico-astra-n2-g6-p2
+      cx9-6-3:
+        source: cx9-astra-2-6
+        port: ecpf3
+        pci_address: '0000:09:00.3'
+        network: nico-astra-n2-g6-p3
+      cx9-7-0:
+        source: cx9-astra-2-7
+        port: ecpf
+        pci_address: 0000:0a:00.0
+        network: nico-astra-n2-g7-p0
+      cx9-7-1:
+        source: cx9-astra-2-7
+        port: ecpf1
+        pci_address: 0000:0a:00.1
+        network: nico-astra-n2-g7-p1
+      cx9-7-2:
+        source: cx9-astra-2-7
+        port: ecpf2
+        pci_address: 0000:0a:00.2
+        network: nico-astra-n2-g7-p2
+      cx9-7-3:
+        source: cx9-astra-2-7
+        port: ecpf3
+        pci_address: 0000:0a:00.3
+        network: nico-astra-n2-g7-p3
+    allow_egress: true
+    env:
+      DPU_CONTROL_MODE:
+        value: dpf
+      DPU_FACTORY_MAC:
+        value: 02:00:00:02:00:02
+      NICO_CORE_API:
+        value: https://carbide-api.forge.
+      NICO_PXE_URL:
+        value: http://192.168.50.201:8080
+      NICO_DPF_REGISTRY:
+        value: 192.168.50.250:32000
+      NICO_SITE_ADMIN_PREFIX:
+        value: 192.168.49.0/24
+      NICO_SITE_BMC_GATEWAY:
+        value: 192.168.50.1
+    cpu_model: host,sve=off
+    accelerator: kvm
+    disk_model: nvme
+  nico-local-dpf-host-bmc-2:
+    image: nvcr.io/0494871591892252/devtech-core/nico-astra-bmc:local
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    smbios:
+      manufacturer: NICo Local
+      product: Host BMC
+      serial: '2'
+    power_target: nico-local-dpf-host-2
+    nics:
+    - network: nico-local-dpf-oob-underlay
+      mac: 02:00:00:02:00:04
+    allow_egress: true
+    env:
+      BMC_DPU_COUNT:
+        value: '1'
+      BMC_DPU_PSID:
+        value: MT_0000001774
+      BMC_HARDWARE_PROFILE:
+        value: nvidia_dgx_vr
+      BMC_ASTRA_NIC_MACS:
+        value: 02:60:02:00:00:10,02:60:02:01:00:10,02:60:02:02:00:10,02:60:02:03:00:10,02:60:02:04:00:10,02:60:02:05:00:10,02:60:02:06:00:10,02:60:02:07:00:10
+  nico-local-dpf-dpu-bmc-2:
+    image: nvcr.io/0494871591892252/devtech-core/nico-astra-bmc:local
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    smbios:
+      manufacturer: NICo Local
+      product: DPU BMC
+      serial: '2'
+    power_target: nico-local-dpf-dpu-2
+    nics:
+    - network: nico-local-dpf-oob-underlay
+      mac: 02:00:00:02:00:01
+    allow_egress: true
+    env:
+      BMC_HARDWARE_PROFILE:
+        value: nvidia_dgx_vr
+      BMC_DPU_COUNT:
+        value: '1'
+      BMC_DPU_PSID:
+        value: MT_0000001774
+  nico-local-dpf-nvswitch:
+    image: library/nvswitch-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    max_nic_slots: 9
+    nics:
+    - network: nico-local-dpf-oob-underlay
+      mac: 02:72:00:00:00:11
+    - network: nico-local-dpf-nvl-1-1
+      mac: 02:72:00:01:01:01
+    - network: nico-local-dpf-nvl-1-2
+      mac: 02:72:00:01:02:01
+    - network: nico-local-dpf-nvl-1-3
+      mac: 02:72:00:01:03:01
+    - network: nico-local-dpf-nvl-1-4
+      mac: 02:72:00:01:04:01
+    - network: nico-local-dpf-nvl-2-1
+      mac: 02:72:00:02:01:01
+    - network: nico-local-dpf-nvl-2-2
+      mac: 02:72:00:02:02:01
+    - network: nico-local-dpf-nvl-2-3
+      mac: 02:72:00:02:03:01
+    - network: nico-local-dpf-nvl-2-4
+      mac: 02:72:00:02:04:01
+    env:
+      NVSWITCH_CHASSIS_SERIAL:
+        value: NVLOCALRACK01
+      NVSWITCH_SERIAL:
+        value: NVLOCAL-SW-0
+      NVSWITCH_SLOT_NUMBER:
+        value: '19'
+      NVSWITCH_TRAY_INDEX:
+        value: '0'
+      NVSWITCH_INVENTORY_JSON:
+        value: '{"compute_nodes":[{"chassis_serial":"NVLOCALRACK01","slot_number":1,"tray_index":0,"host_id":1,"gpus":[{"uid":"0x39029271ff327e5f","module_id":1,"link_mac":"02:72:00:01:01:01"},{"uid":"0xb205be8e00f57d3a","module_id":2,"link_mac":"02:72:00:01:02:01"},{"uid":"0xa4f14ca866d53e9d","module_id":3,"link_mac":"02:72:00:01:03:01"},{"uid":"0x8b5d216d0b5ada4d","module_id":4,"link_mac":"02:72:00:01:04:01"}]},{"chassis_serial":"NVLOCALRACK01","slot_number":2,"tray_index":1,"host_id":1,"gpus":[{"uid":"0xe1d7a9153a8deced","module_id":1,"link_mac":"02:72:00:02:01:01"},{"uid":"0xa6babb51e4e04ff1","module_id":2,"link_mac":"02:72:00:02:02:01"},{"uid":"0xa08dd9ae0ddece91","module_id":3,"link_mac":"02:72:00:02:03:01"},{"uid":"0x3916e13f22a9b97e","module_id":4,"link_mac":"02:72:00:02:04:01"}]}]}'
+      NVOS_ADMIN_PASSWORD:
+        value: Nvos-Adm1n
+      NVOS_MGMT_MAC:
+        value: 02:72:00:00:00:11
+      NVOS_MGMT_ADDRESS:
+        value: 192.168.50.161/24
+      NVOS_MGMT_GATEWAY:
+        value: 192.168.50.250
+    wait_ready: true
+    ready_timeout: 10m
+  nico-local-dpf-nvswitch-bmc:
+    image: nico-local-dpf/nvswitch-bmc:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    power_target: nico-local-dpf-nvswitch
+    depends_on:
+    - nico-local-dpf-nvswitch
+    nics:
+    - network: nico-local-dpf-oob-underlay
+      mac: 02:72:00:00:00:10
+    env:
+      BMC_HARDWARE_PROFILE:
+        value: nvidia_switch_nd5200_ld
+      BMC_MACHINE_ROLE:
+        value: host
+      BMC_INSTANCE_INDEX:
+        value: '19'
+      BMC_DPU_COUNT:
+        value: '0'
+      BMC_MGMT_MAC:
+        value: 02:72:00:00:00:10
+      BMC_MGMT_ADDRESS:
+        value: 192.168.50.160/24
+    wait_ready: true
+    ready_timeout: 20m
