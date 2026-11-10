@@ -1,0 +1,58 @@
+--- a/crates/bmc-mock/src/hw/dgx_vr_nvl.rs
++++ b/crates/bmc-mock/src/hw/dgx_vr_nvl.rs
+@@ -158,7 +158,7 @@
+                                 redfish::ethernet_interface::builder(
+                                     &redfish::ethernet_interface::system_resource(
+                                         system_id,
+-                                        &format!("CX_NIC_{index}_Port_0"),
++                                        &format!("NIC_0_C{}_{}", (index / 2) * 2 + 1, index % 2 + 1),
+                                     ),
+                                 )
+                                 .mac_address(*mac)
+@@ -222,7 +222,7 @@
+             .chain(self.astra_nic_macs.iter().enumerate().map(|(index, _)| {
+                 let id = format!("CX_{index}");
+                 let adapter = redfish::network_adapter::builder(
+-                    &redfish::network_adapter::chassis_resource(&id, &format!("CX_NIC_{index}")),
++                    &redfish::network_adapter::chassis_resource(&id, "NIC_0"),
+                 )
+                 .model("ConnectX-9")
+                 .manufacturer("NVIDIA")
+--- a/crates/bmc-mock/src/redfish/chassis.rs
++++ b/crates/bmc-mock/src/redfish/chassis.rs
+@@ -842,7 +842,7 @@
+             let (status, interface) = request(
+                 &router,
+                 "GET",
+-                &format!("/redfish/v1/Systems/System_0/EthernetInterfaces/CX_NIC_{index}_Port_0"),
++                &format!("/redfish/v1/Systems/System_0/EthernetInterfaces/NIC_0_C{}_{}", (index / 2) * 2 + 1, index % 2 + 1),
+                 Value::Null,
+             )
+             .await;
+@@ -858,7 +858,7 @@
+             assert_eq!(status, StatusCode::OK);
+             assert_eq!(chassis["Model"], "ConnectX-9");
+         }
+-        let adapter = "/redfish/v1/Chassis/CX_0/NetworkAdapters/CX_NIC_0";
++        let adapter = "/redfish/v1/Chassis/CX_0/NetworkAdapters/NIC_0";
+         let settings = format!("{adapter}/Settings");
+         assert_eq!(
+             request(&router, "GET", adapter, Value::Null).await.1["Oem"]["Nvidia"]["EastWestControlEnabled"],
+@@ -884,7 +884,7 @@
+                 request(
+                     &router,
+                     "GET",
+-                    "/redfish/v1/Chassis/CX_1/NetworkAdapters/CX_NIC_1",
++                    "/redfish/v1/Chassis/CX_1/NetworkAdapters/NIC_0",
+                     Value::Null
+                 )
+                 .await
+@@ -907,7 +907,7 @@
+             request(
+                 &router,
+                 "PATCH",
+-                "/redfish/v1/Chassis/CX_2/NetworkAdapters/CX_NIC_2/Settings",
++                "/redfish/v1/Chassis/CX_2/NetworkAdapters/NIC_2/Settings",
+                 json!({"Oem":{"Nvidia":{"EastWestControlEnabled":true}}})
+             )
+             .await

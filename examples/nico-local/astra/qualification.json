@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-09",
+  "scope": "Retained Spark4 Nico-managed ASTRA functional and RDMA WRITE probes; parser-fields-20261109 build",
+  "upstreamPhysicalSuiteRerun": false,
+  "hosts": 2,
+  "cx9BoardsPerHost": 8,
+  "planesPerBoard": 4,
+  "functionsPerDPU": 32,
+  "dpf": "v26.8.0",
+  "nicoReview": "https://github.com/acwrenn-nv/infra-controller/pull/1",
+  "bf4ImageDigest": "sha256:50c91c255290a5c21417f2b2a79f77dc37f9ab3fa6f8db2cffc0382c97487cff",
+  "cx9ImageDigest": "sha256:4e78f4672bf79f80ead9f2363bd60862fa1f5bf40253e1b653b187819a4fbbfe",
+  "bf4BidirectionalHTTPAndFullMTUICMP": true,
+  "cx9BidirectionalHTTPAndFullMTUIPairs": 8,
+  "postConvergenceICMP": {
+    "sent": 48,
+    "received": 48
+  },
+  "notValidated": [
+    "third-host isolation",
+    "ACL/security-group enforcement",
+    "GPU direct memory",
+    "RDMA READ/SEND/atomics",
+    "BF4 secondary-uplink redundancy",
+    "cold deployment from these packaged assets",
+    "this MR head deployed after merging main"
+  ],
+  "workarounds": [
+    "HBN p0 weight100 runtime preference",
+    "temporary32GiB host swap",
+    "duplicate SF MAC pairs corrected with devlink, failed Weave pod restarted and DHCP renewed; durable fix unresolved"
+  ],
+  "healthCaveat": "34/34 DPU cluster pods Ready; DPF Ready with OperationalReady false and older noncritical pod warnings; no readiness bypass.",
+  "rdmaWrite": {
+    "railPairs": 8,
+    "directions": 2,
+    "messageBytes": [
+      256,
+      4097,
+      65536
+    ],
+    "iterationsPerCase": 64,
+    "payloadComparisonsPassed": 48,
+    "writes": 3072
+  },
+  "throughput": {
+    "unit": "Mbit/s",
+    "samples": 8,
+    "sequentialRails": true,
+    "aggregate": false,
+    "secondsPerSample": 5,
+    "messageBytes": 65536,
+    "queuePairs": 1,
+    "mean": 65.190625,
+    "physicalThresholdPassed": false,
+    "physicalThresholdFailureAccepted": true,
+    "causalSpeedupEstablished": false
+  },
+  "excludedExperiment": "Later uncommitted refill scheduling experiment passed payload checks but showed no throughput gain (24 sequential samples: 59.316917 before, 56.098583 after Mbit/s). Not included in the device pin."
+}

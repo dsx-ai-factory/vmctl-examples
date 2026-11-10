@@ -1,0 +1,1142 @@
+{
+  "1": [
+    {
+      "mac_address": "02:60:01:00:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-1-L1",
+      "logical_ifname": "eth_r0_p0",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.96.0.212",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.96.0.213",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A53",
+        "hw_plane": 0,
+        "pci_address": "0000:01:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:01:00:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-1-L2",
+      "logical_ifname": "eth_r0_p1",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A53",
+        "hw_plane": 1,
+        "pci_address": "0000:01:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:01:00:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-1-L3",
+      "logical_ifname": "eth_r0_p2",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A53",
+        "hw_plane": 2,
+        "pci_address": "0000:01:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:01:00:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-1-L4",
+      "logical_ifname": "eth_r0_p3",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A53",
+        "hw_plane": 3,
+        "pci_address": "0000:01:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:01:01:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-2-L1",
+      "logical_ifname": "eth_r0_p4",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.104.0.212",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.104.0.213",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A56",
+        "hw_plane": 0,
+        "pci_address": "0000:02:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:01:01:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-2-L2",
+      "logical_ifname": "eth_r0_p5",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A56",
+        "hw_plane": 1,
+        "pci_address": "0000:02:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:01:01:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-2-L3",
+      "logical_ifname": "eth_r0_p6",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A56",
+        "hw_plane": 2,
+        "pci_address": "0000:02:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:01:01:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-2-L4",
+      "logical_ifname": "eth_r0_p7",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A56",
+        "hw_plane": 3,
+        "pci_address": "0000:02:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:01:02:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-1-L1",
+      "logical_ifname": "eth_r1_p0",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.97.0.212",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.97.0.213",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A43",
+        "hw_plane": 0,
+        "pci_address": "0000:04:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:01:02:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-1-L2",
+      "logical_ifname": "eth_r1_p1",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A43",
+        "hw_plane": 1,
+        "pci_address": "0000:04:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:01:02:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-1-L3",
+      "logical_ifname": "eth_r1_p2",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A43",
+        "hw_plane": 2,
+        "pci_address": "0000:04:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:01:02:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-1-L4",
+      "logical_ifname": "eth_r1_p3",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A43",
+        "hw_plane": 3,
+        "pci_address": "0000:04:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:01:03:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-2-L1",
+      "logical_ifname": "eth_r1_p4",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.105.0.212",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.105.0.213",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A46",
+        "hw_plane": 0,
+        "pci_address": "0000:05:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:01:03:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-2-L2",
+      "logical_ifname": "eth_r1_p5",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A46",
+        "hw_plane": 1,
+        "pci_address": "0000:05:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:01:03:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-2-L3",
+      "logical_ifname": "eth_r1_p6",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A46",
+        "hw_plane": 2,
+        "pci_address": "0000:05:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:01:03:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-2-L4",
+      "logical_ifname": "eth_r1_p7",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A46",
+        "hw_plane": 3,
+        "pci_address": "0000:05:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:01:04:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-1-L1",
+      "logical_ifname": "eth_r2_p0",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.98.0.212",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.98.0.213",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A13",
+        "hw_plane": 0,
+        "pci_address": "0000:07:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:01:04:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-1-L2",
+      "logical_ifname": "eth_r2_p1",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A13",
+        "hw_plane": 1,
+        "pci_address": "0000:07:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:01:04:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-1-L3",
+      "logical_ifname": "eth_r2_p2",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A13",
+        "hw_plane": 2,
+        "pci_address": "0000:07:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:01:04:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-1-L4",
+      "logical_ifname": "eth_r2_p3",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A13",
+        "hw_plane": 3,
+        "pci_address": "0000:07:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:01:05:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-2-L1",
+      "logical_ifname": "eth_r2_p4",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.106.0.212",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.106.0.213",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A16",
+        "hw_plane": 0,
+        "pci_address": "0000:08:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:01:05:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-2-L2",
+      "logical_ifname": "eth_r2_p5",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A16",
+        "hw_plane": 1,
+        "pci_address": "0000:08:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:01:05:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-2-L3",
+      "logical_ifname": "eth_r2_p6",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A16",
+        "hw_plane": 2,
+        "pci_address": "0000:08:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:01:05:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-2-L4",
+      "logical_ifname": "eth_r2_p7",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A16",
+        "hw_plane": 3,
+        "pci_address": "0000:08:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:01:06:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-1-L1",
+      "logical_ifname": "eth_r3_p0",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.99.0.212",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.99.0.213",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A3",
+        "hw_plane": 0,
+        "pci_address": "0000:09:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:01:06:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-1-L2",
+      "logical_ifname": "eth_r3_p1",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A3",
+        "hw_plane": 1,
+        "pci_address": "0000:09:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:01:06:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-1-L3",
+      "logical_ifname": "eth_r3_p2",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A3",
+        "hw_plane": 2,
+        "pci_address": "0000:09:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:01:06:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-1-L4",
+      "logical_ifname": "eth_r3_p3",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A3",
+        "hw_plane": 3,
+        "pci_address": "0000:09:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:01:07:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-2-L1",
+      "logical_ifname": "eth_r3_p4",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.107.0.212",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.107.0.213",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A6",
+        "hw_plane": 0,
+        "pci_address": "0000:0a:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:01:07:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-2-L2",
+      "logical_ifname": "eth_r3_p5",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A6",
+        "hw_plane": 1,
+        "pci_address": "0000:0a:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:01:07:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-2-L3",
+      "logical_ifname": "eth_r3_p6",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A6",
+        "hw_plane": 2,
+        "pci_address": "0000:0a:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:01:07:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-2-L4",
+      "logical_ifname": "eth_r3_p7",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000010003",
+        "group_id": "A6",
+        "hw_plane": 3,
+        "pci_address": "0000:0a:00.3",
+        "phys_port_name": "p3"
+      }
+    }
+  ],
+  "2": [
+    {
+      "mac_address": "02:60:02:00:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-1-L1",
+      "logical_ifname": "eth_r0_p0",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.96.0.214",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.96.0.215",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A53",
+        "hw_plane": 0,
+        "pci_address": "0000:01:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:02:00:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-1-L2",
+      "logical_ifname": "eth_r0_p1",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A53",
+        "hw_plane": 1,
+        "pci_address": "0000:01:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:02:00:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-1-L3",
+      "logical_ifname": "eth_r0_p2",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A53",
+        "hw_plane": 2,
+        "pci_address": "0000:01:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:02:00:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-1-L4",
+      "logical_ifname": "eth_r0_p3",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A53",
+        "hw_plane": 3,
+        "pci_address": "0000:01:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:02:01:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-2-L1",
+      "logical_ifname": "eth_r0_p4",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.104.0.214",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.104.0.215",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A56",
+        "hw_plane": 0,
+        "pci_address": "0000:02:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:02:01:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-2-L2",
+      "logical_ifname": "eth_r0_p5",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A56",
+        "hw_plane": 1,
+        "pci_address": "0000:02:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:02:01:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-2-L3",
+      "logical_ifname": "eth_r0_p6",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A56",
+        "hw_plane": 2,
+        "pci_address": "0000:02:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:02:01:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C1-2-L4",
+      "logical_ifname": "eth_r0_p7",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A56",
+        "hw_plane": 3,
+        "pci_address": "0000:02:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:02:02:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-1-L1",
+      "logical_ifname": "eth_r1_p0",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.97.0.214",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.97.0.215",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A43",
+        "hw_plane": 0,
+        "pci_address": "0000:04:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:02:02:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-1-L2",
+      "logical_ifname": "eth_r1_p1",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A43",
+        "hw_plane": 1,
+        "pci_address": "0000:04:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:02:02:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-1-L3",
+      "logical_ifname": "eth_r1_p2",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A43",
+        "hw_plane": 2,
+        "pci_address": "0000:04:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:02:02:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-1-L4",
+      "logical_ifname": "eth_r1_p3",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A43",
+        "hw_plane": 3,
+        "pci_address": "0000:04:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:02:03:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-2-L1",
+      "logical_ifname": "eth_r1_p4",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.105.0.214",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.105.0.215",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A46",
+        "hw_plane": 0,
+        "pci_address": "0000:05:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:02:03:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-2-L2",
+      "logical_ifname": "eth_r1_p5",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A46",
+        "hw_plane": 1,
+        "pci_address": "0000:05:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:02:03:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-2-L3",
+      "logical_ifname": "eth_r1_p6",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A46",
+        "hw_plane": 2,
+        "pci_address": "0000:05:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:02:03:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C3-2-L4",
+      "logical_ifname": "eth_r1_p7",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A46",
+        "hw_plane": 3,
+        "pci_address": "0000:05:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:02:04:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-1-L1",
+      "logical_ifname": "eth_r2_p0",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.98.0.214",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.98.0.215",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A13",
+        "hw_plane": 0,
+        "pci_address": "0000:07:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:02:04:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-1-L2",
+      "logical_ifname": "eth_r2_p1",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A13",
+        "hw_plane": 1,
+        "pci_address": "0000:07:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:02:04:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-1-L3",
+      "logical_ifname": "eth_r2_p2",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A13",
+        "hw_plane": 2,
+        "pci_address": "0000:07:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:02:04:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-1-L4",
+      "logical_ifname": "eth_r2_p3",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A13",
+        "hw_plane": 3,
+        "pci_address": "0000:07:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:02:05:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-2-L1",
+      "logical_ifname": "eth_r2_p4",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.106.0.214",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.106.0.215",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A16",
+        "hw_plane": 0,
+        "pci_address": "0000:08:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:02:05:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-2-L2",
+      "logical_ifname": "eth_r2_p5",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A16",
+        "hw_plane": 1,
+        "pci_address": "0000:08:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:02:05:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-2-L3",
+      "logical_ifname": "eth_r2_p6",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A16",
+        "hw_plane": 2,
+        "pci_address": "0000:08:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:02:05:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C5-2-L4",
+      "logical_ifname": "eth_r2_p7",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A16",
+        "hw_plane": 3,
+        "pci_address": "0000:08:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:02:06:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-1-L1",
+      "logical_ifname": "eth_r3_p0",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.99.0.214",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.99.0.215",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A3",
+        "hw_plane": 0,
+        "pci_address": "0000:09:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:02:06:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-1-L2",
+      "logical_ifname": "eth_r3_p1",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A3",
+        "hw_plane": 1,
+        "pci_address": "0000:09:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:02:06:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-1-L3",
+      "logical_ifname": "eth_r3_p2",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A3",
+        "hw_plane": 2,
+        "pci_address": "0000:09:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:02:06:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-1-L4",
+      "logical_ifname": "eth_r3_p3",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A3",
+        "hw_plane": 3,
+        "pci_address": "0000:09:00.3",
+        "phys_port_name": "p3"
+      }
+    },
+    {
+      "mac_address": "02:60:02:07:00:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-2-L1",
+      "logical_ifname": "eth_r3_p4",
+      "ip_allocation": "fixed",
+      "fixed_ip": "100.107.0.214",
+      "fixed_mask": "255.255.255.254",
+      "fixed_gateway": "100.107.0.215",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A6",
+        "hw_plane": 0,
+        "pci_address": "0000:0a:00.0",
+        "phys_port_name": "p0"
+      }
+    },
+    {
+      "mac_address": "02:60:02:07:00:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-2-L2",
+      "logical_ifname": "eth_r3_p5",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A6",
+        "hw_plane": 1,
+        "pci_address": "0000:0a:00.1",
+        "phys_port_name": "p1"
+      }
+    },
+    {
+      "mac_address": "02:60:02:07:80:10",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-2-L3",
+      "logical_ifname": "eth_r3_p6",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A6",
+        "hw_plane": 2,
+        "pci_address": "0000:0a:00.2",
+        "phys_port_name": "p2"
+      }
+    },
+    {
+      "mac_address": "02:60:02:07:80:50",
+      "role": "host",
+      "nic_type": "CX9",
+      "primary": false,
+      "physical_ifname": "C7-2-L4",
+      "logical_ifname": "eth_r3_p7",
+      "ip_allocation": "dynamic",
+      "network_segment_type": 2,
+      "astra_placement": {
+        "dpu_serial_number": "MT020000020003",
+        "group_id": "A6",
+        "hw_plane": 3,
+        "pci_address": "0000:0a:00.3",
+        "phys_port_name": "p3"
+      }
+    }
+  ]
+}

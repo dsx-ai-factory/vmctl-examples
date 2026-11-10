@@ -1,0 +1,244 @@
+--- a/crates/bmc-mock/src/redfish/chassis.rs
++++ b/crates/bmc-mock/src/redfish/chassis.rs
+@@ -16,6 +16,8 @@
+  */
+ 
+ use std::borrow::Cow;
++use std::collections::BTreeMap;
++use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+ 
+ use axum::extract::{Path, State};
+ use axum::response::Response;
+@@ -61,7 +63,7 @@
+     const POWER_SUPPLY_ID: &str = "{power_supply_id}";
+     const LEAK_DETECTOR_ID: &str = "{leak_detector_id}";
+     r.route(&collection().odata_id, get(get_chassis_collection::<C>))
+-        .route(&resource(CHASSIS_ID).odata_id, get(get_chassis::<C>))
++        .route(&resource(CHASSIS_ID).odata_id, get(get_chassis::<C>).patch(patch_chassis::<C>))
+         .route("/redfish/v1/Chassis/{chassis_id}/Actions/Oem/NvidiaChassis.AuxPowerReset",
+             post(redfish::oem::nvidia::bluefield::chassis_aux_reset::<C>))
+         .route(
+@@ -144,6 +146,8 @@
+ }
+ 
+ pub(crate) struct SingleChassisConfig {
++    /// Initial onboard management access, or None when unsupported.
++    pub(crate) host_management_network_access: Option<bool>,
+     pub(crate) nvidia_firmware_copy: bool,
+     pub(crate) asset_tag: Option<Cow<'static, str>>,
+     /// Configured target system for NVIDIA's ARM-only reset action; None means unsupported.
+@@ -174,6 +178,7 @@
+     // with defaults.
+     pub(crate) fn defaults() -> SingleChassisConfig {
+         Self {
++            host_management_network_access: None,
+             nvidia_firmware_copy: false,
+             asset_tag: None,
+             nvidia_aux_reset_system: None,
+@@ -222,18 +227,28 @@
+             .find(|c| c.config.id.as_ref() == chassis_id)
+     }
+ 
++    pub(crate) fn host_management_handles(&self) -> BTreeMap<String, Arc<AtomicBool>> {
++        self.chassis.iter().filter_map(|c| c.host_management_network_access.as_ref()
++            .map(|v| (c.config.id.to_string(), v.clone()))).collect()
++    }
++
+     pub(crate) fn iter(&self) -> impl Iterator<Item = &SingleChassisState> {
+         self.chassis.iter()
+     }
+ }
+ 
+ pub(crate) struct SingleChassisState {
++    host_management_network_access: Option<Arc<AtomicBool>>,
+     pub(crate) config: SingleChassisConfig,
+ }
+ 
+ impl SingleChassisState {
+     fn new(config: SingleChassisConfig) -> Self {
+-        Self { config }
++        Self {
++            host_management_network_access: config.host_management_network_access
++                .map(|v| Arc::new(AtomicBool::new(v))),
++            config,
++        }
+     }
+ 
+     pub(crate) fn pcie_devices_resources(&self) -> Vec<redfish::Resource<'static>> {
+@@ -379,7 +394,32 @@
+     } else {
+         value
+     };
++    let value = if let Some(access) = &chassis_state.host_management_network_access {
++        value.patch(json!({"Oem":{"Nvidia":{"HostManagementNetworkAccess":access.load(Ordering::Relaxed)}}}))
++    } else { value };
+     value.into_ok_response()
++}
++
++async fn patch_chassis<C: Callbacks>(
++    State(state): State<BmcState<C>>,
++    Path(chassis_id): Path<String>,
++    Json(body): Json<serde_json::Value>,
++) -> Response {
++    let Some(chassis) = state.chassis_state.find(&chassis_id) else {
++        return http::not_found();
++    };
++    let Some(access) = &chassis.host_management_network_access else {
++        return http::redfish_error(axum::http::StatusCode::METHOD_NOT_ALLOWED,
++            "chassis does not support HostManagementNetworkAccess");
++    };
++    let Some(enabled) = body.pointer("/Oem/Nvidia/HostManagementNetworkAccess").and_then(serde_json::Value::as_bool) else {
++        return http::bad_request("HostManagementNetworkAccess must be a boolean");
++    };
++    if body != json!({"Oem":{"Nvidia":{"HostManagementNetworkAccess":enabled}}}) {
++        return http::bad_request("unsupported chassis property");
++    }
++    access.store(enabled, Ordering::Relaxed);
++    json!({}).into_ok_response()
+ }
+ 
+ async fn get_chassis_network_adapters<C: Callbacks>(
+@@ -813,6 +853,50 @@
+             status,
+             serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+         )
++    }
++
++    #[tokio::test]
++    async fn astra_onboard_management_roundtrip_and_persistence() {
++        let machine = host_info(HardwareType::NvidiaDgxVr);
++        let make = || crate::machine_router(&machine, Arc::new(TestCallbacks::default()),
++            "onboard-test".into(), false, MachineRouterOptions::default());
++        let (router, state) = make();
++        let path = "/redfish/v1/Chassis/SMM_0";
++        let pointer = "/Oem/Nvidia/HostManagementNetworkAccess";
++        assert_eq!(request(&router, "GET", path, Value::Null).await.1.pointer(pointer), Some(&json!(true)));
++        let members = request(&router, "GET", "/redfish/v1/Chassis", Value::Null).await.1;
++        assert!(members["Members"].as_array().unwrap().iter().any(|m| m["@odata.id"] == path));
++        for enabled in [false, true, true, false] {
++            let payload = json!({"Oem":{"Nvidia":{"HostManagementNetworkAccess":enabled}}});
++            assert_eq!(request(&router, "PATCH", path, payload).await.0, StatusCode::OK);
++            assert_eq!(request(&router, "GET", path, Value::Null).await.1.pointer(pointer), Some(&json!(enabled)));
++        }
++        for body in [json!({}), json!({"Oem":{"Nvidia":{"HostManagementNetworkAccess":"false"}}}),
++            json!({"Oem":{"Nvidia":{"HostManagementNetworkAccess":null}}}),
++            json!({"Oem":{"Nvidia":{"HostManagementNetworkAccess":true,"Unknown":1}}})] {
++            assert_eq!(request(&router, "PATCH", path, body).await.0, StatusCode::BAD_REQUEST);
++            assert_eq!(request(&router, "GET", path, Value::Null).await.1.pointer(pointer), Some(&json!(false)));
++        }
++        let payload = json!({"Oem":{"Nvidia":{"HostManagementNetworkAccess":true}}});
++        assert_eq!(request(&router, "PATCH", "/redfish/v1/Chassis/missing", payload.clone()).await.0, StatusCode::NOT_FOUND);
++        assert_eq!(request(&router, "PATCH", "/redfish/v1/Chassis/BMC_0", payload).await.0, StatusCode::METHOD_NOT_ALLOWED);
++        let snapshot = state.persisted();
++        assert_eq!(state.snapshot_source().persisted().unwrap(), snapshot);
++        let encoded = serde_json::to_value(&snapshot).unwrap();
++        assert_eq!(encoded["host_management"]["SMM_0"], false);
++        let (restarted, restored) = make();
++        restored.restore_persisted(&serde_json::from_value(encoded.clone()).unwrap()).unwrap();
++        assert_eq!(request(&restarted, "GET", path, Value::Null).await.1.pointer(pointer), Some(&json!(false)));
++        // Old account snapshots remain loadable and retain the profile default.
++        let mut legacy = encoded.clone();
++        legacy.as_object_mut().unwrap().remove("host_management");
++        let (_, fresh) = make();
++        fresh.restore_persisted(&serde_json::from_value(legacy).unwrap()).unwrap();
++        assert_eq!(serde_json::to_value(fresh.persisted()).unwrap()["host_management"]["SMM_0"], true);
++        let mut invalid = encoded;
++        invalid["host_management"] = json!({"missing":false});
++        assert!(fresh.restore_persisted(&serde_json::from_value(invalid).unwrap()).is_err());
++        assert_eq!(serde_json::to_value(fresh.persisted()).unwrap()["host_management"]["SMM_0"], true);
+     }
+ 
+     #[tokio::test]
+--- a/crates/bmc-mock/src/hw/dgx_vr_nvl.rs
++++ b/crates/bmc-mock/src/hw/dgx_vr_nvl.rs
+@@ -189,6 +189,13 @@
+         redfish::chassis::ChassisConfig {
+             chassis: vec![
+                 redfish::chassis::SingleChassisConfig {
++                    id: "SMM_0".into(),
++                    chassis_type: "Module".into(),
++                    manufacturer: Some("NVIDIA".into()),
++                    host_management_network_access: Some(true),
++                    ..redfish::chassis::SingleChassisConfig::defaults()
++                },
++                redfish::chassis::SingleChassisConfig {
+                     id: "BMC_0".into(),
+                     chassis_type: "Module".into(),
+                     nvidia_aux_reset_system: Some("System_0"),
+--- a/crates/bmc-mock/src/persistence.rs
++++ b/crates/bmc-mock/src/persistence.rs
+@@ -35,6 +35,8 @@
+     accounts: Vec<PersistedAccount>,
+     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+     secure_boot: BTreeMap<String, bool>,
++    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
++    host_management: BTreeMap<String, bool>,
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     certificates: Option<crate::redfish::certificate_service::Snapshot>,
+ }
+@@ -62,6 +64,9 @@
+         {
+             return Err(PersistenceError::Invalid("invalid secure boot system IDs"));
+         }
++        if self.host_management.len() > 128 || self.host_management.keys().any(|id| id.is_empty() || id.len() > 128) {
++            return Err(PersistenceError::Invalid("invalid host management chassis IDs"));
++        }
+         if let Some(snapshot) = &self.certificates {
+             snapshot
+                 .validate()
+@@ -76,6 +81,7 @@
+ pub struct BmcSnapshotSource {
+     accounts: Weak<AccountServiceState>,
+     secure_boot: BTreeMap<String, Weak<AtomicBool>>,
++    host_management: BTreeMap<String, Weak<AtomicBool>>,
+     certificates: Option<Weak<crate::redfish::certificate_service::CertificateState>>,
+ }
+ 
+@@ -94,6 +100,8 @@
+                         .map(|v| (id.clone(), v.load(Ordering::Relaxed)))
+                 })
+                 .collect(),
++            host_management: self.host_management.iter().filter_map(|(id, value)|
++                value.upgrade().map(|v| (id.clone(), v.load(Ordering::Relaxed)))).collect(),
+             certificates: self
+                 .certificates
+                 .as_ref()
+@@ -115,6 +123,8 @@
+                 .into_iter()
+                 .map(|(id, value)| (id, value.load(Ordering::Relaxed)))
+                 .collect(),
++            host_management: self.chassis_state.host_management_handles().into_iter()
++                .map(|(id, v)| (id, v.load(Ordering::Relaxed))).collect(),
+             certificates: self.certificates.as_ref().map(|c| c.snapshot()),
+         }
+     }
+@@ -128,6 +138,8 @@
+                 .into_iter()
+                 .map(|(id, value)| (id, Arc::downgrade(&value)))
+                 .collect(),
++            host_management: self.chassis_state.host_management_handles().into_iter()
++                .map(|(id, v)| (id, Arc::downgrade(&v))).collect(),
+             certificates: self.certificates.as_ref().map(Arc::downgrade),
+         }
+     }
+@@ -135,6 +147,10 @@
+     /// A validation failure leaves all live accounts unchanged.
+     pub fn restore_persisted(&self, snapshot: &PersistedBmcState) -> Result<(), PersistenceError> {
+         snapshot.validate()?;
++        let host_management = self.chassis_state.host_management_handles();
++        if snapshot.host_management.keys().any(|id| !host_management.contains_key(id)) {
++            return Err(PersistenceError::Invalid("host management chassis unsupported"));
++        }
+         let secure_boot = self.system_state.secure_boot_handles();
+         if snapshot
+             .secure_boot
+@@ -152,6 +168,9 @@
+         }
+         self.account_service_state
+             .restore_accounts(&snapshot.accounts);
++        for (id, enabled) in &snapshot.host_management {
++            host_management[id].store(*enabled, Ordering::Relaxed);
++        }
+         for (id, enabled) in &snapshot.secure_boot {
+             secure_boot[id].store(*enabled, Ordering::Relaxed);
+         }

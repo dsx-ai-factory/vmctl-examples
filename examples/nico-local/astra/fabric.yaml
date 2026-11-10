@@ -1,0 +1,285 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+name: nico-astra-fabric
+networks:
+  nico-astra-n1-g0-p0:
+    mtu: 9216
+  nico-astra-n1-g0-p1:
+    mtu: 9216
+  nico-astra-n1-g0-p2:
+    mtu: 9216
+  nico-astra-n1-g0-p3:
+    mtu: 9216
+  nico-astra-n1-g1-p0:
+    mtu: 9216
+  nico-astra-n1-g1-p1:
+    mtu: 9216
+  nico-astra-n1-g1-p2:
+    mtu: 9216
+  nico-astra-n1-g1-p3:
+    mtu: 9216
+  nico-astra-n1-g2-p0:
+    mtu: 9216
+  nico-astra-n1-g2-p1:
+    mtu: 9216
+  nico-astra-n1-g2-p2:
+    mtu: 9216
+  nico-astra-n1-g2-p3:
+    mtu: 9216
+  nico-astra-n1-g3-p0:
+    mtu: 9216
+  nico-astra-n1-g3-p1:
+    mtu: 9216
+  nico-astra-n1-g3-p2:
+    mtu: 9216
+  nico-astra-n1-g3-p3:
+    mtu: 9216
+  nico-astra-n1-g4-p0:
+    mtu: 9216
+  nico-astra-n1-g4-p1:
+    mtu: 9216
+  nico-astra-n1-g4-p2:
+    mtu: 9216
+  nico-astra-n1-g4-p3:
+    mtu: 9216
+  nico-astra-n1-g5-p0:
+    mtu: 9216
+  nico-astra-n1-g5-p1:
+    mtu: 9216
+  nico-astra-n1-g5-p2:
+    mtu: 9216
+  nico-astra-n1-g5-p3:
+    mtu: 9216
+  nico-astra-n1-g6-p0:
+    mtu: 9216
+  nico-astra-n1-g6-p1:
+    mtu: 9216
+  nico-astra-n1-g6-p2:
+    mtu: 9216
+  nico-astra-n1-g6-p3:
+    mtu: 9216
+  nico-astra-n1-g7-p0:
+    mtu: 9216
+  nico-astra-n1-g7-p1:
+    mtu: 9216
+  nico-astra-n1-g7-p2:
+    mtu: 9216
+  nico-astra-n1-g7-p3:
+    mtu: 9216
+  nico-astra-n2-g0-p0:
+    mtu: 9216
+  nico-astra-n2-g0-p1:
+    mtu: 9216
+  nico-astra-n2-g0-p2:
+    mtu: 9216
+  nico-astra-n2-g0-p3:
+    mtu: 9216
+  nico-astra-n2-g1-p0:
+    mtu: 9216
+  nico-astra-n2-g1-p1:
+    mtu: 9216
+  nico-astra-n2-g1-p2:
+    mtu: 9216
+  nico-astra-n2-g1-p3:
+    mtu: 9216
+  nico-astra-n2-g2-p0:
+    mtu: 9216
+  nico-astra-n2-g2-p1:
+    mtu: 9216
+  nico-astra-n2-g2-p2:
+    mtu: 9216
+  nico-astra-n2-g2-p3:
+    mtu: 9216
+  nico-astra-n2-g3-p0:
+    mtu: 9216
+  nico-astra-n2-g3-p1:
+    mtu: 9216
+  nico-astra-n2-g3-p2:
+    mtu: 9216
+  nico-astra-n2-g3-p3:
+    mtu: 9216
+  nico-astra-n2-g4-p0:
+    mtu: 9216
+  nico-astra-n2-g4-p1:
+    mtu: 9216
+  nico-astra-n2-g4-p2:
+    mtu: 9216
+  nico-astra-n2-g4-p3:
+    mtu: 9216
+  nico-astra-n2-g5-p0:
+    mtu: 9216
+  nico-astra-n2-g5-p1:
+    mtu: 9216
+  nico-astra-n2-g5-p2:
+    mtu: 9216
+  nico-astra-n2-g5-p3:
+    mtu: 9216
+  nico-astra-n2-g6-p0:
+    mtu: 9216
+  nico-astra-n2-g6-p1:
+    mtu: 9216
+  nico-astra-n2-g6-p2:
+    mtu: 9216
+  nico-astra-n2-g6-p3:
+    mtu: 9216
+  nico-astra-n2-g7-p0:
+    mtu: 9216
+  nico-astra-n2-g7-p1:
+    mtu: 9216
+  nico-astra-n2-g7-p2:
+    mtu: 9216
+  nico-astra-n2-g7-p3:
+    mtu: 9216
+vms:
+  nico-astra-fabric-0:
+    image: library/ubuntu-24.04-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    cpus: 2
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    memory_mib: 2048
+    allow_egress: true
+    max_nic_slots: 33
+    nics:
+    - network: default
+    - network: nico-astra-n1-g0-p0
+      mac: 02:61:01:00:00:01
+    - network: nico-astra-n1-g0-p1
+      mac: 02:61:01:00:01:01
+    - network: nico-astra-n1-g0-p2
+      mac: 02:61:01:00:02:01
+    - network: nico-astra-n1-g0-p3
+      mac: 02:61:01:00:03:01
+    - network: nico-astra-n1-g1-p0
+      mac: 02:61:01:01:00:01
+    - network: nico-astra-n1-g1-p1
+      mac: 02:61:01:01:01:01
+    - network: nico-astra-n1-g1-p2
+      mac: 02:61:01:01:02:01
+    - network: nico-astra-n1-g1-p3
+      mac: 02:61:01:01:03:01
+    - network: nico-astra-n1-g2-p0
+      mac: 02:61:01:02:00:01
+    - network: nico-astra-n1-g2-p1
+      mac: 02:61:01:02:01:01
+    - network: nico-astra-n1-g2-p2
+      mac: 02:61:01:02:02:01
+    - network: nico-astra-n1-g2-p3
+      mac: 02:61:01:02:03:01
+    - network: nico-astra-n1-g3-p0
+      mac: 02:61:01:03:00:01
+    - network: nico-astra-n1-g3-p1
+      mac: 02:61:01:03:01:01
+    - network: nico-astra-n1-g3-p2
+      mac: 02:61:01:03:02:01
+    - network: nico-astra-n1-g3-p3
+      mac: 02:61:01:03:03:01
+    - network: nico-astra-n2-g0-p0
+      mac: 02:61:02:00:00:01
+    - network: nico-astra-n2-g0-p1
+      mac: 02:61:02:00:01:01
+    - network: nico-astra-n2-g0-p2
+      mac: 02:61:02:00:02:01
+    - network: nico-astra-n2-g0-p3
+      mac: 02:61:02:00:03:01
+    - network: nico-astra-n2-g1-p0
+      mac: 02:61:02:01:00:01
+    - network: nico-astra-n2-g1-p1
+      mac: 02:61:02:01:01:01
+    - network: nico-astra-n2-g1-p2
+      mac: 02:61:02:01:02:01
+    - network: nico-astra-n2-g1-p3
+      mac: 02:61:02:01:03:01
+    - network: nico-astra-n2-g2-p0
+      mac: 02:61:02:02:00:01
+    - network: nico-astra-n2-g2-p1
+      mac: 02:61:02:02:01:01
+    - network: nico-astra-n2-g2-p2
+      mac: 02:61:02:02:02:01
+    - network: nico-astra-n2-g2-p3
+      mac: 02:61:02:02:03:01
+    - network: nico-astra-n2-g3-p0
+      mac: 02:61:02:03:00:01
+    - network: nico-astra-n2-g3-p1
+      mac: 02:61:02:03:01:01
+    - network: nico-astra-n2-g3-p2
+      mac: 02:61:02:03:02:01
+    - network: nico-astra-n2-g3-p3
+      mac: 02:61:02:03:03:01
+  nico-astra-fabric-1:
+    image: library/ubuntu-24.04-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host,sve=off
+    cpus: 2
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    memory_mib: 2048
+    allow_egress: true
+    max_nic_slots: 33
+    nics:
+    - network: default
+    - network: nico-astra-n1-g4-p0
+      mac: 02:61:01:04:00:01
+    - network: nico-astra-n1-g4-p1
+      mac: 02:61:01:04:01:01
+    - network: nico-astra-n1-g4-p2
+      mac: 02:61:01:04:02:01
+    - network: nico-astra-n1-g4-p3
+      mac: 02:61:01:04:03:01
+    - network: nico-astra-n1-g5-p0
+      mac: 02:61:01:05:00:01
+    - network: nico-astra-n1-g5-p1
+      mac: 02:61:01:05:01:01
+    - network: nico-astra-n1-g5-p2
+      mac: 02:61:01:05:02:01
+    - network: nico-astra-n1-g5-p3
+      mac: 02:61:01:05:03:01
+    - network: nico-astra-n1-g6-p0
+      mac: 02:61:01:06:00:01
+    - network: nico-astra-n1-g6-p1
+      mac: 02:61:01:06:01:01
+    - network: nico-astra-n1-g6-p2
+      mac: 02:61:01:06:02:01
+    - network: nico-astra-n1-g6-p3
+      mac: 02:61:01:06:03:01
+    - network: nico-astra-n1-g7-p0
+      mac: 02:61:01:07:00:01
+    - network: nico-astra-n1-g7-p1
+      mac: 02:61:01:07:01:01
+    - network: nico-astra-n1-g7-p2
+      mac: 02:61:01:07:02:01
+    - network: nico-astra-n1-g7-p3
+      mac: 02:61:01:07:03:01
+    - network: nico-astra-n2-g4-p0
+      mac: 02:61:02:04:00:01
+    - network: nico-astra-n2-g4-p1
+      mac: 02:61:02:04:01:01
+    - network: nico-astra-n2-g4-p2
+      mac: 02:61:02:04:02:01
+    - network: nico-astra-n2-g4-p3
+      mac: 02:61:02:04:03:01
+    - network: nico-astra-n2-g5-p0
+      mac: 02:61:02:05:00:01
+    - network: nico-astra-n2-g5-p1
+      mac: 02:61:02:05:01:01
+    - network: nico-astra-n2-g5-p2
+      mac: 02:61:02:05:02:01
+    - network: nico-astra-n2-g5-p3
+      mac: 02:61:02:05:03:01
+    - network: nico-astra-n2-g6-p0
+      mac: 02:61:02:06:00:01
+    - network: nico-astra-n2-g6-p1
+      mac: 02:61:02:06:01:01
+    - network: nico-astra-n2-g6-p2
+      mac: 02:61:02:06:02:01
+    - network: nico-astra-n2-g6-p3
+      mac: 02:61:02:06:03:01
+    - network: nico-astra-n2-g7-p0
+      mac: 02:61:02:07:00:01
+    - network: nico-astra-n2-g7-p1
+      mac: 02:61:02:07:01:01
+    - network: nico-astra-n2-g7-p2
+      mac: 02:61:02:07:02:01
+    - network: nico-astra-n2-g7-p3
+      mac: 02:61:02:07:03:01
