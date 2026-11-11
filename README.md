@@ -76,6 +76,6 @@ Source dependencies are separate projects and retain their own licenses:
 
 | Source dependency | Repository | License at the recorded pin |
 | --- | --- | --- |
-| `deps/vmctl` | [source](https://github.com/NVIDIA/vmctl) | [Apache-2.0](deps/vmctl/LICENSE) |
+| `deps/vmctl` | [source](https://github.com/NVIDIA/vmctl) | [MIT](deps/vmctl/LICENSE) |
 | `deps/vmctl-library` | [source](https://github.com/NVIDIA/vmctl-library) | [MIT](deps/vmctl-library/LICENSE) |
 | `deps/vmctl-library/deps/vmctl` | [source](https://github.com/NVIDIA/vmctl) | [MIT](deps/vmctl-library/deps/vmctl/LICENSE) |
