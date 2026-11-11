@@ -8,8 +8,8 @@ from pathlib import Path
 authenticate = runpy.run_path(str(Path(__file__).with_name('bootstrap-installed-dpu.py')))['authenticate_console']
 
 class ConsoleTest(unittest.TestCase):
-    def test_authenticates_when_menu_title_was_drawn_before_attach(self):
-        events = iter([None, b'Enter username:', b'Enter password:', b'grub>'])
+    def test_opens_hidden_menu_only_after_nvme_handoff(self):
+        events = iter([b'BdsDxe: starting Boot0001 NVMe', None, b'Enter username:', b'Enter password:', b'grub>'])
         sent = []
         def until(pattern, timeout):
             event = next(events)
@@ -19,11 +19,11 @@ class ConsoleTest(unittest.TestCase):
             self.assertIsNotNone(match, (pattern, event))
             return match
         authenticate(sent.append, until)
-        self.assertEqual(sent[:2], [b'c', b'c'])
-        self.assertEqual(len(sent), 4)
+        self.assertEqual(sent[:3], [b'\x1b', b'c', b'c'])
+        self.assertEqual(len(sent), 5)
 
     def test_rejected_public_factory_login_is_not_success(self):
-        events = iter([b'Enter username:', b'Enter password:', b'error: access denied'])
+        events = iter([b'BdsDxe: starting Boot0001 NVMe', b'Enter username:', b'Enter password:', b'error: access denied'])
         def until(pattern, timeout):
             match = re.search(pattern, next(events))
             self.assertIsNotNone(match)

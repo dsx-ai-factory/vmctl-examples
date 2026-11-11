@@ -14,7 +14,7 @@ namespace=nvcr.io/0494871591892252/devtech-core
 python3 "$here/stage.py" --workspace "$workspace" --output "$output"
 # Managed parent is explicit. Normal vm cache lookup decides whether it needs
 # rebuilding; source compilation stays inside the image recipes.
-vm image build -t library/nico-deps-arm64:latest "$workspace/library/nico/deps-arm64/build"
+vm image build -t library/nico-deps-arm64:latest "$output/deps/build"
 vm image build -t "$namespace/nico-astra-images:local" "$output/images/build"
 vm image build -t "$namespace/nico-astra-control-plane:local" "$output/control-plane/build"
 vm image build --arg nico_host_arch=aarch64 -t "$namespace/nico-astra-host-os:local" \

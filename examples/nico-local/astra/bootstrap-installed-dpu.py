@@ -18,8 +18,10 @@ import time
 
 
 def authenticate_console(send, until):
-    # GRUB may already have drawn its title before the interactive stream
-    # attaches. `c` interrupts GRUB without entering the UEFI setup menu.
+    # Wait for the NVMe handoff so Escape opens the hidden GRUB menu,
+    # rather than the UEFI setup menu. Then request the GRUB command line.
+    until(rb'BdsDxe: starting Boot[^\n]*NVMe',180)
+    send(b'\x1b')
     deadline=time.monotonic()+45
     while True:
         send(b'c')

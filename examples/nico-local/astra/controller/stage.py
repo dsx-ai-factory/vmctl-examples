@@ -43,6 +43,13 @@ def stage(workspace, output, chart=None):
     if hashlib.sha256(chart.read_bytes()).hexdigest() != pin['dpf_chart_sha256']:
         raise ValueError('Official DPF chart checksum mismatch')
     library = workspace / 'library/nico'
+    # The ASTRA build runs natively on its ARM64 KVM host. The generic
+    # dependency recipe's cortex-a72 default cannot run on Spark4 with KVM.
+    dependencies = output / 'deps/build'
+    recipe = copy_recipe(library / 'deps-arm64/build', dependencies)
+    recipe.write_text(replace_once(recipe.read_text(),
+                                  'cpu_model            = var.vm_cpu_model',
+                                  'cpu_model            = "host"'))
     images = output / 'images/build'
     recipe = copy_recipe(library / 'images-arm64/build', images)
     text = recipe.read_text()

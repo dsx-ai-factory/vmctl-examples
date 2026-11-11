@@ -11,10 +11,42 @@ These files record the Spark4 lab and its November 9 and November 11 checkpoints
 stack now selects empty installation targets, not snapshots of provisioned
 hosts or DPUs. It uses the existing `nico-local-dpf` and `nico-astra-fabric` stack
 names: applying it to the retained fleet is a replacement operation. An unattended fresh deployment from the exact checked-in pins remains unqualified.
-The November 11 run below completed tenant installation and traffic tests after
-manual recovery and local device updates.
+The latest November 11 run rebuilt both stacks with empty target disks and passed
+tenant traffic and RDMA payload checks. Recovery steps are recorded below.
 
-## November 11 functional checkpoint
+## November 11 fresh-stack qualification
+
+Both stacks were destroyed with their volumes and recreated. Both hosts passed
+Scout discovery and machine validation, installed the 3.322-GB tenant image, and
+booted from disk. Nico created eight physical SpectrumX attachments per host;
+all eight rail addresses came from DHCP without manual attachment or address
+repair. The NVLink rack reached Ready through its normal lifecycle.
+
+The checked-in probes passed:
+
+- `verify-traffic.py`: bidirectional HTTP and 1500-byte ICMP on all eight rails.
+- `verify-steady.py`: 48/48 full-MTU packets after convergence, with zero loss.
+- `../verify-tenant.sh`: bidirectional BF4 tenant-path HTTP and full-MTU ICMP.
+- `verify-rdma.py`: 48 payload comparisons and 3,072 RDMA WRITEs, covering all
+  eight rails, both directions, and 256/4097/65536-byte messages.
+- `verify-dpf.sh`: both DPUs OperationalReady, OVS stable for 30 seconds, and
+  external FMDS connected.
+
+`qualification.json` records the current BF4/CX9 digests and preserves the
+November 9 results separately. The run used Nico source `fa43eaef`, the ARM/KVM
+staging fixes, and the installed-DPU GRUB menu fix now included in this example.
+The tenant image supplies stock perftest with mmap and payload-file support.
+
+This is functional qualification, not a full upstream Weave suite or an
+unattended exact-commit deployment. Unchanged base images were reused after
+external download failures. Controller first boot required rerunning the packaged
+bootstrap after an API restart race, and the tenant launcher required a fresh
+token after its long discovery wait. Tenant-image downloads took about 20 minutes
+per host with substantial TCP retransmissions. Throughput, third-host isolation,
+GPUDirect RDMA and xPlane maintenance remain unqualified. No new vendor binary
+patch or device change was needed during these traffic tests.
+
+## Earlier November 11 recovery checkpoint
 
 Both hosts installed the actual 3.322-GB tenant image and booted from disk.
 Both BF4 DPUs ran local build 7,
@@ -33,8 +65,8 @@ The BFB lifecycle regression covers this restrictive-permission input.
 
 These are custom functional checks. RDMA, isolation, GPU direct memory,
 throughput targets and xPlane maintenance were not qualified on this build.
-The November 9 RDMA results below are historical. `qualification.json` retains
-those earlier build identities. The static image tags and Nico source pin do
+The November 9 RDMA results below are historical. `qualification.json` preserves
+those earlier build identities under `historicalNovember9`. The static image tags and Nico source pin do
 not reproduce every update used in this recovery run; local Core companion
 changes are also required. No public publication of build 7 or successful
 unattended exact-pin deployment is claimed.
@@ -389,9 +421,8 @@ tenants: the ARM64 `ib_write_bw` bundle with mmap and payload-file support. The
 probe does not install it. The runner discovers RDMA devices by their netdev MAC and verifies RoCE v2 at
 GID index 1; DHCP destinations are discovered from the installed guests. Run serially; it owns the named temporary
 buffers and pattern files. Logs and proof buffers remain in the output directory.
-The payload verifier comes from the pinned library's CX9 RDMA tests. This
-packaged runner has only local syntax/help validation; the original runner was
-used for the reported physical-lab execution.
+The payload verifier comes from the pinned library's CX9 RDMA tests. The packaged runner passed the fresh November 11 run described above; the
+original runner was used for the historical November 9 results.
 
 Eight sequential five-second 64-KiB WRITE samples averaged 65.19 Mbit/s with one
 QP. This is not eight concurrent rails or aggregate bandwidth. The physical

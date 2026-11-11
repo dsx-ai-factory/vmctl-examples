@@ -1,6 +1,6 @@
 {
   "nico_repository": "https://github.com/acwrenn-nv/infra-controller.git",
-  "nico_revision": "e4d0e28aca5e875e464f3a559a3bc48edf69003b",
+  "nico_revision": "fa43eaef8a605f9482b561a99d1691b4fa872319",
   "dpf_version": "v26.8.0",
   "dpf_chart_url": "https://helm.ngc.nvidia.com/nvidia/doca/charts/dpf-operator-v26.8.0.tgz",
   "dpf_chart_sha256": "0252d473beaf473e93a09b23a39b7b78fff931c9a801f4e60ef93bface5e28c8",
