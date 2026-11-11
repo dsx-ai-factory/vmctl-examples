@@ -7,11 +7,37 @@ is its separate, static pair of plane routers. Deployment consumes these files
 directly; no topology generator is required. The generic `../run.sh` still
 selects the older mlx5 lab and must not be used to launch this profile.
 
-These files also record the retained Spark4 lab tested on 2026-11-09. The main
+These files record the Spark4 lab and its November 9 and November 11 checkpoints. The main
 stack now selects empty installation targets, not snapshots of provisioned
 hosts or DPUs. It uses the existing `nico-local-dpf` and `nico-astra-fabric` stack
-names: applying it to the retained fleet is a replacement operation. The fresh
-end-to-end qualification is still pending.
+names: applying it to the retained fleet is a replacement operation. An unattended fresh deployment from the exact checked-in pins remains unqualified.
+The November 11 run below completed tenant installation and traffic tests after
+manual recovery and local device updates.
+
+## November 11 functional checkpoint
+
+Both hosts installed the actual 3.322-GB tenant image and booted from disk.
+Both BF4 DPUs ran local build 7,
+`sha256:500b1292e7a1041ded10cdc5375c23e884e953d4b01ecbeb522d9a254990713b`.
+The official drivers reported active native shared-FDB multiport mode on both
+ports of both DPUs. All four HBN BGP uplinks established; the temporary p0-only
+route preference was removed. All 16 Weave attachments reached phase 2.
+
+The source `verify-traffic.py` passed bidirectional HTTP and 1500-byte ICMP on
+all eight rail pairs. Cold forward pings had startup delay and 40–57% loss;
+a follow-up warm run received all 320 packets with zero loss. Host 2 also passed
+16 separate 1-MiB BF4 TCP transfers and a 32-MiB transfer in 11.129 seconds.
+The PXE publisher now normalizes public artifact permissions after metadata
+creation, fixing HTTP 404 responses for root-owned mode-0600 tenant images.
+The BFB lifecycle regression covers this restrictive-permission input.
+
+These are custom functional checks. RDMA, isolation, GPU direct memory,
+throughput targets and xPlane maintenance were not qualified on this build.
+The November 9 RDMA results below are historical. `qualification.json` retains
+those earlier build identities. The static image tags and Nico source pin do
+not reproduce every update used in this recovery run; local Core companion
+changes are also required. No public publication of build 7 or successful
+unattended exact-pin deployment is claimed.
 
 ## Topology and placement
 
@@ -29,6 +55,30 @@ BF4/CX9 devices in [library MR #43](https://github.com/NVIDIA/vmctl-library/pull
 plus its SF pause-read and bounded-logging fixes. Image hashes in
 `qualification.json` identify the tested local builds, not public registry images
 or a claim that the MR head was rebuilt and deployed.
+
+The runtime also needs NVMe primary disks (`disk_model: nvme`), explicit
+multifunction placement beyond 13 functions, and `pkg/device/firmware` in its
+embedded device SDK. Current Core main alone does not supply all these
+prerequisites; qualification carries the NVMe work from Core PR #317 plus
+SDK, preview-state migration and multifunction preflight fixes.
+
+## Factory flash initialization
+
+Before creating expected machines, `enroll-fresh.sh` runs
+`bmc/initialize-firmware.py`. The helper programs empty BF4 model stores with the
+pinned bundle served by the controller's media endpoint. `bmc/factory-firmware.json`
+records the component offsets, versions and hashes from the BMC PLDM parser's
+successful structural audit of that exact bundle. The helper verifies the full
+bundle and each component, then uses the authenticated BMC shim's firmware stage
+and activation commands. Existing matching active firmware is left intact;
+other existing selections require an explicit update.
+
+This initializes modeled flash data; no vendor firmware instructions execute.
+It must precede enrollment because empty stores correctly report version 0.0.0,
+which makes Nico reject DPF provisioning through Redfish. The daemon and BMC
+image therefore both need the firmware bridge. A later image rebuild must use
+the staged updated shim sources; updating a running BMC alone is not a clean
+image qualification.
 
 ## Fabric correction
 
@@ -48,8 +98,9 @@ Never bridge the four planes of a card together. Flooding an ARP request back
 through another plane causes OVS to learn its own underlay MAC externally and
 drop replies. Give each card's gateway the same MAC in all four isolated planes:
 xPlane may select a different egress plane from the one used for ARP resolution.
-The script does both. The namespace configuration was exercised live; this
-packaged bootstrap has not passed a fresh router reboot/cold-deployment test.
+The script does both. On Spark4, the packaged bootstrap passed a fresh deployment
+and reboot check: all 64 links retained their plane isolation, 9216-byte MTU,
+gateway MAC and /31 address. Tenant traffic qualification remains separate.
 
 ## DPF and boot configuration
 
@@ -64,6 +115,8 @@ controllers were not patched. Local configuration needed:
   and 32 GiB for the controller. Controller provisioning limits were raised to
   4 GiB. Check aggregate host capacity before allocating the fleet: Spark4 needed
   additional temporary swap during installation. The example does not add swap.
+- BF4 external-host controller 1 in the typed intercept inventory (`c1pf0`),
+  matching the device's devlink identity; fourteen VF endpoints are retained.
 - DHCP's PXE server address, working HTTP boot/media lifecycle, DPF seed
   configuration, registry trust and DPU management routes.
 - Nico's image disk stays `/dev/sda`. The lab's host firmware installer explicitly
@@ -71,7 +124,97 @@ controllers were not patched. Local configuration needed:
 - Supported Nico service-sync release after service-chain updates; do not force
   readiness, finalizers or database state.
 
+## Initial installed-DPU bootstrap
+
+After each native BF4 installer reports `Installation finished`, run this helper
+on the VM host for that DPU, before tenant provisioning:
+
+```sh
+python3 examples/nico-local/astra/bootstrap-installed-dpu.py \
+  --machine nico-local-dpf-dpu-1 --evidence /tmp/nico-platform1
+python3 examples/nico-local/astra/bootstrap-installed-dpu.py \
+  --machine nico-local-dpf-dpu-2 --evidence /tmp/nico-platform2
+```
+
+The evidence directories must not exist. This is a fresh-install bootstrap:
+it verifies the pinned installed kernel and NVMe root, corrects the bundle's
+physical PL011 early-console address to the virtual board's `0x09000000`, and
+configures managed SSH over vsock with the VM's existing public key. It detaches
+the initial vmctl cloud-init disk so DPF's seed is selected, and configures the
+MAC-bound `oob_net0` interface for DHCP before the first normal boot. It uses the supported
+`vm` console and public factory GRUB login, retaining the original GRUB config
+and recording normal kernel, root-mount, and userspace boot checks. It does not
+replace the vendor kernel or DPF agent. Rebuilding the controller or BMC images
+does not perform this installed-guest configuration.
+
+After both agents are installed, apply the guest runtime configuration and
+initialize the empty CX9 flash selections. The full signed MFT image must have
+SHA-256 `a03190a904f2b46428871d5df69b3cc570077fc7e06899ca330221755f77e22b`
+and size 67,108,864 bytes. Its version is `82.48.1886`; the firmware catalog pins
+the distinct payload emitted by MFT, which is not a standalone MFT input image.
+
+```sh
+for node in 1 2; do
+  vm cp examples/nico-local/astra/configure-dpu-runtime.py "nico-local-dpf-dpu-$node:/tmp/configure-dpu-runtime.py"
+  vm shell "nico-local-dpf-dpu-$node" -- sudo python3 /tmp/configure-dpu-runtime.py
+done
+python3 examples/nico-local/astra/initialize-cx9-firmware.py \
+  --image "$CX9_FIRMWARE_IMAGE" --output /tmp/nico-cx9-factory
+vm restart --force nico-local-dpf-dpu-1
+vm restart --force nico-local-dpf-dpu-2
+```
+
+The firmware helper verifies the full image, board MACs, and PSIDs, preserves
+matching versions, and rejects unexpected existing releases. It stops both DPU
+agents before programming up to four cards concurrently; the required resets
+load the selected metadata and start those agents again. The model retains and
+verifies the transferred bytes without executing vendor firmware. If a transfer
+fails, inspect the evidence and resolve it before resetting or resuming the agents.
+The runtime helper pins kubelet to the OOB address before enabling isolated NAT,
+retains service/API routes using the same `oob_net0` netplan ID as DPF, and
+configures the lab registry and loopback CNI. NAT DHCP does not supply DNS or
+search domains; OOB DHCP supplies lab DNS. The controller configures DPF CoreDNS
+to forward external names to `192.168.51.206`.
+
+After DPF has finished SF initialization, check the factory SF identities before
+running the tenant tests:
+
+```sh
+for node in 1 2; do
+  vm cp examples/nico-local/astra/repair-sf-identities.py "nico-local-dpf-dpu-$node:/tmp/repair-sf-identities.py"
+  vm shell "nico-local-dpf-dpu-$node" -- sudo python3 /tmp/repair-sf-identities.py
+done
+```
+
+This guarded recovery handles duplicate factory MACs observed when DPF retains
+temporary `eth*` names across auxiliary-device rebinds. It verifies the actual
+auxiliary device, including interfaces already moved into a CNI namespace, and
+records the original state under `/var/lib/vmctl-lab`. It leaves unique addresses
+unchanged and refuses unrelated devices. This remains a provisioning workaround;
+it does not modify the vendor agent or claim a device-model fix.
+
+Before tenant provisioning, run the ASTRA health wrapper:
+
+```sh
+bash examples/nico-local/astra/verify-dpf.sh
+```
+
+It selects the official CNI installer image from the pinned DPF release and
+requires both DPUs to remain OperationalReady with healthy services and external
+FMDS connectivity. The generic check’s legacy OVS-CNI image default does not
+match the official DPF v26.8.0 installer.
+
 ## BMC build and static deployment
+
+BF4 BMCs expose the native mock directly on port 443, so DPF certificate setup
+and ISO downloads share the same trust store. The compatibility proxy remains
+for other DPU profiles. That proxy terminates DPF client TLS and authenticates forwarded requests to
+the local mock with `NICO_LOCAL_BMC_UPSTREAM_PASSWORD`. The launcher defaults to
+the public disposable lab credential used by `seed-credentials.sh`. Only verified
+`admin` or `root` client certificates may use this bridge; current trust and TLS
+enablement are checked on every request. The proxy does not read the BMC account
+file. If the lab credential is customized, configure the same value here.
+
 
 `bmc/source.json` pins the upstream archive and SHA-256. `bmc/astra-bmc.patch`
 contains the complete BMC prerequisite stack used in the retained lab: ASTRA
@@ -99,8 +242,7 @@ namespace=nvcr.io/0494871591892252/devtech-core
 python3 "$astra/bmc/stage.py" --output "$astra/output"
 vm image build --arg bmc_cpu_model=host \
   -t "$namespace/nico-astra-bmc-base:local" "$astra/output/base/build"
-vm image build --from "$namespace/nico-astra-bmc-base:local" \
-  --arg nico_bmc_arch=aarch64 \
+vm image build --arg nico_bmc_arch=aarch64 \
   -t "$namespace/nico-astra-bmc:local" "$astra/output/bmc/build"
 vm image build --arg nico_host_arch=aarch64 \
   -t "$namespace/nico-host-target:mr11-3f7818d" "$PWD/examples/nico-local/host/build"
@@ -108,25 +250,95 @@ vm image build -t "$namespace/nico-dpu-target:mr11-3f7818d" \
   "$PWD/examples/nico-local/dpu-target/build"
 ```
 
-The static YAML also requires the BF4/CX9 packages built from library `1ffbbf0`
-under the `mr43-1ffbbf0-e2e` tags, the control-plane image tagged
-`nvcr.io/0494871591892252/devtech-core/nico-astra-controller:local`, and the
-fabric/NVSwitch images named in the files. These names are local build outputs,
-not a claim that artifacts are published at those registry references. The
-controller must include the selected Nico fork API, official DPF v26.8.0, the
-BF4 BFB and platform configuration described above. The controller image build
-and cold provisioning are still qualification prerequisites; the static YAML
-alone does not install or configure Nico services.
+The static YAML also requires BF4/CX9 packages from library `1ffbbf0`
+under the `mr43-embedded-dpa-e2e` tags. These are local build outputs; no registry
+publication is implied.
 
-After those images exist and the previous stacks have been deliberately removed:
+`controller/build.sh` stages the library controller layers using the Nico fork
+revision in `controller/source.json`, the checksum-pinned official DPF v26.8.0
+chart, the lab and RMS layers, and the final ASTRA configuration. The final
+layer installs checksum-pinned Kamaji 1.4.0 and its CRDs, as selected by the
+official DPF release; Helm is required on the staging host. The final layer
+waits for successful admission dry runs before upgrading Kamaji, because
+service routing can lag Kubernetes readiness after an image boots. The operator
+configuration explicitly selects zero-trust mode for Redfish provisioning.
+An existing first-boot configuration hook restores ASTRA settings after the
+generic topology writer, before the Nico API starts, including on reboots. It compiles
+inside image recipes, with normal cache lookup. The Scout image retains the
+library's simulated-GPU substitutions, rebased onto this Nico revision, and
+includes its unmodified `mlx-firmware-supervisor` binary alongside Scout.
+Supply the two unchanged BF4
+media files listed in `controller/media.json`; staging rejects other checksums.
+The generic lab layer also builds its explicit BF3 compatibility payload, while
+ASTRA enrollment selects the BF4 ISO. The vendor CNI image is imported by its
+pinned digest using the library's stock exporter.
+The Core image builder uses 64 GiB RAM and four CPUs so compilation leaves
+headroom for its local Kubernetes registry. Later controller layers and the
+deployed controller use 32 GiB and 16 CPUs, so Kubernetes can schedule the
+complete control plane during each build and boot.
 
 ```sh
-vm stack -f "$astra/fabric.yaml" validate
-vm stack -f "$astra/vm.yaml" validate
-vm stack -f "$astra/fabric.yaml" up
-# Configure each router using configure-fabric.py with its half (0 or 1).
-vm stack -f "$astra/vm.yaml" up
+# On Spark4, inside the composed source workspace:
+bash examples/nico-local/astra/controller/build.sh /path/to/bf4-media
+# Resolve all artifacts first, then replace ONLY the two example stacks:
+bash examples/nico-local/astra/deploy.sh --replace
 ```
+
+BF4 and CX9 packages embed the checksum-pinned FlexIO CP application library
+at build time. Fresh deployment needs no per-device file imports.
+
+The manifest stays static. `deploy.sh` first stages the GPU and power-control
+device modules with the composed workspace’s pinned Core source under
+`output/devices`, making their local Go dependencies self-contained. This also
+supports a runtime whose embedded SDK still uses the older module namespace.
+It then configures the two routers from
+`configure-fabric.py`, then the routed PXE/API and service uplinks using the
+existing example helpers. The new recipes and deployment helper are under
+qualification; their presence is not evidence of a successful cold run.
+
+For a fresh stack, register the NVLink rack, eight underlay segments and both
+expected machines through the example's existing admin workflow:
+
+```sh
+bash examples/nico-local/astra/enroll-fresh.sh
+```
+
+Each host is created with all 32 CX9 placements and its primary BF4 boot interface
+in its initial request. This fresh-only wrapper stops on an error and does not
+overwrite existing enrollment. It uses the new controller's ordinary admin job;
+no credentials from the old lab are required. Live qualification is pending.
+
+For an explicitly authenticated Core RPC session, the placement helper also
+supports direct creation and updates:
+
+```sh
+# Set this to an authenticated grpcurl argv prefix, using certificate FILE
+# paths, optionally through vm shell / kubectl exec. No credential plaintext.
+export NICO_ASTRA_RPC_COMMAND='["grpcurl", "-cacert", "/path/ca.crt", "-cert", "/path/client.crt", "-key", "/path/client.key"]'
+python3 examples/nico-local/astra/enroll-placement.py --create \
+  --endpoint nico-api.nico-system.svc.cluster.local:443
+```
+
+`--create` fails if the expected machines already exist. Omitting it updates only
+the host-interface field on the two existing expected machines, retaining each
+primary boot interface. Both paths create/verify the eight underlay segments
+and verify 32 placements per host. The script does not issue admin certificates
+or read Vault/BMC credentials. It uses the public factory defaults only when
+creating this fresh lab's expected machines. After DPF and host ingestion finish,
+use the ASTRA tenant wrapper:
+
+```sh
+bash examples/nico-local/astra/configure-tenant.sh
+```
+
+It creates or reuses the site's `nico-local-astra` Spectrum-X partition and
+requests eight physical CX9 attachments on each instance, in addition to the
+BF4 tenant interface. The generic tenant launcher does not request these
+attachments. Existing instances must match all requested attachments; the
+wrapper refuses mismatches rather than replacing them. The controller supplies
+the `dpa-vni` pool `1024600–1024699`, separate from its ordinary VNI pool, and
+preserves an existing site's pool configuration. This replaces the retained
+run's separate allocation script and hard-coded partition UUID.
 
 The profile uses the same 32 placement entries per DPU in `placement-nics.json`.
 BMC inventory contains each board's plane-zero MAC. The device parameters retain
@@ -144,8 +356,8 @@ NICO_ASTRA_VM_HOST=spark4 python3 examples/nico-local/astra/verify-traffic.py
 NICO_ASTRA_VM_HOST=spark4 python3 examples/nico-local/astra/verify-steady.py
 ```
 
-The probes use `nico-local-dpf-host-1` and `nico-local-dpf-host-2`, match the MACs
-and addresses in the qualified fixture, and require its native Weave DHCP leases.
+The probes use `nico-local-dpf-host-1` and `nico-local-dpf-host-2`, match the fixture MACs and discover addresses in each expected overlay rail from
+the native Weave DHCP leases.
 They do not create attachments, force addresses or add forwarding rules. The
 traffic probe starts temporary HTTP listeners on port 18081 and removes its
 listeners on exit. Run it serially; it owns those unit names. The steady probe
@@ -156,7 +368,7 @@ passed 48/48 full-MTU pings with no loss. The BF4 tenant path also passed
 bidirectional HTTP and full-MTU ping using `../verify-tenant.sh`. These are custom
 functional probes, not a rerun of the [upstream Weave suite](../../weave/README.md).
 
-## RDMA WRITE checkpoint and remaining gaps
+## Historical November 9 RDMA WRITE checkpoint and remaining gaps
 
 The later `parser-fields-20261109` build passed 48 payload comparisons covering
 3,072 RDMA WRITEs: eight rails, both directions, 256/4097/65536-byte messages,
@@ -174,8 +386,8 @@ python3 examples/nico-local/astra/verify-rdma.py --output /tmp/nico-astra-rdma-p
 
 This requires the lab's existing `/opt/nico-test-perftest/run` executable on both
 tenants: the ARM64 `ib_write_bw` bundle with mmap and payload-file support. The
-probe does not install it. Device indices, GID index 1 and DHCP destinations are
-specific to this retained fixture. Run serially; it owns the named temporary
+probe does not install it. The runner discovers RDMA devices by their netdev MAC and verifies RoCE v2 at
+GID index 1; DHCP destinations are discovered from the installed guests. Run serially; it owns the named temporary
 buffers and pattern files. Logs and proof buffers remain in the output directory.
 The payload verifier comes from the pinned library's CX9 RDMA tests. This
 packaged runner has only local syntax/help validation; the original runner was
@@ -193,6 +405,6 @@ were Ready afterward; DPF still reported OperationalReady false with older
 noncritical pod warnings. HBN retained a temporary primary-uplink preference.
 
 Third-host isolation, ACLs, GPU direct memory, RDMA READ/SEND/atomics and BF4
-secondary-uplink redundancy remain unqualified. The static stack and BMC build are now packaged; the controller image and
-clean provisioning workflow still need qualification before a reproducible
-fresh-deployment result can be claimed. No upstream physical suite rerun is claimed.
+secondary-uplink redundancy remain unqualified. The static stack, BMC/controller recipes, and deployment helpers are packaged;
+the complete clean provisioning workflow still needs qualification before a
+reproducible fresh-deployment result can be claimed. No upstream physical suite rerun is claimed.

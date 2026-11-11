@@ -11,21 +11,18 @@ def guest(n,*args,timeout=40):
  command=['vm','shell',f'nico-local-dpf-host-{n}','--',*args]
  return subprocess.check_output(['ssh',os.environ.get('NICO_ASTRA_VM_HOST','spark4'),shlex.join(command)],text=True,timeout=timeout)
 
-subnets=[128,136,129,137,130,138,131,139]
-expected={n:{f'02:60:{n:02x}:{b:02x}:00:10':f'10.{s}.0.{212 if n==1 else 214}' for b,s in enumerate(subnets)} for n in (1,2)}
-interfaces={}
+from probe_addresses import rail_addresses
+rails={}
 for n in (1,2):
- # Observe the tenant image's existing DHCP configuration.
  deadline=time.monotonic()+300
  while True:
-  rows=json.loads(guest(n,'ip','-j','address'))
-  interfaces[n]={r.get('address'):r['ifname'] for r in rows}
-  configured={r.get('address'):{a['local'] for a in r.get('addr_info',[])} for r in rows}
-  missing=[m for m,ip in expected[n].items() if ip not in configured.get(m,set())]
-  if not missing:break
-  if time.monotonic()>deadline:raise RuntimeError(f'host {n} missing Weave DHCP addresses on {missing}')
-  print(f'host {n}: waiting for DHCP on {len(missing)} CX9 PFs',flush=True);time.sleep(10)
- print(f'host {n}: all eight DHCP addresses match Weave',flush=True)
+  try:
+   rails[n]=rail_addresses(n,json.loads(guest(n,'ip','-j','address')))
+   break
+  except ValueError as error:
+   if time.monotonic()>deadline:raise
+   print(str(error),flush=True);time.sleep(10)
+ print(f'host {n}: all eight rail addresses discovered: {rails[n]}',flush=True)
 
 unit='nico-astra-traffic-test'
 started=[]
@@ -43,8 +40,7 @@ HTTPServer(("0.0.0.0",18081),Handler).serve_forever()
  for n in (1,2):
   peer=3-n
   for b in range(8):
-   mac=f'02:60:{n:02x}:{b:02x}:00:10'; peer_mac=f'02:60:{peer:02x}:{b:02x}:00:10'
-   iface=interfaces[n][mac];dest=expected[peer][peer_mac]
+   iface=rails[n][b]['interface'];dest=rails[peer][b]['address']
    print(guest(n,'ping','-I',iface,'-M','do','-s','1472','-c','3','-w','10',dest),flush=True)
    result=guest(n,'curl','--fail','--silent','--show-error','--noproxy','*','--interface',iface,'--max-time','10',f'http://{dest}:18081/')
    assert result==f'nico-astra-host-{peer}',(n,b,result)

@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: MIT
 set -eu
 . /etc/vm/environment
+# Public disposable lab credential, matching seed-credentials.sh. Never read account state.
+export NICO_LOCAL_BMC_UPSTREAM_PASSWORD=${NICO_LOCAL_BMC_UPSTREAM_PASSWORD:-nico-local-rotated}
 if [ "${NICO_LOCAL_BFB_MODE:-}" = stock-rshim ]; then
   export NICO_LOCAL_BFB_MODE
 fi

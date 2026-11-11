@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Reserve 8 GiB of 2 MiB hugepages for the 24 GiB emulated DPU
+DefaultDependencies=no
+After=local-fs.target
+Conflicts=shutdown.target
+Before=ovs-vswitchd.service dpu-agent.service shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo 4096 > /sys/kernel/mm/hugepages/hugepages-2048kB/nr_hugepages'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+# Official DPF v26.8.0 configuration for this Redfish-provisioned lab.
+apiVersion: operator.dpu.nvidia.com/v1alpha1
+kind: DPFOperatorConfig
+metadata:
+  name: dpfoperatorconfig
+  namespace: dpf-operator-system
+spec:
+  deploymentMode: zero-trust
+  dpuDetector:
+    disable: true
+  provisioningController:
+    osInstallTimeout: "90m"
+    installInterface:
+      installViaRedfish:
+        skipDPUNodeDiscovery: true
+  overrides:
+    kubernetesAPIServerVIP: "${NICO_DPF_K8S_API_VIP}"
+    kubernetesAPIServerPort: ${NICO_DPF_K8S_API_PORT}
+    argoCDNamespace: dpf-operator-system
+  kamajiClusterManager:
+    disable: false
+  networking:
+    highSpeedMTU: 9216

@@ -36,7 +36,14 @@ repo_root=$(cd -- "$example_dir/../.." && pwd)
 operator_patch_source=$(sed -n '/^operator_patch=$(jq -nc /,/^  }}\x27)/p' \
   "$repo_root/library/nico/lab/build/configure-dpf-endpoints.sh")
 [[ -n "$operator_patch_source" ]]
-bfb_registry_address=http://192.168.50.250:30085
+bfb_registry_node_port=30085
+for variant in lab lab-arm64; do
+  source <(sed -n '/^bfb_registry_address=/p' "$repo_root/library/nico/$variant/build/configure-dpf-endpoints.sh")
+  [[ $bfb_registry_address == https://192.168.50.250:30085 ]] || {
+    echo 'Agent package repository must use the HTTPS registry listener' >&2
+    exit 1
+  }
+done
 dpf_api_vip=192.168.50.232
 dpf_api_port=6443
 eval "$operator_patch_source"

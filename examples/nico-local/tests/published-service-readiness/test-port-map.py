@@ -57,6 +57,12 @@ class PublishedPortMapTest(unittest.TestCase):
         self.assertEqual(len(set(ports.values())), len(ports))
         self.assertTrue(all(30000 <= port <= 30085 for port in ports.values()))
 
+    def test_bfb_service_targets_official_https_listener(self):
+        for variant in ('lab', 'lab-arm64'):
+            with self.subTest(variant=variant):
+                service = yaml.safe_load((LIBRARY / variant / 'build/k8s/dpf-bfb-registry-service.yaml').read_text())
+                self.assertEqual(service['spec']['ports'], [{'name': 'https', 'port': 8443, 'targetPort': 8443, 'nodePort': 30085, 'protocol': 'TCP'}])
+
     def test_host_ports_stay_unchanged_and_forward_to_new_guest_ports(self):
         stack = yaml.safe_load((EXAMPLE / "vm.yaml").read_text())
         published = stack["vms"]["nico-local-dpf-nico"]["publish"]

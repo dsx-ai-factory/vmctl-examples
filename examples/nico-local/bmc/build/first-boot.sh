@@ -88,12 +88,18 @@ append_environment \
   BMC_MACHINE_ROLE "$BMC_MACHINE_ROLE" \
   BMC_INSTANCE_INDEX "$BMC_INSTANCE_INDEX"
 
+# BF4 models provide certificate, firmware and ISO installation APIs natively.
+# Keep their TLS identity and download trust in the same BMC implementation.
+use_proxy=false
 if [ "$BMC_MACHINE_ROLE" = dpu ]; then
-  append_environment BMC_PORT 8443
+  case "$BMC_HARDWARE_PROFILE" in
+    nvidia_dgx_vr|dell_poweredge_r760_bf4) append_environment BMC_PORT 443 ;;
+    *) use_proxy=true; append_environment BMC_PORT 8443 ;;
+  esac
 fi
 netplan apply
 systemctl enable --now vm-bmc-mock.service
-if [ "$BMC_MACHINE_ROLE" = dpu ]; then
+if [ "$use_proxy" = true ]; then
   if [ "${NICO_LOCAL_BFB_MODE:-}" = stock-rshim ]; then
     systemctl enable --now nico-local-rshim.service
     timeout 30s sh -c 'until test -c /dev/rshim0/boot; do sleep 1; done'

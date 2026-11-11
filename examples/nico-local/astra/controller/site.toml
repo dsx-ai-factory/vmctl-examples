@@ -1,0 +1,121 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+[dpf]
+deployment_scoped_service_interfaces = true
+
+[ewethers_config]
+enabled = true
+astra_enabled = true
+subnet_ip = "10.128.0.0"
+subnet_mask = 11
+
+[dpf.deployments.bf4_astra]
+flavor_name = "nico-bf4-astra-flavor"
+deployment_name = "nico-bf4-astra"
+node_label_key = "carbide.nvidia.com/astra"
+
+[dpf.deployments.bf4_astra.bluefield_software]
+os_iso = "http://192.168.50.250:18080/bf4-os-doca-bundle-3.3.0-1000_26.01_ubuntu-24.04_64k.iso"
+
+[dpf.deployments.bf4_astra.bluefield_software.pldm_fw_bundle]
+MT_0000001774 = "http://192.168.50.250:18080/nvfw_BF4-DPU_0001_260813.10045310.0_custom_prod-signed.fwpkg"
+
+[dpf.deployments.bf4_astra.extra_services.doca_weave_dhcp_agent]
+helm_repo_url = "https://helm.ngc.nvidia.com/nvidia/doca"
+helm_chart = "dpf-weave"
+helm_version = "v26.8.0"
+docker_repo_url = "nvcr.io/nvidia/doca/weave-system"
+docker_image_tag = "v26.8.0"
+
+[dpf.deployments.bf4_astra.extra_services.doca_weave_flow_controller]
+helm_repo_url = "https://helm.ngc.nvidia.com/nvidia/doca"
+helm_chart = "dpf-weave"
+helm_version = "v26.8.0"
+docker_repo_url = "nvcr.io/nvidia/doca/weave-system"
+docker_image_tag = "v26.8.0"
+
+[dpf.deployments.bf4_astra.extra_services.doca_xplane]
+helm_repo_url = "https://helm.ngc.nvidia.com/nvidia/doca"
+helm_chart = "xplane"
+helm_version = "3.5.0041"
+docker_repo_url = "nvcr.io/nvidia/doca/xplane"
+docker_image_tag = "3.5.0041"
+
+# The emulated BF4 exposes its external host on controller 1.
+[vmaas_config.bridging]
+hbn_bridge = "br-hbn"
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0hpf]
+bridge = "br-vpc"
+patch_port = "phost"
+dpf_interface = { controller_id = 1, pf_id = 0 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf0]
+bridge = "br-vf0"
+patch_port = "pvf0"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 0 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf1]
+bridge = "br-vf1"
+patch_port = "pvf1"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 1 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf2]
+bridge = "br-vf2"
+patch_port = "pvf2"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 2 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf3]
+bridge = "br-vf3"
+patch_port = "pvf3"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 3 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf4]
+bridge = "br-vf4"
+patch_port = "pvf4"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 4 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf5]
+bridge = "br-vf5"
+patch_port = "pvf5"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 5 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf6]
+bridge = "br-vf6"
+patch_port = "pvf6"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 6 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf7]
+bridge = "br-vf7"
+patch_port = "pvf7"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 7 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf8]
+bridge = "br-vf8"
+patch_port = "pvf8"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 8 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf9]
+bridge = "br-vf9"
+patch_port = "pvf9"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 9 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf10]
+bridge = "br-vf10"
+patch_port = "pvf10"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 10 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf11]
+bridge = "br-vf11"
+patch_port = "pvf11"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 11 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf12]
+bridge = "br-vf12"
+patch_port = "pvf12"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 12 }
+
+[vmaas_config.bridging.host_representor_intercept_bridging.pf0vf13]
+bridge = "br-vf13"
+patch_port = "pvf13"
+dpf_interface = { controller_id = 1, pf_id = 0, vf_id = 13 }

@@ -40,6 +40,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     protobuf-compiler \
     libprotobuf-dev \
+    openipmi \
+    ipmitool \
     && case "$(uname -m):${TARGETARCH}" in \
          x86_64:amd64) \
            apt-get install -y --no-install-recommends gcc libc6-dev ;; \

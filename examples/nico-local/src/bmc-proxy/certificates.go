@@ -189,6 +189,37 @@ func (s *certificateStore) tlsConfig(*tls.ClientHelloInfo) (*tls.Config, error) 
 	return config, nil
 }
 
+// Recheck current trust on every request, including reused TLS connections.
+// Only the verified administrator identity can use the lab's backend credential.
+func (s *certificateStore) administratorIdentity(connection *tls.ConnectionState) (string, error) {
+	if connection == nil || len(connection.VerifiedChains) == 0 || len(connection.PeerCertificates) == 0 {
+		return "", errors.New("verified TLS administrator certificate required")
+	}
+	leaf := connection.PeerCertificates[0]
+	user := leaf.Subject.CommonName
+	if user != "admin" && user != "root" {
+		return "", errors.New("client certificate is not an administrator")
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if !s.state.Enabled {
+		return "", errors.New("client certificate authentication is disabled")
+	}
+	roots := x509.NewCertPool()
+	for _, text := range s.state.CAs {
+		roots.AppendCertsFromPEM([]byte(text))
+	}
+	intermediates := x509.NewCertPool()
+	for _, cert := range connection.PeerCertificates[1:] {
+		intermediates.AddCert(cert)
+	}
+	_, err := leaf.Verify(x509.VerifyOptions{Roots: roots, Intermediates: intermediates, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}})
+	if err != nil {
+		return "", fmt.Errorf("verify client against current BMC trust: %w", err)
+	}
+	return user, nil
+}
+
 func (s *certificateStore) installCA(text string) (string, error) {
 	cert, err := parseCACertificate(text)
 	if err != nil {

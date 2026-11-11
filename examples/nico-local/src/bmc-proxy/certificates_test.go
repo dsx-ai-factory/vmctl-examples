@@ -443,3 +443,80 @@ func TestBMCServerCertificateInputCannotPublishKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMTLSIdentityReachesAuthenticatedBackend(t *testing.T) {
+	for _, scenario := range []string{"admin", "root", "unknown", "unverified", "revoked", "disabled", "missing-password", "anonymous"} {
+		t.Run(scenario, func(t *testing.T) {
+			store, _, _ := testCertificateStore(t)
+			ca := makeTestCA(t)
+			if _, err := store.installCA(ca.pem); err != nil {
+				t.Fatal(err)
+			}
+			store.state.Enabled = true
+			user := "admin"
+			if scenario == "root" || scenario == "unknown" {
+				user = scenario
+			}
+			key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+			if err != nil {
+				t.Fatal(err)
+			}
+			template := &x509.Certificate{SerialNumber: big.NewInt(9), Subject: pkix.Name{CommonName: user}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour), KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}}
+			der, err := x509.CreateCertificate(rand.Reader, template, ca.certificate, &key.PublicKey, ca.key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			leaf, err := x509.ParseCertificate(der)
+			if err != nil {
+				t.Fatal(err)
+			}
+			connection := &tls.ConnectionState{PeerCertificates: []*x509.Certificate{leaf}, VerifiedChains: [][]*x509.Certificate{{leaf, ca.certificate}}}
+			password := "fixture-backend-password"
+			switch scenario {
+			case "unverified":
+				connection.VerifiedChains = nil
+			case "revoked":
+				store.state.CAs = map[string]string{}
+			case "disabled":
+				store.state.Enabled = false
+			case "missing-password":
+				password = ""
+			case "anonymous":
+				connection = nil
+			}
+			forwarded := 0
+			p := &proxy{security: store, upstreamPassword: password, client: &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+				forwarded++
+				name, value, _ := request.BasicAuth()
+				code := http.StatusUnauthorized
+				if name == user && value == "fixture-backend-password" {
+					code = http.StatusOK
+				}
+				if request.Header.Get("X-Auth-Token") != "" {
+					t.Error("forwarded caller-supplied session token")
+				}
+				return &http.Response{StatusCode: code, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(`{"Members":[]}`))}, nil
+			})}}
+			request := httptest.NewRequest(http.MethodGet, "/redfish/v1/Systems", nil)
+			request.TLS = connection
+			if scenario != "anonymous" {
+				request.Header.Set("X-Auth-Token", "caller-supplied")
+			}
+			result := httptest.NewRecorder()
+			p.ServeHTTP(result, request)
+			want := http.StatusUnauthorized
+			if scenario == "admin" || scenario == "root" {
+				want = http.StatusOK
+			}
+			if result.Code != want {
+				t.Fatalf("status %d, want %d", result.Code, want)
+			}
+			if want != http.StatusOK && scenario != "anonymous" && forwarded != 0 {
+				t.Fatal("untrusted identity reached backend")
+			}
+			if _, _, ok := request.BasicAuth(); ok {
+				t.Fatal("mutated caller request credentials")
+			}
+		})
+	}
+}
