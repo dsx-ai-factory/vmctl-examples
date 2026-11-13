@@ -11,10 +11,13 @@ if rg -n 'nico-bmc-mock|bmc/bmc-mock' "$lab/Image.pkr.hcl" "$lab/provision.sh"; 
   echo 'Control-plane image still stages or builds the BMC application' >&2
   exit 1
 fi
-mapfile -t patches < <(sed -n '/^for patch_file in /,/^done/p' "$bmc/build.sh" |
-  sed -n 's/^  \([a-z-]*\.patch\).*/\1/p')
-[[ ${#patches[@]} -gt 0 ]] || { echo 'Expected declared BMC patches' >&2; exit 1; }
-for patch in "${patches[@]}"; do
-  test -s "$bmc/$patch"
+# Library main assembles the VM adapter with pinned, unpatched upstream BMC.
+# Verify the shared build context is complete without requiring legacy patches.
+for input in build.sh assemble.sh source.env Containerfile \
+  ../adapter/Cargo.toml ../adapter/Cargo.lock.patch ../adapter/src/main.rs; do
+  test -s "$bmc/$input" || {
+    echo "Shared BMC build input is missing: $input" >&2
+    exit 1
+  }
 done
 echo 'BMC application build inputs belong only to the shared BMC image'
