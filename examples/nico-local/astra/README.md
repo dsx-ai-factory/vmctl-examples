@@ -14,6 +14,36 @@ names: applying it to the retained fleet is a replacement operation. An unattend
 The latest November 11 run rebuilt both stacks with empty target disks and passed
 tenant traffic and RDMA payload checks. Recovery steps are recorded below.
 
+## November 13 retained-stack shared-FDB qualification
+
+[qualification-multiport.json](qualification-multiport.json) records the local
+CX9 shared-FDB package tested on all 16 cards. The four-plane VXLAN regression
+passed 3,836/3,836 packets across all four first-plane orders. All eight rails
+then passed bidirectional HTTP/ICMP, 48/48 steady-state full-MTU packets, and
+48 RDMA WRITE payload comparisons covering 3,072 writes. BF4 tenant HTTP/MTU
+and DPF OperationalReady, 30-second OVS stability, and external FMDS checks
+also passed after recovery.
+
+[qualification-no-register.json](qualification-no-register.json) records the
+follow-up with both register-based plane heuristics bypassed. All four starting
+orders used the correct wires (3,871/3,872 packets, with only the first cold
+packet missing); the plane-3 repeat passed 963/963. HTTP, steady MTU, RDMA,
+BF4 traffic, and DPF operational checks passed again. The heuristics and their
+switches were subsequently removed from source. The cleaned source has local
+regression coverage; the physical results refer to the recorded bypass digest.
+
+The run required enabling `esw_multiport` on each CX9 ECPF, repairing duplicate
+SF identities with the existing helper, and restoring 16 host BF4 VFs after
+reboot. HBN needed its pod sandboxes recreated to rebuild missing service-chain
+ports. After a kubelet restart, restarting the SR-IOV device-plugin containers
+restored resource advertisement from zero to 44 SFs per DPU. The HTTP probe now
+waits for both local listeners before testing the network.
+
+These are retained-stack functional results using source changes that were uncommitted at test time.
+They do not qualify fresh deployment, persistent boot configuration, the full
+upstream physical suite, isolation, throughput, or GPUDirect RDMA. The static
+stack's published device pins have not been changed to this local package.
+
 ## November 11 fresh-stack qualification
 
 Both stacks were destroyed with their volumes and recreated. Both hosts passed

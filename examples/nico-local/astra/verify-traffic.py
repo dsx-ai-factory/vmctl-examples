@@ -37,6 +37,21 @@ HTTPServer(("0.0.0.0",18081),Handler).serve_forever()
 '''%n
   guest(n,'sudo','-n','systemd-run','--quiet','--collect','--unit='+unit,'python3','-u','-c',server)
   started.append(n)
+ # systemd-run returns before Python has opened the listener (including DNS).
+ for n in (1,2):
+  ready_script = """import time, urllib.request
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+deadline = time.monotonic() + 90
+while True:
+ try:
+  with opener.open('http://127.0.0.1:18081/', timeout=2) as response:
+   assert response.read() == b'nico-astra-host-NODE'
+  break
+ except OSError:
+  if time.monotonic() >= deadline: raise
+  time.sleep(1)
+""".replace('NODE', str(n))
+  guest(n, 'python3', '-c', ready_script, timeout=100)
  for n in (1,2):
   peer=3-n
   for b in range(8):

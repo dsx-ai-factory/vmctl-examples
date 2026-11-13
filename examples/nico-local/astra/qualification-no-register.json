@@ -1,0 +1,287 @@
+{
+  "scope": "Retained Spark4 shared-FDB stack; both register uplink heuristics disabled",
+  "packageDigest": "sha256:b385ef3632675a87cb7943174312f4e1e9d60af8f9accac31573cf0f072922af",
+  "parameter": {
+    "disable_register_plane_selection": "true"
+  },
+  "firstOrders": {
+    "plane0-first": {
+      "flows": {
+        "41007": {
+          "sent": 355,
+          "received": 355,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41002": {
+          "sent": 187,
+          "received": 187,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41006": {
+          "sent": 187,
+          "received": 187,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41003": {
+          "sent": 187,
+          "received": 187,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        }
+      },
+      "wires": {
+        "0": {
+          "41007": 355
+        },
+        "1": {
+          "41002": 187
+        },
+        "2": {
+          "41006": 187
+        },
+        "3": {
+          "41003": 187
+        }
+      },
+      "wrongWirePackets": 0,
+      "docaOffloadPresent": true
+    },
+    "plane1-first": {
+      "flows": {
+        "41002": {
+          "sent": 377,
+          "received": 377,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41007": {
+          "sent": 234,
+          "received": 234,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41006": {
+          "sent": 234,
+          "received": 234,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41003": {
+          "sent": 234,
+          "received": 234,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        }
+      },
+      "wires": {
+        "0": {
+          "41007": 234
+        },
+        "1": {
+          "41002": 377
+        },
+        "2": {
+          "41006": 234
+        },
+        "3": {
+          "41003": 234
+        }
+      },
+      "wrongWirePackets": 0,
+      "docaOffloadPresent": true
+    },
+    "plane2-first": {
+      "flows": {
+        "41006": {
+          "sent": 349,
+          "received": 349,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41007": {
+          "sent": 199,
+          "received": 199,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41002": {
+          "sent": 199,
+          "received": 199,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41003": {
+          "sent": 199,
+          "received": 199,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        }
+      },
+      "wires": {
+        "0": {
+          "41007": 199
+        },
+        "1": {
+          "41002": 199
+        },
+        "2": {
+          "41006": 349
+        },
+        "3": {
+          "41003": 199
+        }
+      },
+      "wrongWirePackets": 0,
+      "docaOffloadPresent": true
+    },
+    "plane3-first": {
+      "flows": {
+        "41003": {
+          "sent": 370,
+          "received": 369,
+          "missing": [
+            0
+          ],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41007": {
+          "sent": 187,
+          "received": 187,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41002": {
+          "sent": 187,
+          "received": 187,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41006": {
+          "sent": 187,
+          "received": 187,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        }
+      },
+      "wires": {
+        "0": {
+          "41007": 187
+        },
+        "1": {
+          "41002": 187
+        },
+        "2": {
+          "41006": 187
+        },
+        "3": {
+          "41003": 369
+        }
+      },
+      "wrongWirePackets": 0,
+      "docaOffloadPresent": true
+    }
+  },
+  "warmRepeat": {
+    "plane3-first": {
+      "flows": {
+        "41003": {
+          "sent": 357,
+          "received": 357,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41007": {
+          "sent": 202,
+          "received": 202,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41002": {
+          "sent": 202,
+          "received": 202,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        },
+        "41006": {
+          "sent": 202,
+          "received": 202,
+          "missing": [],
+          "unexpected": [],
+          "duplicates": 0
+        }
+      },
+      "wires": {
+        "0": {
+          "41007": 202
+        },
+        "1": {
+          "41002": 202
+        },
+        "2": {
+          "41006": 202
+        },
+        "3": {
+          "41003": 357
+        }
+      },
+      "wrongWirePackets": 0,
+      "docaOffloadPresent": true
+    }
+  },
+  "arp": "Unchanged baseline: one reply on each of four wires per injected request; not unique-wire ARP qualification",
+  "http": "PASS all eight rails both directions",
+  "steadyMtu": "PASS 48/48",
+  "rdma": {
+    "result": "PASS",
+    "comparisons": 48,
+    "writes": 3072,
+    "rails": 8,
+    "directions": 2,
+    "bytes": [
+      256,
+      4097,
+      65536
+    ]
+  },
+  "health": {
+    "bf4": "PASS bidirectional HTTP and 6/6 full-MTU pings",
+    "dpf": "PASS both OperationalReady, OVS stable 30s, external FMDS connected",
+    "recovery": "Recreated HBN sandboxes to restore 35 bridge ports, refreshed kubelet/device-plugin registration; initial early traffic check timed out before startup completed"
+  },
+  "limitations": [
+    "Not fresh deployment",
+    "Not full upstream physical suite",
+    "No throughput, isolation or GPUDirect qualification",
+    "Initial plane3 packet sequence0 lost before fabric; warm repeat lossless"
+  ],
+  "sourceCleanup": "C0/C1 plane heuristics, experimental parameters, and dedicated sibling-uplink channel removed after this physical run. Physical results refer to the bypass package digest above; cleaned source is covered separately by local tests.",
+  "sourceCleanupValidation": {
+    "sharedDefaultTests": "PASS",
+    "cx9TaggedTests": "PASS except pre-existing TestCX9TransferProxyPreservesUplinkPlane/sibling_plane3 diagnostic; full tagged invocation FAIL",
+    "targetedRaceTests": "PASS JumpUplink, Multiport and SharedFDB",
+    "cx9ModuleTests": "PASS",
+    "arm64Build": "PASS with CGO_ENABLED=1 and aarch64-linux-gnu-gcc; VCS stamping disabled after checkout VCS status error"
+  }
+}
