@@ -39,30 +39,8 @@ esac
 }
 export NICO_LOCAL_PORT_OFFSET
 host_numbers=$(seq 1 "$NICO_LOCAL_HOST_COUNT")
-# NICO_LOCAL_NVLINK=true puts every host's simulated GB200 tray in one NVLink
-# rack with a switch tray that NICo manages through RMS.
-if [ -f "$example_dir/output/stack.yaml" ]; then
-  if grep -q '^  nico-local-dpf-nvswitch:$' "$example_dir/output/stack.yaml"; then
-    configured_nvlink=true
-  else
-    configured_nvlink=false
-  fi
-  NICO_LOCAL_NVLINK=${NICO_LOCAL_NVLINK:-$configured_nvlink}
-  [ "$NICO_LOCAL_NVLINK" = "$configured_nvlink" ] || {
-    echo "NICO_LOCAL_NVLINK differs from the rendered stack ($configured_nvlink); tear down that stack before changing it" >&2
-    return 2
-  }
+# Reject retired topology modes rather than silently launching a different lab.
+if [ -n "${NICO_LOCAL_GPU_HOSTS:-}" ] || [ "${NICO_LOCAL_NVLINK:-false}" != false ]; then
+  echo 'simulated GPU discovery and NVLink rack mode are no longer supported' >&2
+  return 2
 fi
-NICO_LOCAL_NVLINK=${NICO_LOCAL_NVLINK:-false}
-case "$NICO_LOCAL_NVLINK" in
-  true) NICO_LOCAL_GPU_HOSTS=${NICO_LOCAL_GPU_HOSTS:-$(seq -s, 1 "$NICO_LOCAL_HOST_COUNT")} ;;
-  false) ;;
-  *) echo 'NICO_LOCAL_NVLINK must be true or false' >&2; return 2 ;;
-esac
-export NICO_LOCAL_NVLINK
-if [ -n "${NICO_LOCAL_GPU_HOSTS:-}" ]; then
-  export NICO_LOCAL_GPU_HOSTS
-fi
-# The server name RMS installs on the switch tray and NICo verifies on NMX-C.
-NICO_LOCAL_NVSWITCH_DNS_DOMAIN=nvswitch.nico-local.test
-export NICO_LOCAL_NVSWITCH_DNS_DOMAIN

@@ -17,12 +17,6 @@ python3 "$example_dir/verify-service-bgp.py"
 . "$example_dir/progress.sh"
 nico_timed_stage admin-route-readiness python3 "$example_dir/verify-admin-routes.py"
 
-nvlink_partition=
-if [[ $NICO_LOCAL_NVLINK == true ]]; then
-  # The VPC's default NVLink logical partition: NICo connects every GPU of the
-  # VPC's instances to it, across their trays.
-  nvlink_partition=nico-local-dpf-nvlink
-fi
 
 "$example_dir/get-token.sh" |
   NICO_REST_TOKEN_FILE=- \
@@ -36,5 +30,4 @@ fi
   NICO_LOCAL_VPC_PREFIX_NAME=nico-local-dpf-host-network \
   NICO_LOCAL_SITE_IP_BLOCK_NAME=nico-local-dpf-site-network \
   NICO_LOCAL_ALLOCATION_NAME=nico-local-dpf-network-allocation \
-  NICO_LOCAL_NVLINK_LOGICAL_PARTITION_NAME="$nvlink_partition" \
   "$repo_root/library/nico/lab/build/configure-vpc.sh"

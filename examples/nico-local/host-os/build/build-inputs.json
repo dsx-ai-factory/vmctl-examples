@@ -5,9 +5,5 @@
     "packages": [
       "examples/nico-local/src/tenant-bgp"
     ]
-  },
-  "nico_local_nvidia_gpu": {
-    "path": "inputs/nvidia-gpu",
-    "kind": "directory"
   }
 }

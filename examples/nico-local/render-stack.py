@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Expand the checked-in two-host topology without changing the stack schema."""
 import copy
-import hashlib
-import json
 import os
 from pathlib import Path
 import platform
@@ -14,155 +12,9 @@ import yaml
 
 EXAMPLE = Path(__file__).resolve().parent
 PREFIX = "nico-local-dpf"
-# Every simulated GB200 tray is in one rack, which NVLink-enabled stacks share
-# with one NVLink switch tray. GPUs report at most 13 characters.
-CHASSIS_SERIAL = "NVLOCALRACK01"
-# The switch tray and its BMC on NICo's BMC underlay segment, above the
-# addresses NICo hands out by DHCP; NICo preallocates both at enrollment.
-NVSWITCH_BMC_MAC = "02:72:00:00:00:10"
-NVSWITCH_BMC_ADDRESS = "192.168.50.160/24"
-NVOS_MGMT_MAC = "02:72:00:00:00:11"
-NVOS_MGMT_ADDRESS = "192.168.50.161/24"
-NVSWITCH_SLOT = 19
-
-
-def gpu_hosts(count):
-    """Host numbers that receive a simulated GB200 tray, from NICO_LOCAL_GPU_HOSTS."""
-    value = os.environ.get("NICO_LOCAL_GPU_HOSTS", "").strip()
-    if not value:
-        return []
-    numbers = []
-    for item in value.split(","):
-        if not item.strip().isdigit() or not 1 <= int(item) <= count:
-            raise ValueError(
-                f"NICO_LOCAL_GPU_HOSTS must list host numbers from 1 through {count}, "
-                f"separated by commas; got {value!r}")
-        numbers.append(int(item))
-    return sorted(set(numbers))
-
-
-def nvlink_enabled():
-    """Whether NICO_LOCAL_NVLINK cables the GPU trays to an NVLink switch tray."""
-    value = os.environ.get("NICO_LOCAL_NVLINK", "false")
-    if value not in ("true", "false"):
-        raise ValueError(f"NICO_LOCAL_NVLINK must be true or false; got {value!r}")
-    return value == "true"
-
-
-def tray_parameters(number):
-    return {"chassis_serial": CHASSIS_SERIAL, "slot_number": number,
-            "tray_index": number - 1, "host_id": 1}
-
-
-def gpu_fabric_guid(tray, index):
-    """The fabric GUID devices/nvidia_gpu gives the GPU at index of a tray:
-    the FNV-64a hash of a UUID derived from the tray's place in its rack."""
-    sum_ = hashlib.sha256(
-        f"vmctl nvidia_gpu\x00{tray['chassis_serial']}\x00{tray['slot_number']}"
-        f"\x00{tray['tray_index']}\x00{tray['host_id']}\x00{index}".encode()).digest()
-    uuid = "GPU-" + "-".join(sum_[a:b].hex() for a, b in ((0, 4), (4, 6), (6, 8), (8, 10), (10, 16)))
-    value = 0xcbf29ce484222325
-    for byte in uuid.encode():
-        value = ((value ^ byte) * 0x100000001b3) % (1 << 64)
-    return value
-
-
-def nvlink_network(number, module):
-    return f"{PREFIX}-nvl-{number}-{module}"
-
-
-def nvlink_switch_mac(number, module):
-    """The switch NIC cabled to a GPU's own NVLink."""
-    return f"02:72:00:{number:02x}:{module:02x}:01"
-
-
-def add_gpu_tray(stack, number, nvlink=False):
-    """Attach the four GPUs of a simulated GB200 compute tray to a host; with
-    NVLink, each GPU's uplink is its own network to the switch tray."""
-    source = f"gpu-tray-{number}"
-    stack["devices"][source] = {
-        "build": "../../devices/nvidia_gpu",
-        "parameters": {key: str(value) for key, value in tray_parameters(number).items()},
-    }
-    host = stack["vms"][f"{PREFIX}-host-{number}"]
-    # Bindings take PCI slots in name order; these sort after the host's
-    # existing bindings, so its NIC keeps its slot.
-    for gpu in range(4):
-        binding = {"source": source, "port": f"gpu{gpu}"}
-        if nvlink:
-            binding["network"] = nvlink_network(number, gpu + 1)
-            stack["networks"][binding["network"]] = {"mtu": 1500}
-        host["devices"][f"tray_gpu{gpu}"] = binding
-
-
-def nvlink_inventory(numbers):
-    """The switch tray's NVLink domain: every GPU tray, its GPUs and cabling."""
-    nodes = []
-    for number in numbers:
-        tray = tray_parameters(number)
-        nodes.append({**tray, "gpus": [
-            {"uid": f"0x{gpu_fabric_guid(tray, index):016x}", "module_id": index + 1,
-             "link_mac": nvlink_switch_mac(number, index + 1)}
-            for index in range(4)]})
-    return {"compute_nodes": nodes}
-
-
-def add_nvlink_switch(stack, numbers):
-    """The rack's NVLink switch tray (simulated NVOS) and its BMC."""
-    firmware = "/usr/share/qemu-efi-aarch64/QEMU_EFI.fd"
-    nics = [{"network": f"{PREFIX}-oob-underlay", "mac": NVOS_MGMT_MAC}]
-    for number in numbers:
-        for module in range(1, 5):
-            nics.append({"network": nvlink_network(number, module),
-                         "mac": nvlink_switch_mac(number, module)})
-    stack["vms"][f"{PREFIX}-nvswitch"] = {
-        "image": "library/nvswitch-arm64:latest",
-        "arch": "aarch64",
-        "accelerator": "kvm",
-        "cpu_model": "host",
-        "firmware": firmware,
-        "max_nic_slots": len(nics),
-        "nics": nics,
-        "env": {
-            "NVSWITCH_CHASSIS_SERIAL": {"value": CHASSIS_SERIAL},
-            "NVSWITCH_SERIAL": {"value": "NVLOCAL-SW-0"},
-            "NVSWITCH_SLOT_NUMBER": {"value": str(NVSWITCH_SLOT)},
-            "NVSWITCH_TRAY_INDEX": {"value": "0"},
-            "NVSWITCH_INVENTORY_JSON": {"value": json.dumps(nvlink_inventory(numbers),
-                                                            separators=(",", ":"))},
-            "NVOS_ADMIN_PASSWORD": {"value": "Nvos-Adm1n"},
-            "NVOS_MGMT_MAC": {"value": NVOS_MGMT_MAC},
-            "NVOS_MGMT_ADDRESS": {"value": NVOS_MGMT_ADDRESS},
-            "NVOS_MGMT_GATEWAY": {"value": "192.168.50.250"},
-        },
-        "wait_ready": True,
-        "ready_timeout": "10m",
-    }
-    stack["vms"][f"{PREFIX}-nvswitch-bmc"] = {
-        "image": f"{PREFIX}/nvswitch-bmc:latest",
-        "arch": "aarch64",
-        "accelerator": "kvm",
-        "cpu_model": "host",
-        "firmware": firmware,
-        "power_target": f"{PREFIX}-nvswitch",
-        "depends_on": [f"{PREFIX}-nvswitch"],
-        "nics": [{"network": f"{PREFIX}-oob-underlay", "mac": NVSWITCH_BMC_MAC}],
-        "env": {
-            "BMC_HARDWARE_PROFILE": {"value": "nvidia_switch_nd5200_ld"},
-            "BMC_MACHINE_ROLE": {"value": "host"},
-            "BMC_INSTANCE_INDEX": {"value": str(NVSWITCH_SLOT)},
-            "BMC_DPU_COUNT": {"value": "0"},
-            "BMC_MGMT_MAC": {"value": NVSWITCH_BMC_MAC},
-            "BMC_MGMT_ADDRESS": {"value": NVSWITCH_BMC_ADDRESS},
-        },
-        "wait_ready": True,
-        "ready_timeout": "20m",
-    }
-    # NICo manages the switch through the Rack Management Service.
-    stack["vms"][f"{PREFIX}-nico"]["image"] = f"{PREFIX}/control-plane-nvlink:latest"
-
-
 def render(count, native_arm=None, stock_bfb=None):
+    if os.environ.get("NICO_LOCAL_GPU_HOSTS") or os.environ.get("NICO_LOCAL_NVLINK", "false") != "false":
+        raise ValueError("simulated GPU discovery and NVLink rack mode are no longer supported")
     if not 1 <= count <= 7:
         raise ValueError("NICO_LOCAL_HOST_COUNT must be an integer from 1 through 7")
     stack = yaml.safe_load((EXAMPLE / "vm.yaml").read_text())
@@ -266,15 +118,6 @@ def render(count, native_arm=None, stock_bfb=None):
                                 "mac": f"52:54:00:30:00:{number + offset:02x}"})
     tor["nics"].append({"network": f"{PREFIX}-fabric",
                         "mac": "52:54:00:30:00:fe"})
-    nvlink = nvlink_enabled()
-    numbers = gpu_hosts(count)
-    if nvlink and numbers != list(range(1, count + 1)):
-        raise ValueError("NICO_LOCAL_NVLINK puts every host in the NVLink rack; "
-                         f"set NICO_LOCAL_GPU_HOSTS to all {count} hosts")
-    for number in numbers:
-        add_gpu_tray(stack, number, nvlink)
-    if nvlink:
-        add_nvlink_switch(stack, numbers)
     # The rendered file lives under output/; preserve source-relative paths.
     for device in stack.get("devices", {}).values():
         if "build" in device:
