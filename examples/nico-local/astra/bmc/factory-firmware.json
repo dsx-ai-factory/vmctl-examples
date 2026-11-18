@@ -1,0 +1,36 @@
+{
+  "sha256": "6f005a0ffb3c241dcdd87e68038d280e19c5d31b20323dcbc407f90427b4e824",
+  "size": 88943046,
+  "version": "BF4-DPU_0001_260813.10045310.0_custom",
+  "psid": "MT_0000001774",
+  "components": [
+    {
+      "offset": 582,
+      "size": 247680,
+      "version": "02.00.0043.0000_n05",
+      "sha256": "8b9e7d4a3ac2a4686c94d1fa4756d9a435b5c8c1281401f8927fe103c11a1aa3",
+      "name": "erot"
+    },
+    {
+      "offset": 248262,
+      "size": 50743296,
+      "version": "BF4-26.07-0004",
+      "sha256": "ed61b0c03e6d37373efc7ae9043af7b0a6712dfbcbd86b898ab88d4f11fc1004",
+      "name": "bmc"
+    },
+    {
+      "offset": 50991558,
+      "size": 27832320,
+      "version": "26.08-0003",
+      "sha256": "8731fa21560a694d237dd65e81f8ef35e5bfe358fdcef862adf1d8db4a5c9d1f",
+      "name": "sbios"
+    },
+    {
+      "offset": 78823878,
+      "size": 10118144,
+      "version": "82.48.1886",
+      "sha256": "082035e168b25a95ad58a41db7d310cc8720dc219fb3349ce108044b8027f73f",
+      "name": "nic"
+    }
+  ]
+}

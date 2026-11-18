@@ -3,16 +3,14 @@
 # SPDX-License-Identifier: MIT
 set -eu
 . /etc/vm/environment
+# Public disposable lab credential, matching seed-credentials.sh. Never read account state.
+export NICO_LOCAL_BMC_UPSTREAM_PASSWORD=${NICO_LOCAL_BMC_UPSTREAM_PASSWORD:-nico-local-rotated}
 if [ "${NICO_LOCAL_BFB_MODE:-}" = stock-rshim ]; then
   export NICO_LOCAL_BFB_MODE
 fi
 . /usr/local/libexec/vm-interface-discovery
-case "$(uname -m)" in
-  x86_64|amd64) slot=01:00.0 ;;
-  aarch64|arm64) slot=00:03.0 ;;
-  *) echo 'unsupported BMC architecture' >&2; exit 1 ;;
-esac
-interface=$(interface_for_pci_slot "$slot")
+: "${BMC_MAC:?BMC_MAC is required}"
+interface=$(interface_for_mac "$BMC_MAC")
 state=/var/lib/nico-local/bmc
 install -d -m 0700 "$state"
 if [ ! -s "$state/redfish.crt" ] || [ ! -s "$state/redfish.key" ]; then

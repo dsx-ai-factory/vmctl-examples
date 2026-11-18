@@ -1,0 +1,13 @@
+{
+  "nico_repository": "https://github.com/acwrenn-nv/infra-controller.git",
+  "nico_revision": "fa43eaef8a605f9482b561a99d1691b4fa872319",
+  "dpf_version": "v26.8.0",
+  "dpf_chart_url": "https://helm.ngc.nvidia.com/nvidia/doca/charts/dpf-operator-v26.8.0.tgz",
+  "dpf_chart_sha256": "0252d473beaf473e93a09b23a39b7b78fff931c9a801f4e60ef93bface5e28c8",
+  "dpf_image_repository": "nvcr.io/nvidia/doca/dpf-system",
+  "kamaji_chart": "oci://ghcr.io/nvidia/charts/kamaji",
+  "kamaji_version": "1.4.0",
+  "kamaji_chart_sha256": "fa402200bab8af9a409460811a8291d438a887c982345e817dc297b2849e1b4d",
+  "kamaji_values_url": "https://raw.githubusercontent.com/NVIDIA/doca-platform/v26.8.0/deploy/helmfiles/values/kamaji.yaml",
+  "kamaji_values_sha256": "7271b516363565cf7beb6f514152a5484faa55b034e107ca9f34e0fa97ec356c"
+}

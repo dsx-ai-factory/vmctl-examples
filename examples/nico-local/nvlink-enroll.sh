@@ -53,7 +53,7 @@ add_once expected-switch add \
   --bmc-mac-address 02:72:00:00:00:10 \
   --bmc-username root --bmc-password "$SWITCH_BMC_PASSWORD" \
   --switch-serial-number NVLOCAL-SW-0 \
-  --nvos-mac-address 02:72:00:00:00:11 \
+  --nvos-interface 02:72:00:00:00:11 \
   --nvos-username admin --nvos-password "$NVOS_PASSWORD" \
   --rack_id nico-local-nvlink-rack \
   --bmc-ip-address 192.168.50.160 \

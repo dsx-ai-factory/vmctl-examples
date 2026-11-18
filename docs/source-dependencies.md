@@ -25,7 +25,8 @@ The [library](https://github.com/NVIDIA-dev/vmctl-library) is pinned at
 `deps/vmctl-library`, and vmctl is pinned directly at `deps/vmctl`. The core pin
 includes the current native device SDK and startup/recovery fixes. Library owns
 the mlx5 and RShim devices, including RShim's pinned userspace daemon build
-inputs in `devices/rshim/guest/`.
+inputs in `devices/rshim/guest/`. The library pin also includes the BF4/CX9
+profiles and shared model used by the Nico ASTRA checkpoint.
 
 `./source-workspace -- COMMAND ...` composes these pins with the example sources
 and runs the command in `.source-workspace/`. The direct core pin takes precedence

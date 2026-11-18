@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "release": "2026.10.30-arm64-r1",
+  "architecture": "arm64",
+  "profile": {
+    "name": "spark",
+    "host_count": 2,
+    "bfb_mode": "repository",
+    "nvlink": false
+  },
+  "source": {
+    "vmctl_examples": "7fb5cb880ecb17b0192922c09b9f6b337a071606",
+    "vmctl": "d2253fd61664bbf098d29d615ab8f985ba00bee5",
+    "vmctl_library": "a41ab1fb0a509f1c8eebff1e2bbd24349c4a38d6",
+    "nico": "5bd234db9575ebb88bcc0b12a37c1c7c1e072575"
+  },
+  "images": {
+    "fabric": {
+      "ref": "nvcr.io/0494871591892252/devtech-core/nico-local-dpf-fabric:2026.10.30-arm64-r1",
+      "local_tag": "nico-local-dpf/fabric:latest",
+      "image_hash": "sha256:681c792ce85f4ac3640161c253acb05e61adc67a10058ea84c6bc5d404c72776",
+      "digest": "sha256:a472a64039be3c6a0986be85f361dbbaea4ee8e9e62149000d6f836156dac782",
+      "download_bytes": 1141492715
+    },
+    "control-plane": {
+      "ref": "nvcr.io/0494871591892252/devtech-core/nico-local-dpf-control-plane:2026.10.30-arm64-r1",
+      "local_tag": "nico-local-dpf/control-plane:latest",
+      "image_hash": "sha256:3c5fa233a2febece78f4f75de30df18571d975ab1931ec4835e3092dcd4f902e",
+      "digest": "sha256:e8f39e4dc82f72d45c600d8b880cc166f087b440cf4237faa276117d1d171239",
+      "download_bytes": 37812355356
+    },
+    "host": {
+      "ref": "nvcr.io/0494871591892252/devtech-core/nico-local-dpf-host:2026.10.30-arm64-r1",
+      "local_tag": "nico-local-dpf/host",
+      "image_hash": "sha256:23040565ff75d7abd7253bf497daa8bc54f3df4d3d59f3ff0173ca7d076eeb95",
+      "digest": "sha256:12360f41e768a5541efec6bdeca5b0d6dd374a7f1eef47b8a10f025151ab59c6",
+      "download_bytes": 533
+    },
+    "dpu-target": {
+      "ref": "nvcr.io/0494871591892252/devtech-core/nico-local-dpf-dpu-target:2026.10.30-arm64-r1",
+      "local_tag": "nico-local-dpf/dpu-target",
+      "image_hash": "sha256:e53a2295da1a385c81e9ae8a5954607f54ba543f1c7c1fc65d3b0c2a00f9a1dd",
+      "digest": "sha256:14ccd89b2e4001bc15950a452d46f9c28f244a447425d9d81bd04e9bf8b02851",
+      "download_bytes": 534
+    },
+    "bmc": {
+      "ref": "nvcr.io/0494871591892252/devtech-core/nico-local-dpf-bmc:2026.10.30-arm64-r1",
+      "local_tag": "nico-local-dpf/bmc",
+      "image_hash": "sha256:afd90f3c57063ba350d566d022f4a802483e83284a8d0b291323eb712529bb13",
+      "digest": "sha256:baf954e9f4dfc7175ba719ba00aa86fceaa3643b229a9756827b6f699895c8ae",
+      "download_bytes": 3755435059
+    }
+  },
+  "source_notes": "Source revisions are deployment pins. Local build fixes select host CPU/KVM for ARM Ubuntu roots, preserve the Ubuntu 24.04 apt mirror config, and correct the Scout patch allowlist check.",
+  "publisher_vmctl_revision": "6f15a0daee90729ebe4132b1f707509cc2b0323a",
+  "published_at": "2026-10-30T23:47:39.964389+00:00"
+}

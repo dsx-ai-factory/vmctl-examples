@@ -45,14 +45,14 @@ case "$BMC_INSTANCE_INDEX" in
   *[!0-9]*|'') echo "SMBIOS serial must be the numeric BMC instance index" >&2; exit 1 ;;
 esac
 
-case "$(uname -m)" in
-  x86_64|amd64) bmc_admin_pci_slot=01:00.0 ;;
-  aarch64|arm64) bmc_admin_pci_slot=00:03.0 ;;
-  *) echo "NICo BMC architecture is not supported: $(uname -m)" >&2; exit 1 ;;
+# The modeled MAC remains stable when the Core PCI topology changes.
+case "$BMC_MACHINE_ROLE" in
+  host) bmc_admin_suffix=4 ;;
+  dpu) bmc_admin_suffix=1 ;;
 esac
-
-interface=$(interface_for_pci_slot "$bmc_admin_pci_slot") || {
-  echo "BMC admin interface was not found in PCI slot $bmc_admin_pci_slot" >&2
+bmc_admin_mac=$(printf '02:00:00:%02x:00:%02x' "$BMC_INSTANCE_INDEX" "$bmc_admin_suffix")
+interface=$(interface_for_mac "$bmc_admin_mac") || {
+  echo "BMC admin interface was not found for MAC $bmc_admin_mac" >&2
   exit 1
 }
 BMC_MAC=$(cat "/sys/class/net/$interface/address")
@@ -88,12 +88,18 @@ append_environment \
   BMC_MACHINE_ROLE "$BMC_MACHINE_ROLE" \
   BMC_INSTANCE_INDEX "$BMC_INSTANCE_INDEX"
 
+# BF4 models provide certificate, firmware and ISO installation APIs natively.
+# Keep their TLS identity and download trust in the same BMC implementation.
+use_proxy=false
 if [ "$BMC_MACHINE_ROLE" = dpu ]; then
-  append_environment BMC_PORT 8443
+  case "$BMC_HARDWARE_PROFILE" in
+    nvidia_dgx_vr|dell_poweredge_r760_bf4) append_environment BMC_PORT 443 ;;
+    *) use_proxy=true; append_environment BMC_PORT 8443 ;;
+  esac
 fi
 netplan apply
 systemctl enable --now vm-bmc-mock.service
-if [ "$BMC_MACHINE_ROLE" = dpu ]; then
+if [ "$use_proxy" = true ]; then
   if [ "${NICO_LOCAL_BFB_MODE:-}" = stock-rshim ]; then
     systemctl enable --now nico-local-rshim.service
     timeout 30s sh -c 'until test -c /dev/rshim0/boot; do sleep 1; done'

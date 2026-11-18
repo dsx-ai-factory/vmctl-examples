@@ -22,3 +22,24 @@ interface_for_pci_slot() {
   done
   return 1
 }
+
+interface_for_mac() {
+  wanted_mac=$1
+  class_net_dir=${VM_SYS_CLASS_NET_DIR:-/sys/class/net}
+  matched_interface=
+  for net_path in "$class_net_dir"/*; do
+    [ -e "$net_path/address" ] || continue
+    if ! net_mac=$(cat "$net_path/address"); then
+      echo "cannot read interface address: $net_path/address" >&2
+      return 1
+    fi
+    [ "$net_mac" = "$wanted_mac" ] || continue
+    if [ -n "$matched_interface" ]; then
+      echo "ambiguous interface MAC: $wanted_mac" >&2
+      return 1
+    fi
+    matched_interface=${net_path##*/}
+  done
+  [ -n "$matched_interface" ] || return 1
+  printf '%s\n' "$matched_interface"
+}

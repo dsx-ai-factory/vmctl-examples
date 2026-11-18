@@ -45,6 +45,7 @@ topologies to explore rack-scale workflows:
 | --- | --- |
 | [DPF with DOCA OVS](docs/user/dpf.md) | Install the unchanged NVIDIA BFB through DPF HostAgent and RShim, then offload service chains through the Library mlx5 device and shared docaflow actions |
 | [NICo](docs/user/nico.md) | Explore discovery, provisioning, and tenant networking across a control plane, switch, compute systems, DPUs, and BMCs |
+| [NICo S-VPC with CX9](examples/nico-svpc/README.md) | Exercise NICo-allocated VNIs with stock Weave, tenant isolation and verified RDMA transfers |
 | [NVLink GPU fabric](docs/user/nvlink-gpu.md) | Partition GB200 GPUs on two compute trays through an NVLink switch tray's NMX controller, and watch each GPU's `nvidia-smi` follow |
 
 ## Prepare to run

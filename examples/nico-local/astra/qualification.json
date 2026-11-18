@@ -1,0 +1,120 @@
+{
+  "date": "2026-11-11",
+  "scope": "Fresh Spark4 Nico ASTRA s-VPC functional qualification",
+  "upstreamPhysicalSuiteRerun": false,
+  "hosts": 2,
+  "cx9BoardsPerHost": 8,
+  "planesPerBoard": 4,
+  "functionsPerDPU": 32,
+  "dpf": "v26.8.0",
+  "nicoSource": "fa43eaef8a605f9482b561a99d1691b4fa872319",
+  "librarySource": "17f730ebca1f6b09880307fe0d771fee83173476",
+  "bf4ImageDigest": "sha256:18ecf9ae97b5570fdbda53c92024395327fbf1fbe8ee94ef7d0b7733b3457ceb",
+  "cx9ImageDigest": "sha256:1658f5f338a4e4f9574cd2d1000415d04cf7f6d6f9f9eb9de1ceda300676f4d2",
+  "tests": {
+    "cx9_http_and_1500_byte_icmp": {
+      "rails": 8,
+      "directions": 16,
+      "result": "PASS"
+    },
+    "cx9_steady_mtu": {
+      "received": 48,
+      "sent": 48,
+      "result": "PASS"
+    },
+    "bf4_tenant_http_and_mtu": {
+      "directions": 2,
+      "result": "PASS"
+    },
+    "rdma_write_payload": {
+      "rails": 8,
+      "directions_per_rail": 2,
+      "message_bytes": [
+        256,
+        4097,
+        65536
+      ],
+      "comparisons": 48,
+      "work_requests": 3072,
+      "result": "PASS"
+    },
+    "dpf": {
+      "version": "v26.8.0",
+      "dpus": 2,
+      "operational_ready": true,
+      "ovs_stability_seconds": 30,
+      "external_fmds_connected": true,
+      "result": "PASS"
+    }
+  },
+  "qualificationLimits": [
+    "Custom checked-in functional probes; not the full upstream Weave suite.",
+    "Throughput, GPUDirect RDMA and third-host isolation not qualified.",
+    "The run used the five example fixes included with this record; it predates their commit and is not an unattended exact-commit qualification.",
+    "Unchanged base images were reused after external download failures.",
+    "Controller first boot needed a packaged bootstrap retry after an API restart race.",
+    "Tenant launcher token expired during discovery; idempotent resume with a fresh fixture token succeeded.",
+    "Tenant-image transfers took approximately 20 minutes per host with substantial TCP retransmissions.",
+    "Known nonblocking xPlane maintenance socket mismatch remains unqualified."
+  ],
+  "historicalNovember9": {
+    "date": "2026-11-09",
+    "scope": "Retained Spark4 Nico-managed ASTRA functional and RDMA WRITE probes; parser-fields-20261109 build",
+    "upstreamPhysicalSuiteRerun": false,
+    "hosts": 2,
+    "cx9BoardsPerHost": 8,
+    "planesPerBoard": 4,
+    "functionsPerDPU": 32,
+    "dpf": "v26.8.0",
+    "nicoReview": "https://github.com/acwrenn-nv/infra-controller/pull/1",
+    "bf4ImageDigest": "sha256:50c91c255290a5c21417f2b2a79f77dc37f9ab3fa6f8db2cffc0382c97487cff",
+    "cx9ImageDigest": "sha256:4e78f4672bf79f80ead9f2363bd60862fa1f5bf40253e1b653b187819a4fbbfe",
+    "bf4BidirectionalHTTPAndFullMTUICMP": true,
+    "cx9BidirectionalHTTPAndFullMTUIPairs": 8,
+    "postConvergenceICMP": {
+      "sent": 48,
+      "received": 48
+    },
+    "notValidated": [
+      "third-host isolation",
+      "ACL/security-group enforcement",
+      "GPU direct memory",
+      "RDMA READ/SEND/atomics",
+      "BF4 secondary-uplink redundancy",
+      "cold deployment from these packaged assets",
+      "this MR head deployed after merging main"
+    ],
+    "workarounds": [
+      "HBN p0 weight100 runtime preference",
+      "temporary32GiB host swap",
+      "duplicate SF MAC pairs corrected with devlink, failed Weave pod restarted and DHCP renewed; durable fix unresolved"
+    ],
+    "healthCaveat": "34/34 DPU cluster pods Ready; DPF Ready with OperationalReady false and older noncritical pod warnings; no readiness bypass.",
+    "rdmaWrite": {
+      "railPairs": 8,
+      "directions": 2,
+      "messageBytes": [
+        256,
+        4097,
+        65536
+      ],
+      "iterationsPerCase": 64,
+      "payloadComparisonsPassed": 48,
+      "writes": 3072
+    },
+    "throughput": {
+      "unit": "Mbit/s",
+      "samples": 8,
+      "sequentialRails": true,
+      "aggregate": false,
+      "secondsPerSample": 5,
+      "messageBytes": 65536,
+      "queuePairs": 1,
+      "mean": 65.190625,
+      "physicalThresholdPassed": false,
+      "physicalThresholdFailureAccepted": true,
+      "causalSpeedupEstablished": false
+    },
+    "excludedExperiment": "Later uncommitted refill scheduling experiment passed payload checks but showed no throughput gain (24 sequential samples: 59.316917 before, 56.098583 after Mbit/s). Not included in the device pin."
+  }
+}

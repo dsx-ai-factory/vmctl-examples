@@ -1,0 +1,56 @@
+[
+  {
+    "op": "test",
+    "path": "/spec/serviceChains/switches/0",
+    "value": {
+      "ports": [
+        {
+          "serviceInterface": {
+            "matchLabels": {
+              "interface": "p0"
+            }
+          }
+        },
+        {
+          "service": {
+            "interface": "p0_if",
+            "name": "doca-hbn"
+          }
+        }
+      ],
+      "serviceMTU": 1500
+    }
+  },
+  {
+    "op": "replace",
+    "path": "/spec/serviceChains/switches/0/serviceMTU",
+    "value": 9216
+  },
+  {
+    "op": "test",
+    "path": "/spec/serviceChains/switches/1",
+    "value": {
+      "ports": [
+        {
+          "serviceInterface": {
+            "matchLabels": {
+              "interface": "p1"
+            }
+          }
+        },
+        {
+          "service": {
+            "interface": "p1_if",
+            "name": "doca-hbn"
+          }
+        }
+      ],
+      "serviceMTU": 1500
+    }
+  },
+  {
+    "op": "replace",
+    "path": "/spec/serviceChains/switches/1/serviceMTU",
+    "value": 9216
+  }
+]

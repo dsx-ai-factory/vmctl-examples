@@ -38,6 +38,10 @@ printf '{"topHash":"sha256:%s"}\n' "$publisher_digest" \
   >"$work_dir/publisher/source/manifest.json"
 printf 'test-qcow2-content' \
   >"$work_dir/publisher/source/layers/$publisher_digest/disk.qcow2"
+# Exported images can be private to their owner; publication must normalize
+# access for the unprivileged PXE server without changing image bytes.
+chmod 0700 "$work_dir/publisher/source/layers/$publisher_digest"
+chmod 0600 "$work_dir/publisher/source/layers/$publisher_digest/disk.qcow2"
 tar -czf "$work_dir/publisher/dpu.vmi" -C "$work_dir/publisher/source" .
 
 # Build the real Go BFB packer; only the image-builder conversion is stubbed.
@@ -76,6 +80,12 @@ while [[ "$#" -gt 0 ]]; do
     *) echo "unexpected publisher argument: $1" >&2; exit 2 ;;
   esac
 done
+while IFS= read -r path; do
+  test "$(stat -c %a "$path")" = 755
+done < <(find "$layer_dir" -mindepth 1 -type d)
+while IFS= read -r path; do
+  test "$(stat -c %a "$path")" = 644
+done < <(find "$layer_dir" -type f)
 image_dir=$layer_dir/dpu-image/layers/$PUBLISHER_DIGEST
 if [[ -f $image_dir/disk.bfb ]]; then
   test ! -e "$image_dir/disk.qcow2"
@@ -139,9 +149,10 @@ jq -e '
 # require privileged image metadata paths when BFB wrapping is not selected.
 mkdir -p "$work_dir/publisher/default"
 NICO_LOCAL_OCI_APPEND=$work_dir/publisher/oci-append \
+NICO_LOCAL_INSTALL_IMAGE_METADATA_ROOT=$work_dir/publisher/default/metadata \
 PUBLISHER_DIGEST=$publisher_digest \
 PUBLISHER_STATE=$work_dir/publisher/default \
-  "$lab_dir/publish-dpu-image.sh" "$work_dir/publisher/dpu.vmi" >/dev/null
+  "$lab_dir/publish-dpu-image.sh" "$work_dir/publisher/dpu.vmi" "$work_dir/publisher/dpu.vmi" >/dev/null
 test "$(sha256sum "$work_dir/publisher/default/published.qcow2" | awk '{print $1}')" = \
   "$(sha256sum "$work_dir/publisher/source/layers/$publisher_digest/disk.qcow2" | awk '{print $1}')"
 if strings "$work_dir/publisher/default/published.qcow2" |

@@ -1,0 +1,99 @@
+version: '0.6'
+name: nico-svpc-packet
+networks:
+  svpc-plane0:
+    mtu: 9216
+  svpc-plane1:
+    mtu: 9216
+devices:
+  cx9-a:
+    build: ../../deps/vmctl-library/build/connectx9/cmd/connectx9
+    parameters:
+      mac: 02:00:00:09:60:01
+      management: ecpf
+      planes: '2'
+      eswitch_manager: 'true'
+  cx9-b:
+    build: ../../deps/vmctl-library/build/connectx9/cmd/connectx9
+    parameters:
+      mac: 02:00:00:09:60:02
+      management: ecpf
+      planes: '2'
+      eswitch_manager: 'true'
+vms:
+  nico-svpc-control-a:
+    image: library/ubuntu-24.04-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    cpus: 2
+    memory_mib: 4096
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 5m
+    devices:
+      nic0:
+        source: cx9-a
+        port: ecpf
+        network: svpc-plane0
+      nic1:
+        source: cx9-a
+        port: ecpf1
+        network: svpc-plane1
+  nico-svpc-host-a:
+    image: library/ubuntu-24.04-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    cpus: 2
+    memory_mib: 2048
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 5m
+    devices:
+      nic0:
+        source: cx9-a
+        port: host
+      nic1:
+        source: cx9-a
+        port: host1
+  nico-svpc-control-b:
+    image: library/ubuntu-24.04-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    cpus: 2
+    memory_mib: 4096
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 5m
+    devices:
+      nic0:
+        source: cx9-b
+        port: ecpf
+        network: svpc-plane0
+      nic1:
+        source: cx9-b
+        port: ecpf1
+        network: svpc-plane1
+  nico-svpc-host-b:
+    image: library/ubuntu-24.04-arm64:latest
+    arch: aarch64
+    accelerator: kvm
+    cpu_model: host
+    firmware: /usr/share/AAVMF/AAVMF_CODE.fd
+    cpus: 2
+    memory_mib: 2048
+    allow_egress: true
+    wait_ready: true
+    ready_timeout: 5m
+    devices:
+      nic0:
+        source: cx9-b
+        port: host
+      nic1:
+        source: cx9-b
+        port: host1

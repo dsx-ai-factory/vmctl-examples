@@ -1,0 +1,128 @@
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: MIT
+
+The lab's changes to NICo's Scout postinstall
+(pxe/mkosi.profiles/scout-oss-aarch64/mkosi.postinst.chroot at Nico e4d0e28aca5e875e464f3a559a3bc48edf69003b). build-pxe-artifacts.sh applies this patch to NICo's file and fails
+when it no longer applies. Everything else in the postinstall runs as NICo
+ships it.
+
+- NVIDIA's driver packages, DCGM, the fabric manager and IMEX are replaced by
+  the simulated GPU's stub driver (built for each Scout kernel, installed as
+  nvidia.ko.zst), Mokka's mock NVML, NVIDIA's unmodified nvidia-smi and the
+  unit that writes the mock NVML profile. MFT is still installed.
+- The DCGM command and NVIDIA package-version checks become checks for
+  nvidia-smi, the profile tool and libnvidia-ml.so.1. The nvidia.ko.zst,
+  mlx5_ib.ko.zst and kernel-header checks are unchanged.
+- networkd and resolved are enabled for the lab's DHCP network.
+
+--- a/mkosi.postinst.chroot
++++ b/mkosi.postinst.chroot
+@@ -11,8 +11,13 @@
+ # ============================================================================
+ # NVIDIA DRIVERS & DCGM
+ # ============================================================================
+-# We install these in postinst to avoid double-triggering the DKMS build
+-NV_PACKAGES="nvidia-open datacenter-gpu-manager-4-cuda13 datacenter-gpu-manager-4-core datacenter-gpu-manager-4-proprietary-cuda13 libnvidia-cfg1 libnvidia-compute libnvidia-decode libnvidia-encode libnvidia-fbc1 libnvidia-gl libnvidia-gpucomp nvidia-dkms-open nvidia-driver-open nvidia-fabricmanager nvidia-firmware nvidia-kernel-common nvidia-kernel-source-open nvidia-modprobe nvidia-persistenced xserver-xorg-video-nvidia libxnvctrl0 nvidia-settings nvidia-imex mft"
++# vmctl lab: the simulated GB200 GPUs replace NVIDIA's driver, NVML and GPU
++# services. NVIDIA's open driver would bind the simulated functions and fail
++# to boot their firmware, so the lab installs the simulated GPU's stub driver,
++# also named nvidia, Mokka's mock NVML and NVIDIA's unmodified nvidia-smi.
++# DCGM, the fabric manager and IMEX need real GPUs and are left out. MFT is
++# not GPU software and is installed as NICo does.
++NV_PACKAGES="mft"
+ APT_SANDBOX_OPTS="-o APT::Sandbox::User=root"
+ export DEBIAN_FRONTEND=noninteractive
+ 
+@@ -29,17 +34,22 @@
+   echo "APT index update failed; retrying in 30 seconds (${attempt}/3)" >&2
+   sleep 30
+ done
+-apt-get ${APT_SANDBOX_OPTS} -y install nvidia-driver-pinning-615
++apt-get ${APT_SANDBOX_OPTS} -y install ${NV_PACKAGES}
+ 
+-# Debug: Check what NVIDIA driver packages are actually available
+-echo "=== Checking NVIDIA repository status ==="
+-apt-cache policy nvidia-open || echo "nvidia-open not found"
+-echo "=== Available nvidia-open versions ==="
+-apt-cache search nvidia-open | head -20
+-echo "=== Available nvidia-driver versions ==="
+-apt-cache search nvidia-driver | grep "^nvidia-driver" | head -20
+-
+-apt-get ${APT_SANDBOX_OPTS} -y install ${NV_PACKAGES}
++VMCTL_GPU=/build-output/vmctl-nvidia-gpu
++for kern_ver in $(ls -1 /usr/lib/modules)
++do
++  rm -rf /tmp/vmctl-nvidia-gpu-kmod
++  cp -a ${VMCTL_GPU}/kmod /tmp/vmctl-nvidia-gpu-kmod
++  make -C /usr/lib/modules/${kern_ver}/build M=/tmp/vmctl-nvidia-gpu-kmod modules
++  install -d /usr/lib/modules/${kern_ver}/updates/dkms
++  zstd -q -f /tmp/vmctl-nvidia-gpu-kmod/nvidia.ko -o /usr/lib/modules/${kern_ver}/updates/dkms/nvidia.ko.zst
++  depmod ${kern_ver}
++done
++rm -rf /tmp/vmctl-nvidia-gpu-kmod
++cp -a ${VMCTL_GPU}/root/. /
++ldconfig
++systemctl enable vmctl-nvidia-gpu-profile
+ 
+ # lldpd must be running for forge-scout to collect LLDP neighbors via lldpcli.
+ # Enable it explicitly rather than relying on the package postinst.
+@@ -95,8 +105,7 @@
+ # ============================================================================
+ # ENABLE NVIDIA SERVICES
+ # ============================================================================
+-systemctl enable nvidia-imex
+-systemctl enable nvidia-fabricmanager
++# vmctl lab: IMEX and the fabric manager are not installed (see above).
+ 
+ # ============================================================================
+ # DAILY UPDATE CHECK
+@@ -108,6 +117,9 @@
+ ln -s /etc/systemd/system/check-scout-updates.service /etc/systemd/system/multi-user.target.wants/check-scout-updates.service
+ ln -s /etc/systemd/system/check-scout-updates.timer /etc/systemd/system/timers.target.wants/check-scout-updates.timer
+ 
++# vmctl lab: the lab's DHCP network needs networkd and resolved enabled.
++systemctl enable systemd-networkd systemd-resolved
++
+ # ============================================================================
+ # MODULE LOADER
+ # ============================================================================
+@@ -117,9 +129,8 @@
+ # Ensure key commands are present
+ for bin in /opt/forge/forge-scout \
+            /opt/forge/mlx-firmware-supervisor \
+-           /usr/bin/dcgmi \
+-           /usr/libexec/datacenter-gpu-manager-4/nvvs \
+-           /usr/libexec/datacenter-gpu-manager-4/plugins/cuda13/BwChecker_13
++           /usr/bin/nvidia-smi \
++           /usr/local/bin/nvidia-gpu-tray
+ do
+   if [ ! -e $bin ]
+   then
+@@ -131,9 +142,7 @@
+ # Ensure no missing libraries for key commands
+ for bin in /opt/forge/forge-scout \
+            /opt/forge/mlx-firmware-supervisor \
+-           /usr/bin/dcgmi \
+-           /usr/libexec/datacenter-gpu-manager-4/nvvs \
+-           /usr/libexec/datacenter-gpu-manager-4/plugins/cuda13/BwChecker_13
++           /usr/bin/nvidia-smi
+ do
+   if [ "$(ldd ${bin} | fgrep -c 'not found')" != "0" ]
+   then
+@@ -142,12 +151,11 @@
+   fi
+ done
+ 
+-# Check the nvidia driver versions are consistent
+-NV_PKGS="nvidia-open libnvidia-compute nvidia-dkms-open nvidia-driver-open nvidia-fabricmanager
+-         nvidia-firmware nvidia-kernel-common nvidia-kernel-source-open nvidia-persistenced"
+-if [ $(dpkg -l ${NV_PKGS} | grep '^ii' | awk '{print $3}' | cut -d. -f1-2 | sort -u | wc -l) -ne 1 ]
++# vmctl lab: nvidia-smi must load the mock NVML; there are no NVIDIA driver
++# packages whose versions could disagree.
++if ! ldconfig -p | grep -q 'libnvidia-ml.so.1 '
+ then
+-  echo "ERROR: Mismatched nvidia package versions, dcgmi may not run"
++  echo "ERROR: Missing libnvidia-ml.so.1, nvidia-smi will not run"
+   exit 1
+ fi
+ 

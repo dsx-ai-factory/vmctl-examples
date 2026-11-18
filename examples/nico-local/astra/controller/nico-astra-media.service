@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=BF4 installation media for the NICo ASTRA example
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=nobody
+ExecStart=/usr/bin/python3 -m http.server 18080 --bind 0.0.0.0 --directory /usr/share/nico-astra/media
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

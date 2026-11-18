@@ -1,0 +1,78 @@
+{
+  "date": "2026-11-13",
+  "scope": "Retained Spark4 stack after in-place CX9 shared-FDB upgrade",
+  "freshDeployment": false,
+  "upstreamPhysicalSuiteRerun": false,
+  "cx9PackageDigest": "sha256:1aba71080c73a305b80b64f06f01855cea6160efbeb5868f38a496b141cd1257",
+  "sourceState": "Local uncommitted shared-FDB changes; no commit or push performed",
+  "hosts": 2,
+  "cx9BoardsPerHost": 8,
+  "planesPerBoard": 4,
+  "dpf": "v26.8.0",
+  "tests": {
+    "vxlan_first_plane_order": {
+      "result": "PASS",
+      "rail": 3,
+      "firstPlanes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "sent": 3836,
+      "received": 3836,
+      "receiverDocaOffload": true
+    },
+    "cx9_http_full_mtu": {
+      "result": "PASS",
+      "rails": 8,
+      "directions": 16
+    },
+    "cx9_steady_mtu": {
+      "result": "PASS",
+      "sent": 48,
+      "received": 48
+    },
+    "rdma_write_payload": {
+      "result": "PASS",
+      "rails": 8,
+      "directions": 2,
+      "messageBytes": [
+        256,
+        4097,
+        65536
+      ],
+      "comparisons": 48,
+      "workRequests": 3072
+    },
+    "bf4_tenant": {
+      "result": "PASS",
+      "directions": 2,
+      "fullMtuSent": 6,
+      "fullMtuReceived": 6
+    },
+    "dpf_operational_ready": {
+      "result": "PASS",
+      "dpus": 2,
+      "ovsStabilitySeconds": 30,
+      "externalFmdsConnected": true
+    }
+  },
+  "runtimeRepairs": [
+    "Enabled esw_multiport on all 32 CX9 ECPF functions per DPU before OVS startup.",
+    "Repaired duplicate SF MAC identities using the existing example helper.",
+    "Restarted kubelet after OVS startup to clear service backoff.",
+    "Restored 16 BF4 host VFs on each host after reboot.",
+    "Recreated HBN pod sandboxes to rebuild missing br-hbn service-chain ports.",
+    "Restarted the SR-IOV device-plugin containers after kubelet restart restored zero-resource advertisement; each DPU then advertised 44 BF4 SF resources."
+  ],
+  "harnessFix": "Wait for both local HTTP listeners before remote traffic checks.",
+  "limits": [
+    "Not a fresh exact-commit deployment.",
+    "Not the full upstream Weave physical suite.",
+    "Throughput, GPUDirect and isolation were not qualified.",
+    "Cold-flow ICMP lost initial packets; separate steady-state check passed 48/48.",
+    "OVS crashed once on each DPU during startup; subsequently stable during CX9 tests.",
+    "Runtime shared-FDB activation and VF restoration were applied manually; boot persistence was not qualified."
+  ]
+}

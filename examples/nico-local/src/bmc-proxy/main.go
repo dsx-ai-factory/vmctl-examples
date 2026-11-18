@@ -78,12 +78,14 @@ func instanceFor(value string) (instance, error) {
 type statusResolver func(string, string) (string, error)
 
 type proxy struct {
-	instance  instance
-	client    *http.Client
-	resolve   statusResolver
-	media     *mediaStore
-	rshim     *rshimInstaller
-	installMu sync.Mutex
+	instance         instance
+	client           *http.Client
+	resolve          statusResolver
+	media            *mediaStore
+	rshim            *rshimInstaller
+	installMu        sync.Mutex
+	security         *certificateStore
+	upstreamPassword string
 }
 
 type dpfSelection struct {
@@ -114,10 +116,15 @@ func run(args []string) error {
 		InsecureSkipVerify: true, // #nosec G402 -- The isolated example BMC uses a self-signed certificate; upstreamURL selects the local backend.
 	}
 	handler := &proxy{
-		instance: selected,
-		client:   &http.Client{Transport: transport, Timeout: 120 * time.Second},
-		resolve:  statusAddress,
-		media:    &mediaStore{root: filepath.Join("/var/lib/nico-local/dpf-media", args[0]), template: "/usr/share/nico-local/boot-artifacts/dpu-installer-template.img"},
+		instance:         selected,
+		upstreamPassword: os.Getenv("NICO_LOCAL_BMC_UPSTREAM_PASSWORD"),
+		client:           &http.Client{Transport: transport, Timeout: 120 * time.Second},
+		resolve:          statusAddress,
+		media:            &mediaStore{root: filepath.Join("/var/lib/nico-local/dpf-media", args[0]), template: "/usr/share/nico-local/boot-artifacts/dpu-installer-template.img"},
+	}
+	handler.security, err = newCertificateStore(filepath.Dir(args[2]), args[2], args[3])
+	if err != nil {
+		return fmt.Errorf("load BMC certificate state: %w", err)
 	}
 	if _, err := handler.media.accepted(); err != nil {
 		return err
@@ -143,7 +150,7 @@ func run(args []string) error {
 		ReadTimeout:       130 * time.Second,
 		WriteTimeout:      130 * time.Second,
 		IdleTimeout:       30 * time.Second,
-		TLSConfig:         &tls.Config{MinVersion: tls.VersionTLS12},
+		TLSConfig:         &tls.Config{MinVersion: tls.VersionTLS12, GetConfigForClient: handler.security.tlsConfig},
 	}
 	mediaServer := &http.Server{
 		Addr:              selected.mediaAddress,
@@ -192,6 +199,24 @@ func (p *proxy) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 }
 
 func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) error {
+	if p.security != nil {
+		if request.TLS != nil && len(request.TLS.PeerCertificates) > 0 {
+			user, err := p.security.administratorIdentity(request.TLS)
+			if err != nil || p.upstreamPassword == "" {
+				if err != nil {
+					log.Printf("bmc-proxy: rejected client identity: %v", err)
+				}
+				writeJSONError(response, http.StatusUnauthorized, "BMC administrator authentication required")
+				return nil
+			}
+			request = request.Clone(request.Context())
+			request.Header.Del("X-Auth-Token")
+			request.SetBasicAuth(user, p.upstreamPassword)
+		}
+		if handled, err := p.serveCertificates(response, request); handled || err != nil {
+			return err
+		}
+	}
 	requestPath := request.URL.Path
 	if request.Method == http.MethodGet && requestPath == installTaskPath {
 		status, err := p.installStatus(request.Context())
