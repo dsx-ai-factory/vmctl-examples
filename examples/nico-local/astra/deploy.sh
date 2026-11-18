@@ -18,6 +18,9 @@ wait_guest() {
 }
 # Resolve/build every image and device before replacing a deployment.
 python3 "$here/stage-devices.py"
+namespace=nvcr.io/0494871591892252/devtech-core
+vm devices build --tag "$namespace/bf4:mr43-hws-capacity-e2e" "$here/output/devices/bf4/cmd/bf4"
+vm devices build --tag "$namespace/connectx9:mr43-embedded-dpa-e2e" "$here/output/devices/connectx9/cmd/connectx9"
 vm stack -f "$here/vm.yaml" validate
 vm stack -f "$here/vm.yaml" build
 if [[ $replace == true ]]; then

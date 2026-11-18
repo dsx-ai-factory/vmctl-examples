@@ -13,15 +13,26 @@ vm cp rdma-traffic.py nico-local-dpf-host-1:/tmp/rdma-traffic.py
 vm cp rdma-traffic.py nico-local-dpf-host-2:/tmp/rdma-traffic.py
 ```
 
-The controller helper uses the lab's existing
-`/opt/vmctl-svpc-demo/get-token.sh`; it keeps authentication in memory and
-omits it from displayed requests and saved API evidence. Run it inside the
-controller VM with sudo:
+Stage the authentication helper from the examples checkout as well:
 
 ```sh
-python3 /tmp/nico-traffic-api.py create --name my-rdma-demo
-python3 /tmp/nico-traffic-api.py assign --host 1 --partition a
-python3 /tmp/nico-traffic-api.py assign --host 2 --partition a
+vm cp examples/nico-local/get-token.sh nico-local-dpf-nico:/tmp/nico-get-token.sh
+```
+
+Inside the controller, set `SITE_ID`, `INSTANCE_1`, and `INSTANCE_2` to the
+actual site and enrolled host instance UUIDs reported by NICo. These are required;
+identities from the recorded Spark4 lab are never reused. Both instances must
+belong to the supplied site. Authentication stays in memory.
+
+```sh
+nico_demo() {
+  python3 /tmp/nico-traffic-api.py "$@" --site-id "$SITE_ID" \
+    --instance-1 "$INSTANCE_1" --instance-2 "$INSTANCE_2" \
+    --token-helper /tmp/nico-get-token.sh --name my-rdma-demo
+}
+nico_demo create
+nico_demo assign --host 1 --partition a
+nico_demo assign --host 2 --partition a
 ```
 
 Each assignment prints the PATCH response, then polls GET every three seconds

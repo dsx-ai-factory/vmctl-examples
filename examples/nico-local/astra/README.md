@@ -313,9 +313,11 @@ vm image build -t "$namespace/nico-dpu-target:mr11-3f7818d" \
   "$PWD/examples/nico-local/dpu-target/build"
 ```
 
-The static YAML also requires BF4/CX9 packages from library `1ffbbf0`
-under the `mr43-embedded-dpa-e2e` tags. These are local build outputs; no registry
-publication is implied.
+`deploy.sh` stages and builds BF4/CX9 from the composed workspace's pinned
+library and Core sources before starting the stack. It records these builds
+under the manifest's existing local tags, replacing older local packages.
+Running machines must be recreated to use the new packages. No registry
+publication is performed.
 
 `controller/build.sh` stages the library controller layers using the Nico fork
 revision in `controller/source.json`, the checksum-pinned official DPF v26.8.0

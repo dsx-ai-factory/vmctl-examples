@@ -13,9 +13,6 @@ import urllib.parse
 import urllib.request
 
 API = 'http://127.0.0.1:30083/v2/org/ncx/nico'
-SITE = 'fd1ffbd8-14cf-454d-8380-9994d6e23912'
-INSTANCES = {1: 'ef8ab89d-e76c-4c30-886f-93806380efcf',
-             2: 'cbe92ffd-7d8d-4fb0-b8ad-324bd102c7a1'}
 FIELDS = ('id', 'name', 'siteId', 'status', 'vni', 'machineId', 'spectrumXAttachments',
           'spectrumXPartitionId', 'device', 'deviceInstance', 'attachmentType', 'virtualFunctionId')
 
@@ -36,6 +33,11 @@ def display(value):
     else:
         print(json.dumps(value,indent=2),flush=True)
 
+def validate_instance(obj, site, instance):
+    if obj.get('id') != instance or obj.get('siteId') != site:
+        raise RuntimeError('instance identity or site does not match the requested lab')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('create', 'show', 'assign'))
@@ -43,14 +45,26 @@ def main():
     parser.add_argument('--partition', choices=('a', 'b'))
     parser.add_argument('--name', default='viz-svpc-recording-20261117')
     parser.add_argument('--evidence', type=Path, default=Path('/tmp/viz-svpc-rdma-traffic'))
+    parser.add_argument('--site-id', required=True)
+    parser.add_argument('--instance-1', required=True)
+    parser.add_argument('--instance-2', required=True)
+    parser.add_argument('--token-helper', required=True, type=Path)
     args = parser.parse_args()
+    from uuid import UUID
+    for value in (args.site_id, args.instance_1, args.instance_2):
+        UUID(value)
+    if args.instance_1 == args.instance_2:
+        parser.error('host instances must be distinct')
+    if not args.token_helper.is_file():
+        parser.error('token helper must be an existing file')
+    instances = {1: args.instance_1, 2: args.instance_2}
     if args.action == 'assign' and (not args.host or not args.partition):
         parser.error('assign requires --host and --partition')
     if not args.name.replace('-', '').isalnum() or len(args.name) > 60:
         parser.error('invalid partition name prefix')
     args.evidence.mkdir(parents=True, exist_ok=True)
     os.chmod(args.evidence, 0o700)
-    token = subprocess.run(['bash', '/opt/vmctl-svpc-demo/get-token.sh'], check=True,
+    token = subprocess.run(['bash', str(args.token_helper)], check=True,
         capture_output=True, text=True,
         env={**os.environ, 'NICO_LOCAL_KEYCLOAK_ORIGIN': 'http://127.0.0.1:30082'}).stdout.strip()
     if not token:
@@ -87,12 +101,15 @@ def main():
                                      'http_status': code, 'response': public}) + '\n')
         return result
 
+    for instance in instances.values():
+        validate_instance(request('GET', '/instance/' + instance), args.site_id, instance)
+
     if args.action == 'create':
         for suffix in ('a', 'b'):
             name = args.name + '-' + suffix
             found = request('GET', '/spectrumx-partition?' + urllib.parse.urlencode(
-                {'siteId': SITE, 'name': name, 'pageSize': 100}))
-            matches = [x for x in found if x.get('name') == name and x.get('siteId') == SITE]
+                {'siteId': args.site_id, 'name': name, 'pageSize': 100}))
+            matches = [x for x in found if x.get('name') == name and x.get('siteId') == args.site_id]
             if len(matches) > 1:
                 raise RuntimeError('ambiguous partition name')
             if matches:
@@ -100,7 +117,7 @@ def main():
                 if obj.get('labels', {}).get('demo') != args.name:
                     raise RuntimeError('existing partition belongs to another workflow')
             else:
-                obj = request('POST', '/spectrumx-partition', {'name': name, 'siteId': SITE,
+                obj = request('POST', '/spectrumx-partition', {'name': name, 'siteId': args.site_id,
                     'description': 'NICo ASTRA S-VPC RDMA recording', 'labels': {'demo': args.name}})
             (args.evidence / f'partition-{suffix}.json').write_text(json.dumps(visible(obj), indent=2) + '\n')
         deadline = time.monotonic() + 600
@@ -131,11 +148,14 @@ def main():
             path = args.evidence / f'partition-{suffix}.json'
             if path.exists():
                 request('GET', '/spectrumx-partition/' + json.loads(path.read_text())['id'])
-        for instance in INSTANCES.values():
+        for instance in instances.values():
             request('GET', '/instance/' + instance)
         return
     target = json.loads((args.evidence / f'partition-{args.partition}.json').read_text())['id']
-    instance = INSTANCES[args.host]
+    partition = request('GET', '/spectrumx-partition/' + target)
+    if partition.get('siteId') != args.site_id or partition.get('status') != 'Ready':
+        raise RuntimeError('target partition must be Ready in the requested site')
+    instance = instances[args.host]
     obj = request('GET', '/instance/' + instance)
     attachments = obj.get('spectrumXAttachments') or []
     if len(attachments) != 8 or len({(x.get('device'), x.get('deviceInstance')) for x in attachments}) != 8:
