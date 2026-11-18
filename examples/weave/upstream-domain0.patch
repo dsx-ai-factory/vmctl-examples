@@ -1,0 +1,11 @@
+--- a/test/utils/vpc/topology/bf4/bf4.go
++++ b/test/utils/vpc/topology/bf4/bf4.go
+@@ -54,7 +54,7 @@
+ 		HostPFName:           "r0sw1pf0",
+ 		Uplink:               "A11p0",
+ 		PFRepresentor:        "A11c1pf0",
+-		PCIAddress:           "0001:01:00.0",
++		PCIAddress:           "0000:02:00.0",
+ 		OverlayDHCPInterface: "r0swp1",
+ 		DHCPNADName:          "dhcp-r0swp1",
+ 		DHCPBridgeName:       "br-dhcp-r0swp1",

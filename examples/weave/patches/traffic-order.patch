@@ -1,0 +1,14 @@
+--- a/test/utils/remotehost/traffic.go
++++ b/test/utils/remotehost/traffic.go
+@@ -58,9 +58,9 @@
+ 	defer server.stopIperf3Server()
+ 
+ 	forwardResult := netshoot.ParseIperfResult(client.runIperf3Client(cfg, false))
++	reverseResult := netshoot.ParseIperfResult(client.runIperf3Client(cfg, true))
++	GinkgoWriter.Printf("Continuation runner measured forward=%g reverse=%g bits/sec before unchanged threshold assertions\n", forwardResult.End.SumSent.BitsPerSecond, reverseResult.End.SumSent.BitsPerSecond)
+ 	netshoot.AnalyzeIperfResults(forwardResult, false)
+-
+-	reverseResult := netshoot.ParseIperfResult(client.runIperf3Client(cfg, true))
+ 	netshoot.AnalyzeIperfResults(reverseResult, true)
+ }
+ 

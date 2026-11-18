@@ -1,0 +1,11 @@
+--- a/test/e2e/weave_physical_test.go
++++ b/test/e2e/weave_physical_test.go
+@@ -33,7 +33,7 @@
+ 	corev1 "k8s.io/api/core/v1"
+ )
+ 
+-var _ = Describe("Weave Physical testcases", Labels{Domain.WeavePhysical, Domain.ZeroTrust}, Ordered, func() {
++var _ = Describe("Weave Physical testcases", Labels{Domain.WeavePhysical, Domain.ZeroTrust}, Ordered, ContinueOnFailure, func() {
+ 	var (
+ 		weavePhysicalProvInput       ProvisionDPUClustersInput
+ 		remoteWorker1, remoteWorker2 remotehost.Host
