@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
+import time
 import tomllib
 
 HERE = Path(__file__).resolve().parent
@@ -65,10 +67,27 @@ def merge_site(original, fragment):
 
 
 def kube(*args, data=None):
-    result = subprocess.run(KUBE + list(args), check=True, text=True,
-                            input=json.dumps(data) if data is not None else None,
-                            stdout=subprocess.PIPE)
-    return result.stdout
+    deadline = time.monotonic() + 120
+    command = KUBE + list(args)
+    if args and args[0] in ('get', 'apply', 'patch'):
+        command = KUBE + ['--request-timeout=20s'] + list(args)
+    payload = json.dumps(data) if data is not None else None
+    while True:
+        result = subprocess.run(command, text=True, input=payload,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        # Updating the lab topology can briefly restart the local API server.
+        # Retry this transport failure only; admission/configuration errors
+        # (including immutable DPUFlavor protection) must remain terminal.
+        refused = re.search(r'(?:connect: connection refused|the connection to the server [^\n]* was refused)',
+                            result.stderr, re.IGNORECASE)
+        if (result.returncode and refused
+                and time.monotonic() < deadline):
+            time.sleep(2)
+            continue
+        if result.stderr:
+            sys.stderr.write(result.stderr)
+        result.check_returncode()
+        return result.stdout
 
 
 def configure(before_api_start=False):

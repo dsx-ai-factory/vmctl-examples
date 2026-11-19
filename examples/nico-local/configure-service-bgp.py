@@ -31,7 +31,7 @@ def configure(vm, tor_machine, control_machine, transit):
     def kube(*args):
         return subprocess.run([vm, 'shell', control_machine, '--', 'sudo', '-n',
                                '/snap/bin/microk8s', 'kubectl', '--request-timeout=30s', *args],
-                              check=True, text=True, capture_output=True, timeout=40).stdout
+                              check=True, text=True, capture_output=True, timeout=float(os.environ.get('NICO_LOCAL_VM_CALL_TIMEOUT_SECONDS', '40'))).stdout
     nodes = json.loads(kube('get', 'nodes', '-o', 'json'))['items']
     if len(nodes) != 1:
         raise ValueError('service BGP requires the single-node control-plane cluster')

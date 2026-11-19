@@ -95,7 +95,8 @@ class ReadinessTest(unittest.TestCase):
                 self.fail(f'unexpected command: {args}')
             return subprocess.CompletedProcess(args, 0, json.dumps(result))
         original_wait = gate.wait_ready
-        def wait(check):
+        def wait(check, **kwargs):
+            self.assertEqual(kwargs, {"timeout": 240})
             original_wait(check, timeout=20, stable_seconds=4, clock=lambda: now[0],
                           sleep=lambda seconds: now.__setitem__(0, now[0] + seconds))
         with patch.object(gate.subprocess, 'run', side_effect=run), \

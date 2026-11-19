@@ -80,6 +80,21 @@ build {
     execute_command = "chmod +x '{{ .Path }}'; sudo -E '{{ .Path }}'"
     script = "provision-final.sh"
   }
+  provisioner "file" {
+    direction = "download"
+    source = "/usr/share/nico-astra/media/@@ASTRA_INSTALLER@@"
+    destination = "output/installer-media/@@ASTRA_INSTALLER@@"
+  }
+  provisioner "file" {
+    direction = "download"
+    source = "/usr/share/nico-astra/media/@@ASTRA_INSTALLER@@.provenance.json"
+    destination = "output/installer-media/@@ASTRA_INSTALLER@@.provenance.json"
+  }
+  provisioner "file" {
+    direction = "download"
+    source = "/usr/share/nico-astra/media.json"
+    destination = "output/installer-media.json"
+  }
 }
 locals {
   vm_format = "qcow2"

@@ -10,6 +10,10 @@ example_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 nico_local_select_host_platform
 repo_root=$(cd -- "$example_dir/../.." && pwd)
 
+# Read only the public key; private management identities stay with vmctl.
+NICO_LOCAL_SSH_PUBLIC_KEY=$(python3 "$example_dir/management-key.py")
+export NICO_LOCAL_SSH_PUBLIC_KEY
+
 # Install the return path before instance allocation can trigger PXE.
 NICO_LOCAL_STACK_FILE="$stack_file" python3 "$example_dir/configure-service-uplink.py"
 python3 "$example_dir/configure-service-bgp.py"

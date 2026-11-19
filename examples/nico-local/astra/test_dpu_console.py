@@ -9,7 +9,7 @@ authenticate = runpy.run_path(str(Path(__file__).with_name('bootstrap-installed-
 
 class ConsoleTest(unittest.TestCase):
     def test_opens_hidden_menu_only_after_nvme_handoff(self):
-        events = iter([b'BdsDxe: starting Boot0001 NVMe', None, b'Enter username:', b'Enter password:', b'grub>'])
+        events = iter([None, b'BdsDxe: starting Boot0001 NVMe', None, b'Enter username:', b'Enter password:', b'grub>'])
         sent = []
         def until(pattern, timeout):
             event = next(events)
@@ -19,13 +19,16 @@ class ConsoleTest(unittest.TestCase):
             self.assertIsNotNone(match, (pattern, event))
             return match
         authenticate(sent.append, until)
-        self.assertEqual(sent[:3], [b'\x1b', b'c', b'c'])
-        self.assertEqual(len(sent), 5)
+        self.assertEqual(sent[:4], [b'c', b'\x1b', b'c', b'c'])
+        self.assertEqual(len(sent), 6)
 
     def test_rejected_public_factory_login_is_not_success(self):
-        events = iter([b'BdsDxe: starting Boot0001 NVMe', b'Enter username:', b'Enter password:', b'error: access denied'])
+        events = iter([None, b'BdsDxe: starting Boot0001 NVMe', b'Enter username:', b'Enter password:', b'error: access denied'])
         def until(pattern, timeout):
-            match = re.search(pattern, next(events))
+            event = next(events)
+            if event is None:
+                raise TimeoutError('initial late-attachment probe expired')
+            match = re.search(pattern, event)
             self.assertIsNotNone(match)
             return match
         with self.assertRaisesRegex(RuntimeError, 'authentication rejected'):

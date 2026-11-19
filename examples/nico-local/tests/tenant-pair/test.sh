@@ -9,6 +9,7 @@ fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
 install -m 0755 "$test_dir/testdata/curl" "$fixture/curl"
 python3 "$test_dir/test-wrapper.py"
+python3 "$test_dir/test-management-key.py"
 export PATH="$fixture:$PATH" REQUEST_LOG="$fixture/requests"
 run_configure() {
   printf 'test-token\n' | NICO_LOCAL_REST_API=http://lab \

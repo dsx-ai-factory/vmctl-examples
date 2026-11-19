@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
+import base64
 import json
 import os
 from pathlib import Path
@@ -17,13 +18,13 @@ class AllocationWrapper(unittest.TestCase):
             root = Path(directory)
             example = root / 'examples/nico-local'
             example.mkdir(parents=True)
-            for name in ('configure-tenant.sh', 'progress.sh'):
+            for name in ('configure-tenant.sh', 'progress.sh', 'management-key.py'):
                 shutil.copy2(EXAMPLE / name, example / name)
             # topology.sh names the rendered stack the service uplink reads and
             # the published port offset.
             (example / 'topology.sh').write_text(
                 'stack_file=$example_dir/output/stack.yaml\nNICO_LOCAL_PORT_OFFSET=0\n'
-                'NICO_LOCAL_NVLINK=${NICO_LOCAL_NVLINK:-false}\n')
+                'NICO_LOCAL_NVLINK=${NICO_LOCAL_NVLINK:-false}\nexport NICO_LOCAL_HOST_COUNT=2\n')
             (example / 'host-platform.sh').write_text('nico_local_select_host_platform() { :; }\n')
             for name in ('configure-service-uplink.py', 'configure-service-bgp.py',
                          'verify-service-bgp.py', 'verify-admin-routes.py'):
@@ -40,11 +41,15 @@ class AllocationWrapper(unittest.TestCase):
                 'with open(os.environ["CALL_LOG"], "a") as log: log.write("allocate\\n")\n'
                 'json.dump({"isolation": os.environ["NICO_LOCAL_VERIFY_UNALLOCATED_HOST"], '
                 '"wait": os.environ["NICO_LOCAL_VPC_WAIT_SECONDS"], "token": sys.stdin.read(), "refreshed": subprocess.check_output([os.environ["NICO_REST_TOKEN_COMMAND"]], text=True), '
-                '"nvlink": os.environ["NICO_LOCAL_NVLINK_LOGICAL_PARTITION_NAME"]}, '
+                '"publicKey": os.environ["NICO_LOCAL_SSH_PUBLIC_KEY"], "nvlink": os.environ["NICO_LOCAL_NVLINK_LOGICAL_PARTITION_NAME"]}, '
                 'open(os.environ["RESULT"], "w"))\n')
             allocate.chmod(0o755)
+            vm = root / 'vm'
+            public = 'ssh-ed25519 ' + base64.b64encode(b'\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20' + bytes(range(32))).decode()
+            vm.write_text('#!/usr/bin/env python3\nimport json\nprint(json.dumps({"env":{"VM_SSH_AUTHORIZED_KEY":' + repr(public) + '}}))\n')
+            vm.chmod(0o755)
             base = {k: v for k, v in os.environ.items() if k not in ('NICO_LOCAL_VPC_WAIT_SECONDS', 'FAIL_STAGE')}
-            base.update(CALL_LOG=str(root / 'calls'), RESULT=str(root / 'result'))
+            base.update(VM_BIN=str(vm), CALL_LOG=str(root / 'calls'), RESULT=str(root / 'result'))
             expected = ['configure-service-uplink.py', 'configure-service-bgp.py',
                         'verify-service-bgp.py', 'verify-admin-routes.py', 'allocate']
             for override in (None, '42'):
@@ -57,7 +62,7 @@ class AllocationWrapper(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual((root / 'calls').read_text().splitlines(), expected)
                 self.assertEqual(json.loads((root / 'result').read_text()),
-                    {'isolation': 'false', 'wait': override or '1800', 'token': 'fixture-token\n', 'refreshed': 'fixture-token\n', 'nvlink': ''})
+                    {'isolation': 'false', 'wait': override or '1800', 'token': 'fixture-token\n', 'refreshed': 'fixture-token\n', 'nvlink': '', 'publicKey': public})
             # An NVLink rack's VPC gets a default NVLink logical partition.
             (root / 'calls').write_text('')
             result = subprocess.run(['bash', str(example / 'configure-tenant.sh')],

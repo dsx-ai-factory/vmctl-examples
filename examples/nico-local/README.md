@@ -541,3 +541,31 @@ coverage but has not yet undergone a fresh full image build and deployment.
 ## Shared native DPU parent
 
 `library/dpu` now provides the native driver/MFT, DOCA OVS, Kubernetes/containerd prerequisites, Scout, firmware services, and first-boot implementation. The DPU child supplies only site defaults, the hook invoking that implementation, and lab debug settings. Rebuild the library parent first: the child requires its `native-v1` marker and never converts an old software parent. Runtime-specific tests live with the library; topology and consumer tests remain here. Full cross-repository deployment qualification is still outstanding.
+
+### Tenant SSH-console key
+
+`configure-tenant.sh` registers the deployed hosts' shared management public key
+with NICo before allocating instances. It reads only `VM_SSH_AUTHORIZED_KEY`
+through `vm inspect`, creates or reuses a site-synchronized SSH key group, and
+includes its ID in `sshKeyGroupIds`. The private key remains managed by vmctl.
+NICo's key group authorizes its serial console. The launcher separately supplies
+minimal cloud-init user-data to authorize the same public key for `vm` and the
+image's default account. It appends the public key to `/etc/vm/environment` so
+vmctl's guest boot helper preserves access on subsequent boots. This uses the
+existing OS image and NICo's FMDS user-data delivery; no image rebuild is needed.
+Key-group synchronization and instance Ready status do not prove guest SSH
+access.
+
+The shared API helper preserves other instance key groups and attaches a
+missing management group to matching existing instances. The full launcher
+also checks provisioning/admin routes, so use it with free hosts after releasing
+old instances and letting NICo finish cleanup. Attaching a group changes console
+authorization. The helper preserves existing instance user-data; it only supplies
+the guest bootstrap for new allocations. An installed guest needs a fresh
+cloud-init run to adopt changed user-data. Verify guest SSH separately.
+
+On a busy simulation host, routing checks support bounded timeout overrides:
+`NICO_LOCAL_VM_CALL_TIMEOUT_SECONDS` (default 35),
+`NICO_LOCAL_SERVICE_BGP_WAIT_SECONDS` (default 120), and
+`NICO_LOCAL_ADMIN_ROUTE_WAIT_SECONDS` (default 240). Raising these budgets keeps
+all route and peering checks active while allowing slower vmctl control calls.

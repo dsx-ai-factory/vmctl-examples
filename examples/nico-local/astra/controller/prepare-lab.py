@@ -77,6 +77,12 @@ def prepare(workspace, output, media, host_image, dpu_image, cni):
     rack = output / 'rack.toml'
     rack.write_text(subprocess.check_output(['python3', str(example / 'nvlink-site-config.py'), '2'], text=True))
     stage_inputs(rms, {'PKR_VAR_nico_rms_site_config': str(rack)})
+    final = prepare_final(output, media, manifest)
+    return lab, rms, final
+
+
+def prepare_final(output, media, manifest):
+    """Stage the final custom lab layer independently of unchanged parents."""
     final = output / 'final/build'
     final.mkdir(parents=True, exist_ok=True)
     inputs = final / 'inputs'
@@ -101,7 +107,26 @@ def prepare(workspace, output, media, host_image, dpu_image, cni):
     target.mkdir(exist_ok=True)
     for name in manifest:
         shutil.copyfile(media / name, target / name)
-    return lab, rms, final
+    stage_installer(final)
+    return final
+
+
+def stage_installer(final):
+    inputs = final / 'inputs'
+    shutil.copytree(HERE / 'installer/build', inputs / 'installer', dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns('__pycache__'))
+    installer = inputs / 'installer'
+    builder = runpy.run_path(str(installer / 'build-installer.py'))
+    payloads = {'etc/bf.cfg': (installer / 'bf.cfg').read_bytes(),
+                'opt/vmctl-astra/configure-installed.py': (installer / 'configure-installed.py').read_bytes(),
+                'opt/vmctl-astra/vmctl-lab-hugepages.service': (installer / 'vmctl-lab-hugepages.service').read_bytes()}
+    name = builder['derived_name'](payloads, (installer / 'build-installer.py').read_bytes())
+    recipe = final / 'Image.pkr.hcl'
+    text = recipe.read_text()
+    if text.count('@@ASTRA_INSTALLER@@') != 4:
+        raise ValueError('Expected four installer export placeholders')
+    recipe.write_text(text.replace('@@ASTRA_INSTALLER@@', name))
+    (final / 'output/installer-media').mkdir(parents=True, exist_ok=True)
 
 
 if __name__ == '__main__':

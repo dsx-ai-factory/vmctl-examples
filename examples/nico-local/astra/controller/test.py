@@ -2,10 +2,13 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: Apache-2.0
 import json
+import io
+import subprocess
 from pathlib import Path
 import runpy
 import tomllib
 import unittest
+from unittest.mock import patch
 import yaml
 
 HERE = Path(__file__).resolve().parent
@@ -13,6 +16,37 @@ merge_site = runpy.run_path(str(HERE / 'configure.py'))['merge_site']
 
 
 class SiteTests(unittest.TestCase):
+    def test_kube_retries_refused_connection_with_identical_patch(self):
+        fn = runpy.run_path(str(HERE / 'configure.py'))['kube']
+        replies = [subprocess.CompletedProcess(['kubectl'], 1, '', 'The connection to the server 127.0.0.1:16443 was refused - did you specify the right host or port?'),
+                   subprocess.CompletedProcess(['kubectl'], 0, 'patched', '')]
+        with patch('subprocess.run', side_effect=replies) as run, patch('time.sleep'):
+            self.assertEqual(fn('patch', 'configmap', 'example', data={'data': {'key': 'value'}}), 'patched')
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+
+    def test_kube_preserves_immutable_configuration_failure(self):
+        fn = runpy.run_path(str(HERE / 'configure.py'))['kube']
+        reply = subprocess.CompletedProcess(['kubectl'], 1, '', 'DPUFlavor field is immutable: value "connection refused"')
+        with patch('subprocess.run', return_value=reply) as run, patch('time.sleep') as sleep, \
+                patch('sys.stderr', new_callable=io.StringIO) as stderr, \
+                self.assertRaises(subprocess.CalledProcessError):
+            fn('apply', '-f', '-')
+        self.assertEqual(run.call_count, 1)
+        sleep.assert_not_called()
+        self.assertIn('immutable', stderr.getvalue())
+
+    def test_kube_refused_connection_retry_is_bounded(self):
+        fn = runpy.run_path(str(HERE / 'configure.py'))['kube']
+        reply = subprocess.CompletedProcess(['kubectl'], 1, '', 'dial tcp 127.0.0.1:16443: connect: connection refused')
+        with patch('subprocess.run', return_value=reply) as run, \
+                patch('time.monotonic', side_effect=[0, 121]), patch('time.sleep') as sleep, \
+                patch('sys.stderr', new_callable=io.StringIO), \
+                self.assertRaises(subprocess.CalledProcessError):
+            fn('get', 'configmaps')
+        self.assertEqual(run.call_count, 1)
+        sleep.assert_not_called()
+
     def test_spectrum_x_pool_is_supplied_and_existing_pool_preserved(self):
         fragment = (HERE / 'site.toml').read_text()
         original = '[pools.vni]\ntype = "integer"\n[[pools.vni.ranges]]\nstart = "1024500"\nend = "1024599"\n'

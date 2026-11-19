@@ -18,19 +18,25 @@ import time
 
 
 def authenticate_console(send, until):
-    # Wait for the NVMe handoff so Escape opens the hidden GRUB menu,
-    # rather than the UEFI setup menu. Then request the GRUB command line.
-    until(rb'BdsDxe: starting Boot[^\n]*NVMe',180)
-    send(b'\x1b')
-    deadline=time.monotonic()+45
-    while True:
-        send(b'c')
-        try:
-            until(rb'Enter username:',0.25)
-            break
-        except TimeoutError:
-            if time.monotonic()>=deadline:
-                raise RuntimeError('GRUB authentication prompt unavailable')
+    # Managed console attachment may finish after the boot banner. Probe the
+    # existing GRUB menu before waiting for boot output that has already passed.
+    send(b'c')
+    try:
+        until(rb'Enter username:',1)
+    except TimeoutError:
+        # Escape is safe after the installed disk handoff. The BFB installer
+        # may register ubuntu0 ahead of the firmware's NVMe fallback.
+        until(rb'BdsDxe: starting Boot[^\n]*(?:NVMe|"ubuntu0" from HD\(1,GPT,)',180)
+        send(b'\x1b')
+        deadline=time.monotonic()+45
+        while True:
+            send(b'c')
+            try:
+                until(rb'Enter username:',0.25)
+                break
+            except TimeoutError:
+                if time.monotonic()>=deadline:
+                    raise RuntimeError('GRUB authentication prompt unavailable')
     send(b'\x08'*8+b'admin\n')
     until(rb'Enter password:',20)
     send(b'BlueField\n')

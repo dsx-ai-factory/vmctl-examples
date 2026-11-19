@@ -13,6 +13,10 @@ import time
 
 
 def verify(vm, tor, control, transit, timeout=120):
+    call_timeout = float(os.environ.get('NICO_LOCAL_VM_CALL_TIMEOUT_SECONDS', '35'))
+    timeout = float(os.environ.get('NICO_LOCAL_SERVICE_BGP_WAIT_SECONDS', str(timeout)))
+    if call_timeout <= 0 or timeout <= 0:
+        raise ValueError('service BGP timeouts must be positive')
     network = ipaddress.IPv4Network(transit)
     if network.prefixlen != 30:
         raise ValueError('provisioning transit must be an IPv4 /30')
@@ -23,7 +27,7 @@ def verify(vm, tor, control, transit, timeout=120):
         if remaining <= 0:
             raise TimeoutError('service BGP readiness deadline elapsed')
         return subprocess.run([vm, 'shell', machine, '--', 'sudo', '-n', *args],
-                              check=True, text=True, capture_output=True, timeout=min(35, remaining)).stdout
+                              check=True, text=True, capture_output=True, timeout=min(call_timeout, remaining)).stdout
     # Keep pool parsing shared with the FRR configuration generator.
     spec = importlib.util.spec_from_file_location('service_frr', Path(__file__).parent / 'fabric/build/service-bgp.py')
     module = importlib.util.module_from_spec(spec)

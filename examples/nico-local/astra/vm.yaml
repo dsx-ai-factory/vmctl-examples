@@ -1657,7 +1657,6 @@ vms:
     memory_mib: 2048
     allow_egress: true
     nics:
-    - network: default
     - network: nico-astra-n1-g0-p0
       mac: 02:61:01:00:00:01
     - network: nico-astra-n1-g0-p1
@@ -1733,7 +1732,6 @@ vms:
     memory_mib: 2048
     allow_egress: true
     nics:
-    - network: default
     - network: nico-astra-n1-g4-p0
       mac: 02:61:01:04:00:01
     - network: nico-astra-n1-g4-p1

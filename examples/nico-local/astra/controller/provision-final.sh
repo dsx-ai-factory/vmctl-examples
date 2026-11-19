@@ -20,6 +20,40 @@ for name,expected in json.loads((root/'media.json').read_text()).items():
             raise SystemExit('BF4 media checksum mismatch: '+name)
     (root/'media'/name).chmod(0o644)
 PY
+# Build the simulation installer inside the image recipe, after cache lookup.
+if ! command -v xorriso >/dev/null; then
+  # This is an ARM64 image. Use Ubuntu's official ports archive, including
+  # security pockets, rather than the inherited x86 archive hostnames.
+  python3 - <<'PYAPT'
+from pathlib import Path
+for path in list(Path('/etc/apt').glob('sources.list')) + list(Path('/etc/apt/sources.list.d').glob('*')):
+    if path.suffix not in ('.list', '.sources') or not path.is_file():
+        continue
+    text = path.read_text()
+    for host in ('archive.ubuntu.com/ubuntu', 'security.ubuntu.com/ubuntu'):
+        for scheme in ('http://', 'https://'):
+            text = text.replace(scheme + host, 'https://ports.ubuntu.com/ubuntu-ports')
+    path.write_text(text)
+PYAPT
+  apt-get update -o Acquire::Languages=none -o Acquire::Retries=1 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
+  apt-get install -y --no-install-recommends xorriso
+fi
+python3 /tmp/astra-build/installer/build-installer.py \
+  --media /usr/share/nico-astra/media --manifest /usr/share/nico-astra/media.json
+python3 - <<'PYCONFIG'
+from pathlib import Path
+site = Path('/usr/share/nico-astra/site.toml')
+vendor = 'bf4-os-doca-bundle-3.3.0-1000_26.01_ubuntu-24.04_64k.iso'
+text = site.read_text()
+if text.count(vendor) != 1:
+    raise ValueError('Expected exactly one BF4 vendor ISO reference in site configuration')
+import json
+manifest = json.loads(Path('/usr/share/nico-astra/media.json').read_text())
+names = [name for name in manifest if name.startswith(vendor.removesuffix('.iso') + '-vmctl-') and name.endswith('.iso')]
+if len(names) != 1:
+    raise ValueError('Expected exactly one derived BF4 ISO in media manifest')
+site.write_text(text.replace(vendor, names[0]))
+PYCONFIG
 install -m 0644 /tmp/astra-build/nico-astra-media.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now nico-astra-media.service

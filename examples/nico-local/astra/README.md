@@ -187,28 +187,40 @@ controllers were not patched. Local configuration needed:
 - Supported Nico service-sync release after service-chain updates; do not force
   readiness, finalizers or database state.
 
-## Initial installed-DPU bootstrap
+## Derived BF4 installer and first boot
 
-After each native BF4 installer reports `Installation finished`, run this helper
-on the VM host for that DPU, before tenant provisioning:
+The custom controller image builds a simulation-specific BF4 installer after
+normal image-cache lookup. `controller/installer/build/` owns every customization
+input. The original vendor ISO is verified against `controller/media.json`;
+its kernel and OS payload are retained. A deterministic initramfs overlay adds
+`bf.cfg` and the `bfb_modify_os` hook, and xorriso preserves the vendor boot
+configuration in a separate `-vmctl-<input-hash>.iso` artifact. A provenance JSON records the
+vendor checksum, customization input checksums and derived ISO checksum. The
+build also exports the media and manifest under `output/installer-media*`. Each
+customization revision gets a distinct URL so DPF cannot reuse a stale ISO.
 
-```sh
-python3 examples/nico-local/astra/bootstrap-installed-dpu.py \
-  --machine nico-local-dpf-dpu-1 --evidence /tmp/nico-platform1
-python3 examples/nico-local/astra/bootstrap-installed-dpu.py \
-  --machine nico-local-dpf-dpu-2 --evidence /tmp/nico-platform2
-```
+The hook uses Python from the newly installed OS, since the installer initramfs
+ships an incomplete standard library. Before the installer's final reboot, it corrects the PL011 UART address,
+configures the MAC-bound OOB interface and hugepages, and enables managed SSH
+through vsock. It reads the VM's public management key from its attached vmctl
+config drive at install time; no per-machine keys are baked into the image.
+It also preserves DPF's separate seed inside the installed filesystem so the
+original vmctl config drive cannot displace DPF's first-boot configuration.
+Seed discovery probes filesystem labels directly because the installer chroot
+does not have the initramfs's udev database. It loads the installed kernel's
+ISO9660 driver before mounting DPF's seed media.
+Missing or ambiguous seeds stop installation instead of reporting success.
 
-The evidence directories must not exist. This is a fresh-install bootstrap:
-it verifies the pinned installed kernel and NVMe root, corrects the bundle's
-physical PL011 early-console address to the virtual board's `0x09000000`, and
-configures managed SSH over vsock with the VM's existing public key. It detaches
-the initial vmctl cloud-init disk so DPF's seed is selected, and configures the
-MAC-bound `oob_net0` interface for DHCP before the first normal boot. It uses the supported
-`vm` console and public factory GRUB login, retaining the original GRUB config
-and recording normal kernel, root-mount, and userspace boot checks. It does not
-replace the vendor kernel or DPF agent. Rebuilding the controller or BMC images
-does not perform this installed-guest configuration.
+The controller's Kubernetes configuration helper retries connection-refused
+transport failures for up to two minutes during first-boot API restarts.
+Configuration and admission errors remain terminal, including immutable
+DPUFlavor failures.
+
+Build with `controller/build.sh` as described below, then deploy a fresh stack
+and enroll it with `enroll-fresh.sh`. The installed DPUs should become reachable
+through `vm shell` without interactive GRUB rescue. `bootstrap-installed-dpu.py`
+is retained only for diagnosing older, uncustomized installations; it is not a
+step in the derived-installer workflow.
 
 After both agents are installed, apply the guest runtime configuration and
 initialize the empty CX9 flash selections. The full signed MFT image must have
@@ -398,7 +410,26 @@ bash examples/nico-local/astra/configure-tenant.sh
 
 It creates or reuses the site's `nico-local-astra` Spectrum-X partition and
 requests eight physical CX9 attachments on each instance, in addition to the
-BF4 tenant interface. The generic tenant launcher does not request these
+BF4 tenant interface. Before allocation, the shared example launcher reads each
+host's `VM_SSH_AUTHORIZED_KEY` using `vm inspect`, verifies that the hosts share
+one Ed25519 public key, and registers it as a NICo SSH key in a site-synchronized
+key group. It passes that group in each instance's `sshKeyGroupIds`; private
+management keys stay with vmctl. This applies to both the ordinary NICo and
+ASTRA profiles. The group authorizes NICo's serial console. For guest SSH, the
+launcher also supplies minimal cloud-init user-data with the same public key
+for `vm` and the image's default account. It persists the public key in
+`/etc/vm/environment` for later vmctl guest boots. NICo delivers this through
+FMDS using the existing OS image; no image rebuild is needed.
+
+The API helper reuses the same public key and group. For matching existing
+instances, it adds a missing management group while preserving other SSH key
+groups. The full launcher checks provisioning/admin routes and expects free
+hosts; release old instances and let NICo finish cleanup before using it for
+fresh allocation. Existing instance user-data is preserved. Changing it requires
+a fresh cloud-init run inside the guest; adding a key group alone does not
+populate guest authorized_keys. Verify guest SSH separately after provisioning.
+
+The generic tenant launcher does not request these
 attachments. Existing instances must match all requested attachments; the
 wrapper refuses mismatches rather than replacing them. The controller supplies
 the `dpa-vni` pool `1024600–1024699`, separate from its ordinary VNI pool, and

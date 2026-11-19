@@ -3,3 +3,4 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 python3 "$(dirname -- "$0")/test.py"
+python3 "$(dirname -- "$0")/test-timeouts.py"

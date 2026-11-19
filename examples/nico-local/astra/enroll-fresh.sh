@@ -6,7 +6,11 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 export NICO_LOCAL_HOST_COUNT=2 NICO_LOCAL_PORT_OFFSET=10000 NICO_LOCAL_NVLINK=true
 export NICO_LOCAL_STACK_FILE="$here/vm.yaml"
+# Factory activation requires fully stopped targets. This workflow is only for
+# fresh, unenrolled DPUs; leave them stopped if initialization fails.
+for node in 1 2; do vm kill "nico-local-dpf-dpu-$node"; done
 python3 "$here/bmc/initialize-firmware.py"
+for node in 1 2; do vm start "nico-local-dpf-dpu-$node"; done
 umask 077
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -42,3 +46,10 @@ for node in (1,2):
 PY
 bash "$here/../nvlink-enroll.sh"
 bash "$here/../nico-admin.sh" astra-enroll "$work/enroll.sh"
+# Reannounce the BMC leases after their expected-machine records exist. The
+# pinned ARM64 BMC image places its management NIC at ens3f0.
+for role in host-bmc dpu-bmc; do
+    for node in 1 2; do
+        vm shell "nico-local-dpf-$role-$node" -- sudo networkctl renew ens3f0
+    done
+done

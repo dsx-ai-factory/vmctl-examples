@@ -58,6 +58,10 @@ def wait_ready(check, timeout=240, stable_seconds=10, clock=time.monotonic, slee
 
 
 def verify():
+    call_timeout = float(os.environ.get('NICO_LOCAL_VM_CALL_TIMEOUT_SECONDS', '35'))
+    wait_timeout = float(os.environ.get('NICO_LOCAL_ADMIN_ROUTE_WAIT_SECONDS', '240'))
+    if call_timeout <= 0 or wait_timeout <= 0:
+        raise ValueError('admin route timeouts must be positive')
     vm = os.environ.get('VM_BIN', 'vm')
     namespace = os.environ.get('NICO_LOCAL_DPF_NAMESPACE', 'dpf-operator-system')
     transit = ipaddress.IPv4Network(os.environ.get('NICO_LOCAL_PROVISIONING_TRANSIT_CIDR', '10.125.0.0/30'))
@@ -70,7 +74,7 @@ def verify():
         if remaining <= 0:
             raise TimeoutError('admin routing readiness deadline elapsed')
         return subprocess.run(args, check=True, capture_output=True, text=True,
-                              timeout=min(35, remaining)).stdout
+                              timeout=min(call_timeout, remaining)).stdout
     def guest(name, *args):
         return run([vm, 'shell', 'nico-local-dpf-' + name, '--', 'sudo', '-n', *args])
     def dpu(*args):
@@ -118,7 +122,7 @@ def verify():
         guest('tor', 'curl', '--fail', '--silent', '--show-error', '--noproxy', '*',
               '--interface', tor_ip, '--connect-timeout', '3', '--max-time', '10',
               '--range', '0-15', '--output', '/dev/null', url)
-    wait_ready(check)
+    wait_ready(check, timeout=wait_timeout)
     print('Admin routes stable: DPU service routes, ToR host returns, '
           'control-plane returns, and routed PXE HTTP fetch passed.')
 
