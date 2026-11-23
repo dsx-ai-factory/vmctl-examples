@@ -377,15 +377,18 @@ not proof of ACL enforcement.
 
 ## Debug and focused tests
 
-NICo-local enables mlx5 profiling and debug logs by default, including in the
-rendered Spark topology. Management and firmware command logs are written on
-the VM host under `/tmp/mlx5-trace/<process-id>/`. Each VM's runtime log reports
-its loopback pprof URL; use `vm ps --format json` to find `runtime.log_path`.
-CPU profiles and Go execution traces are captured on demand, not continuously.
-See [mlx5 profiling](../../devices/mlx5/README.md#profiling) for capture commands.
-Debug logging adds overhead; set device `parameters.log_level: error` for timing
-comparisons, or `off` to disable logs. Set `parameters.profiling: "false"` to
-disable profiling. Applying changed parameters restarts attached VMs.
+NICo-local disables mlx5 profiling and device tracing by default, including in
+the rendered Spark topology. To enable diagnostics, set device
+`parameters.log_level: debug` for management and firmware command logs, or
+`error` for rejected commands and faults. Logs are written on the VM host under
+`/tmp/mlx5-trace/<process-id>/`; set `parameters.log_level: off` to disable them.
+Set `parameters.profiling: "true"` to enable profiling. Each VM's runtime log
+then reports its loopback pprof URL; use `vm ps --format json` to find
+`runtime.log_path`. CPU profiles and Go execution traces are captured on demand,
+not continuously. See [mlx5 profiling](../../devices/mlx5/README.md#profiling)
+for capture commands. Logging and profiling add overhead; keep
+`parameters.log_level: off` and `parameters.profiling: "false"` for timing
+comparisons. Applying changed parameters restarts attached VMs.
 
 | Endpoint on the VM host | Service |
 |---|---|
