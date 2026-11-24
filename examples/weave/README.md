@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: MIT
+-->
+
 # Weave on BF4 and ConnectX-9
 
 This draft example runs the public DOCA Platform WeavePhysical tests against an
@@ -25,14 +30,14 @@ and build validation, but have not rerun the physical Weave suite.
 Obtain the public [DOCA Platform source](https://github.com/NVIDIA/doca-platform/tree/e79ad3078c9a9051ec41d3512d57c66ceab585ff)
 at revision `e79ad3078c9a9051ec41d3512d57c66ceab585ff`. Supply its extracted source
 directory, not a moving branch. The preparer checks the original SHA256 of each
-modified file and applies patches with zero fuzz into a new directory.
+modified file and applies MIT-licensed transformations into a new directory.
 
 ```sh
 python3 examples/weave/prepare.py /path/to/pinned/doca-platform /path/to/prepared-weave
 bash examples/weave/build.sh /path/to/prepared-weave /path/to/weave.test
 ```
 
-The patches make four explicit harness adaptations:
+The transformations make four explicit harness adaptations:
 
 - Map the second CX9 rail from PCI domain 1 to domain 0, bus 2.
 - Continue the ordered suite after a failed test so low throughput does not
@@ -42,7 +47,7 @@ The patches make four explicit harness adaptations:
   WeavePhysical label is selected.
 
 Production Weave services are unchanged. The original 8 Gb/s TCP and 300 Gb/s
-RDMA thresholds remain in place. The optional dry-run reporting patch included
+RDMA thresholds remain in place. The optional dry-run reporting transformation included
 with the topology preparer is historical tooling; this workflow does not use
 dry runs as qualification evidence.
 
@@ -125,8 +130,13 @@ completion error and cold-start forwarding transients remain unresolved; the
 successful final run is not evidence of reboot stability or full hardware
 compatibility. The emulated device does not execute vendor NIC firmware.
 
-The imported harness scripts retain their Apache-2.0 headers; the license is
-in `LICENSE`. The upstream project and runtime dependencies retain their own licenses.
+The NVIDIA-authored adapters, scripts and documentation in this example use MIT;
+see `LICENSE`. The pinned DOCA Platform source remains external and Apache-2.0
+licensed. Preparation verifies its original file checksums and changes only the
+external working copy; it does not relicense upstream code. Keep that project's
+licenses and notices with any distributed adapted source or binaries. Historical
+qualification records remain evidence of the earlier runner, not proof that this
+revision has been qualified against hardware.
 
 ## Separate Nico ASTRA qualification
 

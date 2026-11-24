@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 [[ $# == 2 ]] || { echo 'usage: build.sh PREPARED_SOURCE NEW_BINARY' >&2; exit 2; }
 root=$(cd -- "$(dirname -- "$0")" && pwd)

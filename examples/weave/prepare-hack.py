@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
 """Prepare an isolated copy of the pinned upstream tests with domain-0 wiring."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import shutil
-import subprocess
-import sys
 
 REVISION = "e79ad3078c9a9051ec41d3512d57c66ceab585ff"
 TOPOLOGY = Path("test/utils/vpc/topology/bf4/bf4.go")
@@ -31,20 +29,15 @@ def prepare(source, output, dry_run_reporting_fix=False):
         reporting = (source / REPORTING).read_bytes()
         if hashlib.sha256(reporting).hexdigest() != REPORTING_SHA256:
             raise ValueError(f"reporting hooks do not match source pin {REVISION}")
-    patch = Path(__file__).with_name("upstream-domain0.patch")
     shutil.copytree(source, output, ignore=shutil.ignore_patterns(".git"))
-    subprocess.run(["patch", "--batch", "--fuzz=0", "-p1", "-i", str(patch)],
-                   cwd=output, check=True, stdout=sys.stderr)
     expected = original.replace(b'PCIAddress:           "0001:01:00.0",',
                                 b'PCIAddress:           "0000:02:00.0",')
+    if original.count(b'"0001:01:00.0"') != 1 or expected == original:
+        raise ValueError("expected one second rail PCI address")
+    (output / TOPOLOGY).write_bytes(expected)
     actual = (output / TOPOLOGY).read_bytes()
-    if expected == original or actual != expected:
-        raise ValueError("patch changed more than the second rail PCI address")
     expected_files = {TOPOLOGY: expected}
     if reporting is not None:
-        reporting_patch = Path(__file__).with_name("upstream-dry-run.patch")
-        subprocess.run(["patch", "--batch", "--fuzz=0", "-p1", "-i", str(reporting_patch)],
-                       cwd=output, check=True, stdout=sys.stderr)
         expected_reporting = reporting
         for hook in ("ReportBeforeEach", "ReportAfterEach"):
             declaration = f"var _ = {hook}(func(spec SpecReport) {{\n".encode()
@@ -52,6 +45,7 @@ def prepare(source, output, dry_run_reporting_fix=False):
             if expected_reporting.count(declaration) != 1:
                 raise ValueError(f"expected one {hook} declaration")
             expected_reporting = expected_reporting.replace(declaration, guard)
+        (output / REPORTING).write_bytes(expected_reporting)
         expected_files[REPORTING] = expected_reporting
     # Reject extra patched files as well as changes to any test body or threshold.
     source_files = {path.relative_to(source) for path in source.rglob("*")
@@ -77,7 +71,7 @@ def prepare(source, output, dry_run_reporting_fix=False):
         "changedFiles": [str(path) for path in expected_files],
         "originalSHA256": ORIGINAL_SHA256,
         "patchedSHA256": hashlib.sha256(actual).hexdigest(),
-        "patchSHA256": hashlib.sha256(patch.read_bytes()).hexdigest(),
+        "transformerSHA256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "secondRailPCI": {"upstream": "0001:01:00.0", "fixture": "0000:02:00.0"},
         "rdmaMinimumAverageGbitPerSecond": 300.0,
         "fullWeaveSuitePassed": False,
@@ -86,7 +80,7 @@ def prepare(source, output, dry_run_reporting_fix=False):
         evidence["dryRunReportingFix"] = {
             "originalSHA256": REPORTING_SHA256,
             "patchedSHA256": hashlib.sha256(expected_reporting).hexdigest(),
-            "patchSHA256": hashlib.sha256(reporting_patch.read_bytes()).hexdigest(),
+            "transformerSHA256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             "scope": "skip reporting callbacks when Ginkgo skips BeforeSuite in dry-run mode",
         }
     (output / "vmctl-domain0-hack.json").write_text(json.dumps(evidence, indent=2) + "\n")
@@ -102,7 +96,7 @@ def main():
     args = parser.parse_args()
     try:
         result = prepare(args.source, args.output, args.dry_run_reporting_fix)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError) as error:
         parser.exit(1, f"Cannot prepare BF4 topology workaround: {error}\n")
     print(json.dumps(result, indent=2))
 

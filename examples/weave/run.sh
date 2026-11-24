@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
 # Full upstream test execution, restricted to an explicitly prepared isolated fleet.
 set -euo pipefail
 [[ $# == 4 ]] || { echo 'usage: run.sh ADAPTED_SOURCE KUBECONFIG CI_SETUP_INFO NEW_EVIDENCE' >&2; exit 2; }
