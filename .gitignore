@@ -1,0 +1,29 @@
+/bin/
+/build/
+/dist/
+*.test
+*.out
+__pycache__/
+*.py[cod]
+.vm/
+/.state/
+/examples/**/output/
+/examples/**/packer-manifest.json
+/library/**/output/
+/library/**/packer-manifest.json
+**/.state/
+
+# Generated NICo payloads are hashed as part of each build context.
+/examples/nico-local/**/build/inputs/
+/examples/nvlink-gpu/**/build/inputs/
+/library/nico/**/build/inputs/
+/library/dpu/build/inputs/
+/library/bmc/**/inputs/
+
+# Local working notes.
+/HANDOFF.md
+
+# Local source composition; submodules under deps/ remain tracked.
+/.source-workspace/
+/.source-workspace.lock
+/examples/dpf/images/node/inputs/

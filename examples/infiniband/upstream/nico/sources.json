@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "scope": "Authored read-only caller of unchanged NICo discovery_ibs; not an upstream integration suite or controller qualification",
+  "sources": [
+    {
+      "file": "nico-source.tar.gz",
+      "repository": "https://github.com/dsx-ai-factory/infra-controller",
+      "revision": "bec20b3d352c7f2afef2a6109f6ac24f5b36aa5a",
+      "sha256": "acbd63263629694bd58a9ec3f31d6071dc6d4dcb983b3ebe5a9f2522a044397b",
+      "url": "https://codeload.github.com/dsx-ai-factory/infra-controller/tar.gz/bec20b3d352c7f2afef2a6109f6ac24f5b36aa5a",
+      "source_modifications": []
+    },
+    {
+      "file": "rust-1.97.1-x86_64-unknown-linux-gnu.tar.xz",
+      "revision": "1.97.1",
+      "sha256": "88f28fa9af20594179f85d6df67078dfd6fa93e2f6da5e1e9b0ac4997988ca4f",
+      "url": "https://static.rust-lang.org/dist/rust-1.97.1-x86_64-unknown-linux-gnu.tar.xz"
+    }
+  ],
+  "upstream_function": "carbide_host_support::hardware_enumeration::discovery_ibs",
+  "upstream_classifier_tests": [
+    "hardware_enumeration::tests::mlnx_ib_capable_cases",
+    "hardware_enumeration::tests::is_dpu_cases"
+  ]
+}

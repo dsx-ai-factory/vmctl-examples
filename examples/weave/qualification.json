@@ -1,0 +1,30 @@
+{
+  "upstreamSuiteSucceeded": false,
+  "all28ExecutedWithOnlyAcceptedThroughputFailures": true,
+  "passed": 24,
+  "acceptedThroughputFailures": 4,
+  "date": "2026-11-06",
+  "upstreamRevision": "e79ad3078c9a9051ec41d3512d57c66ceab585ff",
+  "selectedSpecs": 28,
+  "totalSpecs": 450,
+  "suiteExitCode": 1,
+  "binarySHA256": "e1663075c9d3f4a6590e481f4979798bd2b0cc9705ecab9f024ce76d129eb282",
+  "packages": {
+    "bf4": "a2b94d3a6c44d3f415b49d1ed2efbb7bdfa0a1a02be8ed5d85de18687f2019f4",
+    "connectx9": "9c17ec82b4e3b57ea1f2a7d19a0b2b71512de3de7a35db6e0f29d718d4d3ae6d"
+  },
+  "rdmaAverageGbitPerSecond": [
+    0.39,
+    0.41
+  ],
+  "finalDOCAFlowErrors": 0,
+  "fixtureReprovisioned": false,
+  "vmIdentitiesAndDisksPreserved": true,
+  "otherStoppedVMs": 27,
+  "limitations": [
+    "SF MAC repair workaround required",
+    "Earlier intermittent RDMA completion error unresolved",
+    "Cold provisioning adapters not packaged as supported workflow",
+    "Recorded run used preserved device snapshot, not a new build of these PRs"
+  ]
+}

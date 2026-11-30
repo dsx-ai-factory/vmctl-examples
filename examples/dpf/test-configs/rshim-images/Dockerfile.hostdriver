@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: MIT
+ARG BASE_IMAGE
+# HostAgent's package database contains vendor dependencies unavailable from
+# Ubuntu's archive. Build against its Ubuntu release without changing it.
+FROM ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55 AS builder
+USER root
+COPY guest /tmp/rshim-guest
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential autoconf automake pkg-config libpci-dev libusb-1.0-0-dev \
+    libfuse-dev curl ca-certificates patch \
+    && bash /tmp/rshim-guest/build.sh --prefix /usr --destdir /rshim-install
+
+FROM ${BASE_IMAGE}
+USER root
+# Match the released daemon's FUSE 2 ABI and reuse its runtime libraries.
+COPY --from=builder /rshim-install/usr/sbin/rshim /usr/sbin/rshim
+RUN /usr/sbin/rshim --version

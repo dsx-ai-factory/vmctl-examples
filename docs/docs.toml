@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
+
+version = 1
+title = "Example labs"
+source_url = "https://github.com/NVIDIA-dev/vmctl-examples/blob/main"
+nav = [
+  { title = "Overview", path = "README.md" },
+  { title = "Get the sources", path = "docs/source-dependencies.md" },
+  { title = "Getting started labs", children = [
+    { title = "BMC and Redfish", path = "docs/user/bmc.md" },
+  ] },
+  { title = "Production hardware management stacks", children = [
+    { title = "DPF", path = "docs/user/dpf.md" },
+    { title = "NICo", path = "docs/user/nico.md" },
+  ] },
+]

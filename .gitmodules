@@ -1,0 +1,6 @@
+[submodule "deps/vmctl-library"]
+	path = deps/vmctl-library
+	url = https://github.com/dsx-ai-factory/vmctl-library.git
+[submodule "deps/vmctl"]
+	path = deps/vmctl
+	url = https://github.com/dsx-ai-factory/vmctl.git
