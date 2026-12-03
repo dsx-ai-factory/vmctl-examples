@@ -11,10 +11,12 @@ pull requests, merge queues, and pushes to `main`. It installs `vm` from the
 pinned core source into the runner's PATH for tests that need the command. It
 does not start VMs or build images.
 
-Core and library are separate private repositories. Configure the repository
-Actions secret `VMCTL_CI_READ_TOKEN` with a read-only GitHub token that can
-read this repository, `deps/vmctl-library`, and both recorded `deps/vmctl`
-submodules. Checkout uses the recorded commits recursively and does not retain
-the token in Git configuration. Rotate the token according to your organization's
-credential policy. Pull requests without access to this secret cannot run the
-checks.
+Core and Library are public source dependencies. Checkout uses the recorded
+submodule commits recursively over HTTPS with the standard read-only
+`GITHUB_TOKEN`. No cross-repository personal access token or
+`VMCTL_CI_READ_TOKEN` secret is needed, including for fork pull requests.
+Credentials are not retained in Git configuration.
+
+The workflow tests the pinned public Core source rather than a moving branch
+or an unpinned binary download. A published binary alone does not provide the
+SDK and source files required by these checks.

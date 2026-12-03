@@ -71,7 +71,7 @@ stop or remove running VMs.
 
 ## Continuous integration
 
-See [CI setup](docs/ci.md) for the host-safe checks and private source access.
+See [CI setup](docs/ci.md) for the host-safe checks and public source dependencies.
 
 ## Licensing and contributions
 

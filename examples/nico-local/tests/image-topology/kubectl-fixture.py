@@ -31,7 +31,7 @@ elif args[:2] == ['get', 'dpfoperatorconfigs']:
     print('{"items":[{"metadata":{"name":"dpfoperatorconfig"}}]}')
 elif args[:3] == ['get', 'deployment', 'dpf-provisioning-controller-manager']:
     print(json.dumps({'spec': {'template': {'spec': {'containers': [{'args': [
-        '--bfb-registry-load-balancer-address=http://192.168.50.250:30085',
+        '--bfb-registry-load-balancer-address=https://192.168.50.250:30085',
         '--dms-pod-envs=KUBERNETES_SERVICE_HOST=192.168.50.250,KUBERNETES_SERVICE_PORT=16443',
     ]}]}}}}))
 elif args[:2] == ['get', 'deployment']:
