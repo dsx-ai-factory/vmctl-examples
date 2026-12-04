@@ -516,3 +516,17 @@ vmctl rejects resources owned by another stack. Do not run `deploy.sh --replace`
 to migrate a provisioned lab: that option intentionally destroys its machines
 and volumes. Use a supported ownership migration when available, or deploy the
 combined example as a fresh lab. Retain the protected snapshot for recovery.
+
+Before guest post-install configuration, verify each installed host separately:
+
+```sh
+python3 examples/nico-local/astra/wait-installed-host.py 1 \
+  --installer-log /path/to/current-host1-installer.log
+```
+
+Use the serial capture from the current installation, not a previous run. The
+gate requires successful image comparison plus the installed disk root,
+completed guest cloud-init, and the expected perftest payload. API `Ready`, a
+responding SSH server, and installer cloud-init output are insufficient. This
+read-only gate never changes power state. It still requires management SSH;
+full launcher integration is pending the management user-data change.
