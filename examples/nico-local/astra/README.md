@@ -516,3 +516,18 @@ vmctl rejects resources owned by another stack. Do not run `deploy.sh --replace`
 to migrate a provisioned lab: that option intentionally destroys its machines
 and volumes. Use a supported ownership migration when available, or deploy the
 combined example as a fresh lab. Retain the protected snapshot for recovery.
+
+To compare REST transport paths without issuing mutations:
+
+```sh
+python3 examples/nico-local/astra/diagnose-rest-path.py \
+  --forwarded-url http://127.0.0.1:28388/v2/org/ncx/nico/site \
+  --direct-url http://CONTROLLER_SERVICE_IP:8388/v2/org/ncx/nico/site
+```
+
+Select the same read-only resource on both paths. Without authentication, a
+401 response tests transport reachability only. For authenticated comparison,
+pipe a short-lived token from the normal issuer and add `--token-stdin`. Tokens
+travel over stdin, not process arguments, and results contain only exit codes,
+HTTP status and timings. The command does not capture packets, replay writes,
+change forwarding, or establish a root cause.
