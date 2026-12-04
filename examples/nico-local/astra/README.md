@@ -516,3 +516,13 @@ vmctl rejects resources owned by another stack. Do not run `deploy.sh --replace`
 to migrate a provisioned lab: that option intentionally destroys its machines
 and volumes. Use a supported ownership migration when available, or deploy the
 combined example as a fresh lab. Retain the protected snapshot for recovery.
+
+Before the normal post-firmware DPU reboot, install CX9 boot ordering:
+
+```sh
+python3 examples/nico-local/astra/install-cx9-boot-order.py
+```
+
+The installer only writes the boot service; it does not reboot a DPU or
+change active offloads. On the next boot, it configures the 32 CX9 functions
+after `openibd` and before OVS and the DPU agent. BF4 steering is preserved.
