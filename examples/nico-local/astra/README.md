@@ -516,3 +516,10 @@ vmctl rejects resources owned by another stack. Do not run `deploy.sh --replace`
 to migrate a provisioned lab: that option intentionally destroys its machines
 and volumes. Use a supported ownership migration when available, or deploy the
 combined example as a fresh lab. Retain the protected snapshot for recovery.
+
+For read-only SF identity qualification, copy `verify-sf-identities.py` to each
+DPU and run it with `sudo python3`. It resolves the current netdev through the
+SF auxiliary device and rejects duplicate MACs; it never repairs addresses.
+`dpf-sf-identity-fix.json` records the immutable upstream fix and archive hash.
+This pin is an integration input, not an installed-agent upgrade. Building and
+qualifying a compatible agent containing it remains a draft merge requirement.

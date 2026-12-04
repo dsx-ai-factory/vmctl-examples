@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/NVIDIA/doca-platform",
+  "revision": "12f43bda1b813b01172cf4108eae5b09752d3b1f",
+  "archive_url": "https://codeload.github.com/NVIDIA/doca-platform/tar.gz/12f43bda1b813b01172cf4108eae5b09752d3b1f",
+  "archive_sha256": "401bafedafa0bda367343e49ed09f925c9ab5ce740c6d433836f5e3a12dbee68",
+  "fix": "Read SF MAC through the SF auxiliary device",
+  "installed_agent_updated": false,
+  "qualification_required": "Build and verify a compatible agent containing this fix; this metadata does not replace the BFB-installed agent."
+}
