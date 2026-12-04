@@ -18,32 +18,25 @@ if not verifier.is_file():
 from probe_addresses import rail_addresses
 def cmd(n,*args):return ['vm','shell',f'nico-local-dpf-host-{n}','--','sudo','-n',*args]
 def run(n,*args,**kw):return subprocess.run(cmd(n,*args),check=True,timeout=90,**kw)
-discover='''import json
-from pathlib import Path
-mapping={}
-for device in Path('/sys/class/infiniband').iterdir():
- try:
-  interface=(device/'ports/1/gid_attrs/ndevs/1').read_text().strip()
-  kind=(device/'ports/1/gid_attrs/types/1').read_text().strip()
- except OSError:
-  continue
- if kind!='RoCE v2':continue
- mac=(Path('/sys/class/net')/interface/'address').read_text().strip().lower()
- mapping.setdefault(mac,[]).append(device.name)
-print(json.dumps(mapping))
-'''
+from rdma_gids import select_gid
+discover=(pathlib.Path(__file__).with_name('rdma_gids.py').read_text() +
+          '\nprint(json.dumps(discover_gids()))\n')
+
 devices={}
+gids={}
 rails={}
 for n in (1,2):
  rails[n]=rail_addresses(n,json.loads(run(n,'ip','-j','address',capture_output=True,text=True).stdout))
  (root/f'host{n}-addresses.json').write_text(json.dumps(rails[n],indent=2))
  mapping=json.loads(run(n,'python3','-c',discover,capture_output=True,text=True).stdout)
  devices[n]={}
+ gids[n]={}
  for b in ([options.rail] if options.rail is not None else range(8)):
   mac=f'02:60:{n:02x}:{b:02x}:00:10'
-  matches=mapping.get(mac,[])
-  if len(matches)!=1:raise RuntimeError(f'host {n} rail {b}: expected one RDMA device for {mac}, found {matches}')
-  devices[n][b]=matches[0]
+  choice=select_gid(mapping,mac,rails[n][b]['address'])
+  devices[n][b]=choice['device']
+  gids[n][b]=choice
+ (root/f'host{n}-rdma-gids.json').write_text(json.dumps(gids[n],indent=2))
  (root/f'host{n}-rdma-devices.json').write_text(json.dumps(devices[n],indent=2))
 try:
  results=[]
@@ -52,7 +45,7 @@ try:
    for source,dest in ((1,2),(2,1)):
     tag=f'b{b}-{source}to{dest}-{size}';print('START',tag,flush=True)
     for n in (1,2):run(n,'sh','-c','truncate -s0 /dev/shm/nico-rdma-test.bin; truncate -s8388608 /dev/shm/nico-rdma-test.bin; printf 0xa5a5a5a5 > /tmp/nico-rdma-pattern.txt')
-    def args(n):return ['timeout','45','/opt/nico-test-perftest/run','-d',devices[n][b],'-x','1','-s',str(size),'-n','64','-t','8','-I','0','--mmap=/dev/shm/nico-rdma-test.bin']
+    def args(n):return ['timeout','45','/opt/nico-test-perftest/run','-d',devices[n][b],'-x',str(gids[n][b]['gid_index']),'-s',str(size),'-n','64','-t','8','-I','0','--mmap=/dev/shm/nico-rdma-test.bin']
     with (root/f'{tag}-server.log').open('w') as sl,(root/f'{tag}-client.log').open('w') as cl:
      server=subprocess.Popen(cmd(dest,*args(dest),'--payload_file_path=/tmp/nico-rdma-pattern.txt'),stdout=sl,stderr=subprocess.STDOUT)
      try:
