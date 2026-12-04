@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 HERE = Path(__file__).resolve().parent
 IMAGE_SHA256 = 'a03190a904f2b46428871d5df69b3cc570077fc7e06899ca330221755f77e22b'
@@ -86,6 +87,7 @@ def main():
             'image_sha256': IMAGE_SHA256, 'vendor_firmware_executed': False}, indent=2) + '\n')
         if failures:
             raise RuntimeError('CX9 initialization failed: ' + '; '.join(failures))
+        subprocess.run([sys.executable, str(HERE / 'install-cx9-boot-order.py')], check=True)
         print('All 16 CX9 flash selections match; reset the DPUs to load running metadata.', flush=True)
     finally:
         for node in (1, 2):
