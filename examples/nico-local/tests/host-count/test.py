@@ -48,6 +48,8 @@ class HostCountTest(unittest.TestCase):
             self.assertEqual(stack["version"], "0.6")
             for name, host in stack["vms"].items():
                 if name.startswith(f"{PREFIX}-host-") and "-bmc-" not in name:
+                    self.assertEqual(host["boot_order"], [{"source": "network"}, {"source": "disk"}], name)
+                    self.assertEqual(host["netboot"]["protocols"], ["http"], name)
                     self.assertEqual(host["nics"], [], name)
                     self.assertEqual(host["devices"]["nic"]["port"], "host")
 
