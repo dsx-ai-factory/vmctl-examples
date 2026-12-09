@@ -186,8 +186,10 @@ else:
             shared.mkdir()
             shutil.copy2(HERE.parent / 'rshim/stage-daemon.py', shared / 'stage-daemon.py')
             guest = repo / 'devices/rshim/guest'
-            guest.mkdir(parents=True)
-            for name in ('build.sh', 'source.env', 'rshim-vmctl-dma.patch'):
+            (guest / 'src').mkdir(parents=True)
+            inputs = ('build.sh', 'source.env', 'prepare-source.py', 'src/rshim_dma.c',
+                      'src/rshim_dma.h', 'src/rshim_dma_vfio.c', 'src/rshim_dma_vfio.h')
+            for name in inputs:
                 (guest / name).write_text('pinned ' + name + '\n')
             for name, body in {
                 'uname': '#!/bin/sh\necho aarch64\n',
@@ -225,8 +227,9 @@ if sys.argv[1]=='cp': pathlib.Path(sys.argv[3]).write_text('dmsImage: nvcr.io/nv
             defaults = yaml.safe_load((root / 'images/rshim-operator/dpf-defaults.yaml').read_text())
             self.assertEqual(defaults['dmsImage'], dms)
             self.assertEqual(defaults['dpfSystemImage'], 'nvcr.io/nvidia/doca/dpf-system:' + version)
-            for path in guest.iterdir():
-                self.assertEqual((root / 'images/rshim-hostdriver/guest' / path.name).read_bytes(), path.read_bytes())
+            for name in inputs:
+                self.assertEqual((root / 'images/rshim-hostdriver/guest' / name).read_bytes(),
+                                 (guest / name).read_bytes(), name)
             deployment = list(yaml.safe_load_all((HERE / 'api-forwarder.yaml').read_text()))[1]
             image = deployment['spec']['template']['spec']['containers'][0]['image']
             self.assertEqual(image, '192.168.50.10:5000/rshim-tests/api-forwarder:1.8.0.3')
