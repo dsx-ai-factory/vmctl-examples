@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Write guest-provided RShim log messages through the virtual UART."""
 import base64
-import os
-import subprocess
 import sys
 
 
@@ -20,11 +18,6 @@ def main():
         output = encode(sys.argv[1:])
         sys.stdout.buffer.write(output)
         sys.stdout.buffer.flush()
-        if os.environ.get('NICO_MCTP_BOOT_SIGNAL') == '1' and ' '.join(sys.argv[1:]) == 'DPU is ready':
-            try:
-                subprocess.run(['/usr/local/libexec/nico-mctp-ready'], timeout=5, check=True)
-            except (OSError, subprocess.SubprocessError) as error:
-                print(f'rshim-bfrshlog: boot signal failed: {error}', file=sys.stderr)
     except (ValueError, OSError) as error:
         print(f'rshim-bfrshlog: {error}', file=sys.stderr)
         return 1

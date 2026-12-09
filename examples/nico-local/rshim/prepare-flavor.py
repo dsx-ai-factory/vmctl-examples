@@ -6,7 +6,6 @@ import base64
 import gzip
 import importlib.util
 import json
-import os
 from pathlib import Path
 import sys
 import yaml
@@ -71,9 +70,6 @@ def prepare(repo):
         add(target, (runtime / source).read_text(), mode)
     add('/usr/local/libexec/rshim-platform-network', (platform / 'native-network.sh').read_text(), '0755')
     add('/usr/local/libexec/rshim-bfrshlog', (platform / 'guest-log.py').read_text(), '0755')
-    mctp_enabled = os.environ.get('NICO_LOCAL_DPU_BMC', 'simulated') == 'stock'
-    if mctp_enabled:
-        add('/usr/local/libexec/nico-mctp-ready', (repo / 'devices/bluefield-mctp/guest-ready.py').read_text(), '0755')
     add('/usr/local/libexec/rshim-cloud-config', (repo / 'examples/rshim/cloud-config.py').read_text())
     add('/etc/modprobe.d/mlnx-bf.conf', 'install ib_umad /sbin/modprobe --ignore-install ib_umad $CMDLINE_OPTS\n')
     bfup_dropin = '''[Service]
@@ -81,8 +77,6 @@ BindReadOnlyPaths=/usr/local/libexec/rshim-bfrshlog:/usr/bin/bfrshlog
 StandardOutput=tty
 TTYPath=/dev/ttyAMA0
 '''
-    if mctp_enabled:
-        bfup_dropin += 'Environment=NICO_MCTP_BOOT_SIGNAL=1\n'
     add('/etc/systemd/system/bfup.service.d/10-rshim-log.conf', bfup_dropin)
     add('/etc/systemd/system/rshim-platform-network.service', '''[Unit]
 Description=Configure virtual DPU uplinks before DPF and NICo

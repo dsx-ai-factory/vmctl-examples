@@ -434,7 +434,7 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
             self.assertEqual(spec.stat().st_mode & 0o777, 0o600)
             self.assertEqual(list(root.iterdir()), [spec])
 
-    def test_mctp_guest_hook_is_only_installed_for_stock_bmc(self):
+    def test_flavor_leaves_os_up_to_the_stock_driver(self):
         module = load(HERE / 'prepare-flavor.py')
         for mode in ('stock', 'simulated'):
             with self.subTest(mode=mode), patch.dict(os.environ, {'NICO_LOCAL_DPU_BMC': mode}):
@@ -445,8 +445,8 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
                     self.assertEqual(result.returncode, 0, result.stderr)
                     hook = root / 'usr/local/libexec/nico-mctp-ready'
                     dropin = root / 'etc/systemd/system/bfup.service.d/10-rshim-log.conf'
-                    self.assertEqual(hook.exists(), mode == 'stock')
-                    self.assertEqual('NICO_MCTP_BOOT_SIGNAL=1' in dropin.read_text(), mode == 'stock')
+                    self.assertFalse(hook.exists())
+                    self.assertNotIn('NICO_MCTP_BOOT_SIGNAL', dropin.read_text())
 
     def test_stock_os_has_bootstrap_routes_and_local_registry(self):
         flavor = load(HERE / 'prepare-flavor.py').prepare(REPO)

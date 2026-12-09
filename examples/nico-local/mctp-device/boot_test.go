@@ -92,3 +92,28 @@ func TestBMCResetRequestsFreshGuestState(t *testing.T) {
 		t.Fatalf("reset did not request fresh state: state=%d messages=%+v", e.bootState(), p.queue)
 	}
 }
+
+func TestStockFirmwareControlsBootState(t *testing.T) {
+	peers := &fakeBootPeers{peers: []device.PeerInfo{{ID: "bmc", Port: "ncsi", Connected: true}}}
+	b := &bootPort{peers: peers}
+	if got := b.firmware(bootServiceUID, [7]uint64{}); got != [4]uint64{0x89c036b4, 0x11e6e7d7, 0x1a009787, 0xc4bf00ca} {
+		t.Fatalf("service UUID %x", got)
+	}
+	b.write(0, 5, 4)
+	if b.state != 0 || len(peers.queue) != 0 {
+		t.Fatal("unexpected early readiness")
+	}
+	b.write(0x3000, 127, 8)
+	b.write(0x3010, 42, 8)
+	b.write(0x3000, 127, 8)
+	if b.read(0x3010, 8) != 42 || b.index != 0 || b.read(0x2000, 8) != 0 || b.read(0x2000, 8) != 1 {
+		t.Fatal("scratchpad or semaphore mismatch")
+	}
+	if got := b.firmware(bootOSUp, [7]uint64{}); got != [4]uint64{} {
+		t.Fatalf("OS-up returned %x", got)
+	}
+	b.reset()
+	if len(peers.queue) != 2 || !bytes.Equal(peers.queue[0].Data, []byte{5}) || !bytes.Equal(peers.queue[1].Data, []byte{0}) || b.locked || b.scratch[127] != 0 {
+		t.Fatal("wrong boot lifecycle")
+	}
+}

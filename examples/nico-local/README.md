@@ -16,7 +16,8 @@ flash image. It requires a vmctl runtime with the BlueField BMC board, USB
 RShim and I²C target support, plus `mkfs.jffs2` and `qemu-img` on the build
 host. The stock BMC currently has no modeled power-control connection to the
 DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
-stock BMC to its DPU guest-ready signal; firmware inventory includes modeled
+stock BMC to the stock DPU driver’s OS-up firmware call. This path requires
+Arm KVM and the ArmPlatform SDK from vmctl Core PR #379. Firmware inventory includes modeled
 values. The existing BMC verification scripts expect an SSH-capable simulated
 BMC. Full provisioning and acceptance of this profile remain unverified.
 

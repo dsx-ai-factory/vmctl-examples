@@ -69,6 +69,15 @@ class WorkspacePinTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), 'library RShim')
 
+    def test_composes_library_mctp_device(self):
+        device = self.library / 'devices/bluefield-mctp/boot.go'
+        device.parent.mkdir(parents=True)
+        device.write_text('library boot-control device')
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / '.source-workspace/devices/bluefield-mctp/boot.go').read_text(),
+                         'library boot-control device')
+
     def test_preflight_rejects_incomplete_sources_before_running_child(self):
         for relative in ('deps/vmctl/go.mod', 'deps/vmctl-library/devices/rshim/main.go',
                          'deps/vmctl-library/library/dpu/build/Image.pkr.hcl'):

@@ -27,13 +27,12 @@ the pinned stock BFB metadata. These values do not measure running firmware or
 imply a real firmware update. The DPU VM
 executes QEMU firmware, not BlueField ATF. The response layout and the BMC's
 interpretation of this value still need live validation.
-The OS-state query uses an experimental paired PCI `boot` port. An opted-in
-guest hook signals OS-up only after the guest emits `DPU is ready`; a missing
-peer reports unknown, and device reset requests a fresh snapshot. On spark5,
-the stock BMC and installed DPU guest exchanged state 0 during boot and state 5
-after the guest's ready event, including after a BMC-only restart. Redfish's
-decoded state and end-to-end provisioning still require validation. Do not use
-the device as a production implementation.
+The DPU-side `boot` port exposes the MLNXBF04 ACPI device and four MMIO
+resources using Core's ArmPlatform SDK. The stock mlxbf-bootctl driver verifies
+the firmware UUID and issues the OS-up call when bfup writes to sysfs. That
+call publishes state 5 to the BMC. A DPU reset publishes 0, and a BMC reset
+requests the current state. This path requires an Arm KVM runtime built with
+vmctl Core PR #379. Earlier spark5 lifecycle results used the guest hook.
 
 Each logical device requires a stable, non-nil canonical `uuid` parameter;
 use distinct UUIDs for distinct DPUs. The `uefi_version` parameter supplies
