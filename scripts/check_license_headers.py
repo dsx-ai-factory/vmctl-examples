@@ -17,7 +17,7 @@ SUFFIXES = {
     ".awk", ".jq", ".tla", ".Dockerfile", ".chroot", ".rules",
 }
 NAMES = {"Dockerfile", "Containerfile", "Justfile", "justfile", "Makefile", "source-workspace"}
-EXCLUDED = {".git", ".state", ".work", "build", "node_modules", "target", "__pycache__"}
+EXCLUDED = {".git", ".state", ".work", ".source-workspace", "build", "node_modules", "target", "__pycache__"}
 
 
 def check(root):

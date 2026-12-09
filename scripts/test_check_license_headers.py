@@ -32,7 +32,8 @@ class HeaderTests(unittest.TestCase):
     def test_generated_files_and_sidecars(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ["deps/upstream/a.go", "build/output.rs", "target/output.rs"]:
+            for name in ["deps/upstream/a.go", "build/output.rs", "target/output.rs",
+                         ".source-workspace/upstream/source.go"]:
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("")
