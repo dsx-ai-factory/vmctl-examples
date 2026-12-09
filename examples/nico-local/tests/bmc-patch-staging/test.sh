@@ -11,10 +11,12 @@ if rg -n 'nico-bmc-mock|bmc/bmc-mock' "$lab/Image.pkr.hcl" "$lab/provision.sh"; 
   echo 'Control-plane image still stages or builds the BMC application' >&2
   exit 1
 fi
-mapfile -t patches < <(sed -n '/^for patch_file in /,/^done/p' "$bmc/build.sh" |
-  sed -n 's/^  \([a-z-]*\.patch\).*/\1/p')
-[[ ${#patches[@]} -gt 0 ]] || { echo 'Expected declared BMC patches' >&2; exit 1; }
-for patch in "${patches[@]}"; do
-  test -s "$bmc/$patch"
+# Library now assembles an MIT adapter against unpatched upstream sources.
+# Its lockfile patch and adapter sources remain shared-image build inputs.
+grep -Fq '"$script_dir/assemble.sh" "$work_dir"' "$bmc/build.sh"
+grep -Fq 'sha256sum --check' "$bmc/assemble.sh"
+for input in Cargo.toml Cargo.lock.patch src/main.rs src/redfish.rs; do
+  test -s "$bmc/../adapter/$input"
 done
+grep -Fq '"$adapter_dir/Cargo.lock.patch"' "$bmc/assemble.sh"
 echo 'BMC application build inputs belong only to the shared BMC image'

@@ -80,17 +80,17 @@ class RuntimeTopologyTests(unittest.TestCase):
             NICO_LOCAL_KUBECTL_BIN=str(Path(__file__).with_name('kubectl-fixture.py')),
             NICO_LOCAL_ASSETS=str(ROOT / 'library/nico/lab/build'), FIXTURE_CALLS=str(calls))
         script = ['bash', str(ROOT / 'library/nico/lab/build/configure-dpf-endpoints.sh')]
-        subprocess.run(script, env=env, check=True)
+        subprocess.run(script, env=env, check=True, timeout=30)
         commands = [json.loads(line) for line in calls.read_text().splitlines()]
         operator = next(c['args'] for c in commands if c['args'][:2] == ['patch', 'dpfoperatorconfig'])
         spec = json.loads(operator[operator.index('-p') + 1])['spec']
         self.assertEqual(spec['overrides'], {'kubernetesAPIServerVIP': '192.168.50.250',
                                             'kubernetesAPIServerPort': 16443})
         self.assertEqual(spec['provisioningController']['registry']['loadBalancerAddress'],
-                         'http://192.168.50.250:30085')
+                         'https://192.168.50.250:30085')
         self.assertTrue(any('url: 192.168.49.250:32443/nico' in c['payload'] for c in commands))
         self.assertTrue(any('--iface=oob_net0' in ' '.join(c['args']) for c in commands))
-        result = subprocess.run(script, env=dict(env, FIXTURE_FAIL_PATCH='true'))
+        result = subprocess.run(script, env=dict(env, FIXTURE_FAIL_PATCH='true'), timeout=30)
         self.assertNotEqual(result.returncode, 0)
 
 

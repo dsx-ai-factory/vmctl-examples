@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
+
+name: Required CI
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: examples-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Example tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: deps/vmctl/go.mod
+          cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq ripgrep
+          python3 -m pip install PyYAML==6.0.2
+      - name: Install pinned vm client
+        env:
+          GOBIN: ${{ runner.temp }}/vm-tools
+        run: |
+          mkdir -p "$GOBIN"
+          go -C deps/vmctl install ./cmd/vm
+          printf '%s\n' "$GOBIN" >> "$GITHUB_PATH"
+      - name: Check Go formatting
+        run: |
+          unformatted=$(git ls-files -z "*.go" | xargs -0 -r gofmt -l)
+          if [[ -n "$unformatted" ]]; then printf "%s\n" "$unformatted"; exit 1; fi
+      - name: Validate workflow
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml
+      - name: Test source composition and catalog
+        run: |
+          python3 tests/source-workspace/test.py
+          python3 tests/example-catalog/test.py
+      - name: Validate and run example tests
+        run: |
+          ./source-workspace -- bash examples/run-test.sh --check all
+          ./source-workspace -- bash examples/run-test.sh --test all

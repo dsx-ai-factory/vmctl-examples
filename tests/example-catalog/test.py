@@ -40,6 +40,14 @@ class ExampleCatalogTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), 'good/one')
 
+    def test_running_one_test_cannot_consume_the_remaining_catalog(self):
+        self.put('good/tests/one/test.sh', '#!/usr/bin/env bash\ncat >/dev/null\n')
+        self.put('good/tests/two/test.sh', '#!/usr/bin/env bash\necho SECOND_TEST_RAN\n')
+        result = subprocess.run(['bash', str(self.root / 'run-test.sh'), '--test', 'all'],
+                                capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('SECOND_TEST_RAN', result.stdout)
+
     def test_source_recipes_still_require_managed_checksums(self):
         self.put('bad/build/Image.pkr.hcl', 'iso_checksum = "external-checksum"\n')
         result = self.catalog()

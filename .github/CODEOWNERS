@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
+
+# Either team may provide the required code-owner approval.
+* @dsx-ai-factory/devtech-vmctl @dsx-ai-factory/zora-developers

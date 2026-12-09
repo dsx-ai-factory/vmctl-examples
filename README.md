@@ -69,6 +69,10 @@ forwarding works. Each lab records its tested scope and remaining limitations.
 Use that lab's cleanup commands when finished. Deleting a checkout does not
 stop or remove running VMs.
 
+## Continuous integration
+
+See [CI setup](docs/ci.md) for the host-safe checks and public source dependencies.
+
 ## Licensing and contributions
 
 First-party source is licensed under [MIT](LICENSE). This project is currently
