@@ -12,6 +12,22 @@ EXAMPLE = Path(__file__).resolve().parents[2]
 REPO = EXAMPLE.parents[1]
 
 class BMCImageTest(unittest.TestCase):
+    def test_admin_interface_matches_mac_not_pci_position(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, mac in (('ens3f0', '02:00:00:01:00:04'), ('ens4f0', '52:54:00:12:34:56')):
+                (root / name).mkdir()
+                (root / name / 'address').write_text(mac + '\n')
+            helper = EXAMPLE / 'bmc/build/interface-discovery.sh'
+            env = dict(os.environ, VM_SYS_CLASS_NET_DIR=str(root))
+            result = subprocess.run(['sh', '-c', '. "$1"; interface_for_mac "$2"', 'sh', str(helper),
+                                     '02:00:00:01:00:04'], env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout.strip(), 'ens3f0')
+            missing = subprocess.run(['sh', '-c', '. "$1"; interface_for_mac "$2"', 'sh', str(helper),
+                                      '02:00:00:09:00:04'], env=env, text=True, capture_output=True)
+            self.assertNotEqual(missing.returncode, 0)
+
     def test_first_boot_service_ownership(self):
         for role in ('Host BMC', 'DPU BMC'):
             with self.subTest(role=role), tempfile.TemporaryDirectory() as tmp:
@@ -27,7 +43,8 @@ class BMCImageTest(unittest.TestCase):
                     'BMC_HARDWARE_PROFILE', 'BMC_DPU_COUNT', 'BMC_DPU_BMC_FIRMWARE',
                     'BMC_DPU_UEFI_FIRMWARE', 'BMC_DPU_BSP_FIRMWARE', 'BMC_DPU_CEC_FIRMWARE', 'BMC_DPU_NIC_FIRMWARE')))
                 put('/etc/vm/environment', '')
-                put('/usr/local/libexec/vm-interface-discovery', 'interface_for_pci_slot() { echo eth1; }\n')
+                expected_mac = '02:00:00:03:00:' + ('04' if role == 'Host BMC' else '01')
+                put('/usr/local/libexec/vm-interface-discovery', f'interface_for_mac() {{ [ "$1" = "{expected_mac}" ] && echo eth1; }}\n')
                 put('/usr/local/libexec/vm-library-authorize-key', '#!/bin/sh\nexit 0\n', True)
                 put('/sys/class/dmi/id/product_name', role)
                 put('/sys/class/dmi/id/product_serial', '3')

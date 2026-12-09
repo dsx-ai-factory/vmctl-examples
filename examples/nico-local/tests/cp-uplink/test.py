@@ -27,8 +27,7 @@ class ControlPlaneUplinkTest(unittest.TestCase):
             for number in range(1, 17)
         ]
         self.assertEqual(tor['nics'], expected + [UPLINK])
-        self.assertLessEqual(len(tor['nics']), tor.get('max_nic_slots', 8))
-        self.assertLessEqual(tor.get('max_nic_slots', 8), 33)
+        self.assertEqual(len(tor['nics']), 33)
         self.assertIn(UPLINK['network'],
                       [nic['network'] for nic in stack['vms']['nico-local-dpf-nico']['nics']])
 

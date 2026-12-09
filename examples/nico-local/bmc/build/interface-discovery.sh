@@ -22,3 +22,15 @@ interface_for_pci_slot() {
   done
   return 1
 }
+
+interface_for_mac() {
+  requested_mac=$1
+  class_net_dir=${VM_SYS_CLASS_NET_DIR:-/sys/class/net}
+  for net_path in "$class_net_dir"/*; do
+    [ -r "$net_path/address" ] || continue
+    [ "$(cat "$net_path/address")" = "$requested_mac" ] || continue
+    printf '%s\n' "${net_path##*/}"
+    return 0
+  done
+  return 1
+}

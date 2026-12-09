@@ -116,7 +116,6 @@ vms:
     arch: host
     accelerator: kvm
     cpu_model: host
-    max_nic_slots: 33
     nics:
       - network: nico-local-dpf-uplink-1
         mac: "52:54:00:30:00:01"

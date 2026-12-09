@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: MIT
-"""Copy the core-owned daemon source/build inputs into an image context."""
+"""Copy the library's daemon build inputs into an image context."""
 import json
 from pathlib import Path
 import shutil
@@ -10,10 +10,11 @@ import sys
 
 def stage(source, destination):
     source, destination = Path(source).resolve(), Path(destination)
-    for name in ('build.sh', 'source.env', 'rshim-vmctl-dma.patch'):
+    for name in ('build.sh', 'source.env', 'prepare-source.py', 'src/rshim_dma.c',
+                 'src/rshim_dma.h', 'src/rshim_dma_vfio.c', 'src/rshim_dma_vfio.h'):
         if not (source / name).is_file():
             raise ValueError(f'missing RShim DMA build input: {source / name}; '
-                             'select a core checkout with devices/rshim/guest')
+                             'select a library checkout with devices/rshim/guest')
     files = {p.relative_to(source).as_posix(): p for p in source.rglob('*')
              if p.is_file() and not ({'__pycache__', 'output', '.git'} & set(p.relative_to(source).parts))}
     for path in files.values():

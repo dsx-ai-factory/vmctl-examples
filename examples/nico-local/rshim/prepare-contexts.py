@@ -40,6 +40,24 @@ def refresh(source, destination, overrides):
     previous.write_text(json.dumps(current) + '\n')
 
 
+def prepare_nico_images(repo, source):
+    profile = repo / 'examples/nico-local/rshim'
+    recipe = replace_once((source / 'Image.pkr.hcl').read_text(),
+        '  sources = ["source.qemu.nico_images"]', '''  sources = ["source.qemu.nico_images"]
+  provisioner "file" {
+    source = "limit-site-agent.py"
+    destination = "/tmp/nico-limit-site-agent.py"
+  }''')
+    provision = replace_once((source / 'provision.sh').read_text(),
+        'grep -Fq \'https://packages.fluentbit.io/\' "$fluent_bit_list"\n',
+        'grep -Fq \'https://packages.fluentbit.io/\' "$fluent_bit_list"\n'
+        'python3 /tmp/nico-limit-site-agent.py "$source_dir"\n')
+    destination = repo / 'examples/nico-local/output/nico-images-rshim/build'
+    refresh(source, destination, {'Image.pkr.hcl': recipe, 'provision.sh': provision,
+                                  'limit-site-agent.py': profile / 'limit-site-agent.py'})
+    return destination
+
+
 def prepare(repo, lab):
     example = repo / 'examples/nico-local'
     profile = example / 'rshim'
@@ -58,8 +76,12 @@ def prepare(repo, lab):
     source = "rshim/stock-bfb.json"
     destination = "/tmp/stock-bfb.json"
   }
+  provisioner "file" {
+    source = "rshim/configure-bmc-time.py"
+    destination = "/tmp/configure-bmc-time.py"
+  }
   provisioner "shell" {
-    inline = ["sudo install -D -m 0644 /tmp/stock-bfb.json /usr/share/nico-local/rshim/stock-bfb.json"]
+    inline = ["sudo install -D -m 0644 /tmp/stock-bfb.json /usr/share/nico-local/rshim/stock-bfb.json", "sudo install -D -m 0755 /tmp/configure-bmc-time.py /usr/share/nico-local/rshim/configure-bmc-time.py"]
   }''')
     lab_recipe = replace_once(lab_recipe, '    script          = "provision.sh"', '''    inline = ["sudo python3 /tmp/rshim-access/authorize-flavor.py /tmp/nico-local-native-doca-spec.json /tmp/vm-public-key /tmp/rshim-access/vsock-ssh.py", "sudo env BUILDX_GIT_INFO=false BUILDX_GIT_LABELS=false BUILDX_GIT_CHECK_DIRTY=false GOFLAGS=-buildvcs=false bash /tmp/rshim-provision.sh"]''')
     # Stage all inputs before the main provisioning shell runs.
@@ -78,8 +100,78 @@ def prepare(repo, lab):
     destination = "/tmp/rshim-provision.sh"
   }
 ''' + lab_recipe[position:]
+    finalize = replace_once((lab / 'finalize.sh').read_text(),
+        '/snap/bin/microk8s status --wait-ready\n', '''/snap/bin/microk8s status --wait-ready
+# A one-second pg_isready timeout can restart PostgreSQL under image-build load,
+# interrupting Temporal and the site-agent rollout. Retain both probes with a
+# longer execution budget instead of disabling health checks.
+# The standalone database serving Temporal was throttled in 88% of quota
+# periods at 500m CPU during registration. Give it room to execute while
+# retaining a finite limit appropriate for the single-node lab.
+/snap/bin/microk8s kubectl patch statefulset postgres -n postgres --type=strategic \\
+  -p '{"spec":{"template":{"spec":{"containers":[{"name":"postgres","resources":{"requests":{"cpu":"1","memory":"512Mi"},"limits":{"cpu":"2","memory":"1Gi"}},"livenessProbe":{"timeoutSeconds":5},"readinessProbe":{"timeoutSeconds":5}}]}}}}' >/dev/null
+/snap/bin/microk8s kubectl rollout status statefulset/postgres -n postgres --timeout=300s
+''')
+    # Stock-BFB image finalization restarts three site agents serially. The
+    # five-minute default expired with two already updated on the Spark build.
+    # Keep the readiness gate and allow the remaining replica time to finish.
+    site_agent = replace_once((lab / 'start-site-agent.sh').read_text(),
+                              'rollout status statefulset/nico-rest-site-agent -n nico-rest --timeout=300s',
+                              'rollout status statefulset/nico-rest-site-agent -n nico-rest --timeout=900s')
+    host_os = replace_once((lab / 'configure-host-os.sh').read_text(),
+        '  arguments=(--config - --fail-with-body --silent --show-error --max-time 30 --request "$method")\n',
+        '''  request_timeout=30
+  if [[ "$method" = POST && "$path" = /operating-system ]]; then request_timeout=120; fi
+  arguments=(--config - --fail-with-body --silent --show-error --max-time "$request_timeout" --request "$method")
+''')
+    dpf_endpoints = replace_once((lab / 'configure-dpf-endpoints.sh').read_text(),
+        'bfb_registry_address="https://192.168.50.250:$bfb_registry_node_port"',
+        'bfb_registry_address="http://192.168.50.250:$bfb_registry_node_port"')
+    # The stock BMC streams a large BFB through emulated USB before the guest
+    # can install it. Allow time for both transfer and installation.
+    dpf_endpoints = replace_once(dpf_endpoints,
+        'provisioningController:{registry:{loadBalancerAddress:$address}}',
+        'provisioningController:{registry:{loadBalancerAddress:$address},osInstallTimeout:"3h"}')
+    dpf_registry = (lab / 'k8s/dpf-bfb-registry-service.yaml').read_text()
+    dpf_registry = replace_once(dpf_registry, '    - name: https\n      port: 8443\n      targetPort: 8443\n',
+                                '    - name: http\n      port: 8082\n      targetPort: 8082\n')
+    attach = replace_once((lab / 'attach-nico.sh').read_text(),
+        '  -f "$example_dir/k8s/networks.yaml"\n',
+        '  -f "$example_dir/k8s/networks.yaml"\n'
+        'KUBECTL_BIN=$KUBECTL_BIN KUBECONFIG=$KUBECONFIG \\\n  python3 "$example_dir/rshim/configure-bmc-time.py"\n')
+    pxe_builder = replace_once((lab / 'build-pxe-artifacts.sh').read_text(),
+        'if [[ "$builder_ready" == false ]]; then\n', '''builder_ready=false
+if docker image inspect "$builder_image" >/dev/null 2>&1; then
+  builder_ready=true
+fi
+if [[ "$builder_ready" == false ]]; then
+''')
+    pxe_builder = replace_once(pxe_builder, 'trap cleanup EXIT HUP INT TERM\n', '''trap cleanup EXIT HUP INT TERM
+# Build in a writable temporary copy of the pinned NICo iPXE tree. The
+# original source, including its separately licensed inputs, stays external.
+[[ -d "$vendor_source/pxe/ipxe/local" && -d "$vendor_source/pxe/ipxe/upstream/src" ]] || {
+  echo 'pinned NICo iPXE sources are incomplete' >&2
+  exit 1
+}
+for input in branding.h general.h settings.h embed.ipxe \\
+  0001-fix-update-to-allow-iPXE-to-boot-on-BlueField-NICs.patch; do
+  [[ -s "$vendor_source/pxe/ipxe/local/$input" ]] || {
+    echo "missing pinned NICo iPXE input: $input" >&2
+    exit 1
+  }
+done
+cp -a "$vendor_source/pxe/ipxe" "$work_dir/ipxe"
+''')
     refresh(lab, example / 'output/control-plane-rshim/build', {
         'Image.pkr.hcl': lab_recipe,
+        'finalize.sh': finalize,
+        'start-site-agent.sh': site_agent,
+        'configure-host-os.sh': host_os,
+        'configure-dpf-endpoints.sh': dpf_endpoints,
+        'attach-nico.sh': attach,
+        'rshim/configure-bmc-time.py': profile / 'configure-bmc-time.py',
+        'k8s/dpf-bfb-registry-service.yaml': dpf_registry,
+        'build-pxe-artifacts.sh': pxe_builder,
         'rshim/stock-bfb.json': pin,
         'publish-dpu-image.sh': profile / 'publish-stock-bfb.py',
         'rshim-access/authorize-flavor.py': profile / 'authorize-flavor.py',
@@ -128,8 +220,11 @@ def prepare(repo, lab):
 
 if __name__ == '__main__':
     try:
-        if len(sys.argv) != 2:
-            raise ValueError('usage: prepare-contexts.py LIBRARY_LAB_BUILD_DIRECTORY')
-        prepare(Path(__file__).resolve().parents[3], Path(sys.argv[1]).resolve())
+        if len(sys.argv) not in (2, 3):
+            raise ValueError('usage: prepare-contexts.py LIBRARY_LAB_BUILD_DIRECTORY [NICO_IMAGES_BUILD_DIRECTORY]')
+        repo = Path(__file__).resolve().parents[3]
+        prepare(repo, Path(sys.argv[1]).resolve())
+        if len(sys.argv) == 3:
+            prepare_nico_images(repo, Path(sys.argv[2]).resolve())
     except (OSError, ValueError, KeyError) as error:
         sys.exit(f'Cannot stage stock-BFB recipes: {error}')

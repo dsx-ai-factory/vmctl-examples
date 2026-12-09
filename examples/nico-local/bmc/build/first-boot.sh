@@ -45,14 +45,11 @@ case "$BMC_INSTANCE_INDEX" in
   *[!0-9]*|'') echo "SMBIOS serial must be the numeric BMC instance index" >&2; exit 1 ;;
 esac
 
-case "$(uname -m)" in
-  x86_64|amd64) bmc_admin_pci_slot=01:00.0 ;;
-  aarch64|arm64) bmc_admin_pci_slot=00:03.0 ;;
-  *) echo "NICo BMC architecture is not supported: $(uname -m)" >&2; exit 1 ;;
-esac
-
-interface=$(interface_for_pci_slot "$bmc_admin_pci_slot") || {
-  echo "BMC admin interface was not found in PCI slot $bmc_admin_pci_slot" >&2
+case "$BMC_MACHINE_ROLE" in host) bmc_mac_suffix=04 ;; dpu) bmc_mac_suffix=01 ;; esac
+case "$BMC_INSTANCE_INDEX" in [1-8]) ;; *) echo 'BMC instance index must be 1 through 8' >&2; exit 1 ;; esac
+expected_mac=$(printf '02:00:00:%02x:00:%s' "$BMC_INSTANCE_INDEX" "$bmc_mac_suffix")
+interface=$(interface_for_mac "$expected_mac") || {
+  echo "BMC admin interface was not found for MAC $expected_mac" >&2
   exit 1
 }
 BMC_MAC=$(cat "/sys/class/net/$interface/address")
@@ -67,6 +64,7 @@ network:
       link-local: [ipv6]
       dhcp-identifier: mac
 EOF
+chmod 0600 /etc/netplan/90-vm-nico-bmc.yaml
 if [ "$BMC_MACHINE_ROLE" = dpu ]; then
   install -d -m 0755 "/etc/systemd/network/10-netplan-$interface.network.d"
   cat >"/etc/systemd/network/10-netplan-$interface.network.d/10-nico-bmc.conf" <<'EOF'

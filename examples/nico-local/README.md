@@ -8,6 +8,18 @@ SPDX-License-Identifier: MIT
 The optional [stock-BFB RShim profile](rshim/README.md) uses the unchanged NVIDIA
 bundle while retaining NICo's Redfish provisioning flow.
 
+An experimental stock BlueField-3 DPU BMC profile uses the BF-26.04-8 vendor
+firmware and the library's FRU and IPMB device. Set
+`NICO_LOCAL_BFB_MODE=stock-rshim`, `NICO_LOCAL_DPU_BMC=stock`, and
+`NICO_LOCAL_DPU_BMC_FIRMWARE` to the verified firmware package or 64 MiB
+flash image. It requires a vmctl runtime with the BlueField BMC board, USB
+RShim and I²C target support, plus `mkfs.jffs2` and `qemu-img` on the build
+host. The stock BMC currently has no modeled power-control connection to the
+DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
+stock BMC to its DPU guest-ready signal; firmware inventory includes modeled
+values. The existing BMC verification scripts expect an SSH-capable simulated
+BMC. Full provisioning and acceptance of this profile remain unverified.
+
 A prepared NICo/DPF control plane, an FRR ToR, and three modeled systems on
 Spark: each has a tenant host, an ARM64 DPU, and two BMCs. Hosts and DPUs start
 with empty disks and use native discovery, provisioning, and tenant allocation.
@@ -94,8 +106,8 @@ This applies to both DPF and PXE provisioning and does not change the NICo pin.
 NICo/DPF run pinned upstream software. Go shims under [src/](src/) model only
 missing hardware/firmware or protocol-preserving reachability. No fabricated
 joins, controller status, installer fallbacks or private shim-to-shim APIs.
-The only authorized downstream source patches are the five distinct
-[bmc-mock patches](../../library/bmc/bmc-mock/README.md).
+The shared BMC image builds the unpatched upstream application with the
+[MIT-licensed VM adapter](../../library/bmc/adapter/).
 
 Host firmware chainloads NICo's unchanged ARM iPXE NBP; its embedded script
 calls NICo's boot API to select Scout, imager or tenant boot. DPF's Redfish
@@ -223,7 +235,7 @@ the native mlx5 host function. The control plane retains its admin attachment
 and DPUs retain their OOB management attachments.
 The ToR has a fixed pool of **32 DPU-facing ports** (16 dual-link DPU
 positions), plus one control-plane NIC and the separate management/egress NIC.
-The stack sets `max_nic_slots: 33`. Port pairs `dpu1`/`dpu1b` through
+Port pairs `dpu1`/`dpu1b` through
 `dpu16`/`dpu16b` attach to persistent `nico-local-dpf-uplink-N` and
 `nico-local-dpf-uplink-Nb` networks. Every port has unnumbered BGP/EVPN configured,
 including unused ports. The ToR boots without connected DPUs; lab health checks

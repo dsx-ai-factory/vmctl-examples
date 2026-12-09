@@ -24,7 +24,6 @@ class HostCountTest(unittest.TestCase):
         expanded = RENDERER.render(7)
         tor = initial["vms"][f"{PREFIX}-tor"]
         self.assertEqual(tor, expanded["vms"][f"{PREFIX}-tor"])
-        self.assertEqual(tor["max_nic_slots"], 33)
         self.assertEqual(len(tor["nics"]), 33)
         self.assertNotIn("NICO_LOCAL_HOST_COUNT", tor.get("env", {}))
         for nic in tor["nics"]:
@@ -121,7 +120,6 @@ class HostCountTest(unittest.TestCase):
             image = vm.get("image")
             if isinstance(image, dict) and "build" in image:
                 image["build"]["path"] = str(EXAMPLE / image["build"]["path"])
-        expected["vms"][f"{PREFIX}-tor"]["max_nic_slots"] = 33
         for number in (1, 2):
             expected["vms"][f"{PREFIX}-dpu-{number}"].update(
                 cpu_model="max", accelerator="tcg")
