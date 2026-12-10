@@ -105,7 +105,7 @@ ExecStart=/bin/bash -c '/opt/dpf/dpuagent $(cat /opt/dpf/dpuagent.conf) --skip-r
 ''')
     # These settings previously came from the custom DPU image. Match the
     # rendered MACs so the same flavor covers every supported host count.
-    topology = load(example / 'render-stack.py').render(7, native_arm=True, stock_bfb=True)
+    topology = load(example / 'render-stack.py').render(7, native_arm=True)
     network = {'version': 2, 'renderer': 'networkd', 'ethernets': {}}
     registries = set()
     for n in range(1, 8):

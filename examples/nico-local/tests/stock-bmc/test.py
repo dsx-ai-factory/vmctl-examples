@@ -2,10 +2,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 import importlib.util
-import os
+import json
 import struct
 import unittest
-from unittest import mock
 from pathlib import Path
 import zlib
 
@@ -21,9 +20,7 @@ def load(name, file):
 
 class StockBMCTest(unittest.TestCase):
     def test_unique_inventory_and_usb_bindings(self):
-        stack = load('renderer', 'render-stack.py').render(3, native_arm=True, stock_bfb=True)
-        load('stock_topology', 'stock-bmc-topology.py').apply(
-            stack, 3, EXAMPLE.parents[1], {'uefi': 'uefi-test', 'bsp': 'bsp-test'})
+        stack = load('renderer', 'render-stack.py').render(3, native_arm=True)
         identifiers = set()
         for index in range(1, 4):
             bmc = stack['vms'][f'nico-local-dpf-dpu-bmc-{index}']
@@ -35,9 +32,10 @@ class StockBMCTest(unittest.TestCase):
             self.assertEqual(inventory['pf0_mac'], stack['devices'][f'mlx5nic-{index}']['parameters']['mac'])
             self.assertEqual(bmc['devices']['fru']['source'], bmc['devices']['ipmb']['source'])
             self.assertEqual(stack['devices'][f'rshim-{index}']['parameters']['usb_only'], 'true')
+            self.assertEqual(stack['devices'][f'rshim-{index}']['parameters']['usb_boot_fifo_kib'], '128')
             mctp = stack['devices'][f'nico-mctp-{index}']['parameters']
             identifiers.add(mctp['uuid'])
-            self.assertEqual(mctp['uefi_version'], 'uefi-test')
+            self.assertEqual(mctp['uefi_version'], json.loads((EXAMPLE.parent / 'rshim/stock-bfb.json').read_text())['versions']['uefi'])
             self.assertEqual(bmc['devices']['mctp'], {'source': f'nico-mctp-{index}', 'port': 'ncsi'})
             self.assertEqual(dpu['devices']['mctp-boot'], {'source': f'nico-mctp-{index}', 'port': 'boot'})
             self.assertNotIn('power_target', bmc)
@@ -53,17 +51,11 @@ class StockBMCTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             load('flash', 'prepare-stock-bmc.py').firmware_bytes(__file__)
 
-    def test_renderer_requires_stock_bfb(self):
-        with mock.patch.dict(os.environ, {'NICO_LOCAL_DPU_BMC': 'stock'}):
-            with self.assertRaisesRegex(ValueError, 'requires NICO_LOCAL_BFB_MODE'):
-                load('renderer', 'render-stack.py').render(1, native_arm=True, stock_bfb=False)
-
-    def test_renderer_selects_stock_bmc(self):
-        with mock.patch.dict(os.environ, {'NICO_LOCAL_DPU_BMC': 'stock'}):
-            stack = load('renderer', 'render-stack.py').render(1, native_arm=True, stock_bfb=True)
-        self.assertEqual(stack['vms']['nico-local-dpf-dpu-bmc-1']['board']['type'], 'bluefield3-bmc')
-        self.assertIn('bluefield-fru-1', stack['devices'])
-
+    def test_performance_patches_reject_unknown_inputs(self):
+        module = load('performance', 'stock-bmc-performance.py')
+        for function in (module.patch_daemon, module.patch_download):
+            with self.assertRaises(ValueError):
+                function(b'unrecognized firmware')
 
 if __name__ == '__main__':
     unittest.main()

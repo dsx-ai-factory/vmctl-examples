@@ -10,12 +10,23 @@ mkdir -p "$fixture/bin" "$fixture/etc" "$fixture/run"
 cat > "$fixture/bin/vm" <<'VM'
 #!/bin/bash
 set -eu
+if [[ $1 == inspect ]]; then
+ generation=original
+ if [[ -f $FIXTURE/reboot && $2 != *-host-bmc-* ]]; then generation=restarted; fi
+ printf '{"runtime":{"generation":"%s"}}\n' "$generation"
+ exit 0
+fi
 shift
 machine=$1
 shift 2
 case "$1" in
  cat) if [[ -f $FIXTURE/reboot ]]; then echo after; else echo before; fi;;
- curl) touch "$FIXTURE/reboot";;
+ curl) if [[ ${*: -1} == */Systems ]]; then
+        echo '{"Members":[{"@odata.id":"/redfish/v1/Systems/1"}]}'
+       else
+        [[ "$*" == *FullPowerCycle* && $machine == nico-local-dpf-host-bmc-1 ]]
+        touch "$FIXTURE/reboot"
+       fi;;
  test) test -f "$FIXTURE$3";;
  sudo)
   shift

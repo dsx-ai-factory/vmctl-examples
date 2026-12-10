@@ -48,7 +48,7 @@ class StockProfileTest(unittest.TestCase):
     def test_flavor_rejects_inconsistent_registry_settings(self):
         module = load(HERE / 'prepare-flavor.py')
         renderer = load(HERE.parent / 'render-stack.py')
-        topology = renderer.render(7, native_arm=True, stock_bfb=True)
+        topology = renderer.render(7, native_arm=True)
         topology['vms']['nico-local-dpf-dpu-1']['env']['NICO_DPF_REGISTRY']['value'] = 'different:5000'
         original_load = module.load
 
@@ -81,7 +81,7 @@ class StockProfileTest(unittest.TestCase):
             # Reach the managed guest operation and propagate its deliberate
             # failure, instead of failing on a missing caller shell variable.
             self.assertEqual(result.returncode, 42, result.stderr)
-            self.assertIn('shell nico-local-dpf-dpu-bmc-1 -- sudo python3 -', result.stdout)
+            self.assertIn('shell nico-local-dpf-dpu-1 -- sudo bash -se', result.stdout)
 
     def run_platform_hook(self, hook, root):
         # Execute the actual early-install payload, substituting only chroot
@@ -117,8 +117,7 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
 
     def test_stock_topology_keeps_bmc_ownership_and_selects_stock_recipes(self):
         renderer = load(HERE.parent / 'render-stack.py')
-        legacy = renderer.render(3, native_arm=True, stock_bfb=False)
-        stock = renderer.render(3, native_arm=True, stock_bfb=True)
+        stock = renderer.render(3, native_arm=True)
         # Preparation builds the selected control-plane recipe explicitly;
         # stack build must consume its tag, without selecting another recipe.
         self.assertIsInstance(stock['vms']['nico-local-dpf-nico']['image'], str)
@@ -126,19 +125,16 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             prefix = f'nico-local-dpf-'
             bmc = stock['vms'][f'{prefix}dpu-bmc-{n}']
             dpu = stock['vms'][f'{prefix}dpu-{n}']
-            self.assertEqual(bmc['power_target'], f'{prefix}dpu-{n}')
+            self.assertEqual(bmc['devices']['board_power']['port'], 'host1')
             self.assertEqual(bmc['devices']['rshim']['source'], dpu['devices']['rshim']['source'])
             self.assertEqual(bmc['devices']['rshim']['port'], 'host')
-            self.assertEqual(bmc['machine_type'], 'virt,iommu=smmuv3')
+            self.assertEqual(bmc['board']['type'], 'bluefield3-bmc')
             self.assertNotIn('machine_type', stock['vms'][f'{prefix}host-bmc-{n}'])
-            self.assertNotIn('machine_type', legacy['vms'][f'{prefix}dpu-bmc-{n}'])
             self.assertEqual(dpu['devices']['rshim']['port'], 'chip')
-            self.assertTrue(bmc['image']['build']['path'].endswith('/output/bmc-rshim/build'))
+            self.assertTrue(bmc['image']['build']['path'].endswith(f'/output/stock-bmc/{n}'))
             self.assertNotIn('rshim', stock['vms'][f'{prefix}host-{n}']['devices'])
-            self.assertEqual({k: v for k, v in dpu['devices'].items() if k != 'rshim'},
-                             legacy['vms'][f'{prefix}dpu-{n}']['devices'])
         with self.assertRaisesRegex(ValueError, 'ARM64'):
-            renderer.render(3, native_arm=False, stock_bfb=True)
+            renderer.render(3, native_arm=False)
 
     def test_staged_recipes_preserve_inputs_and_remove_custom_installer(self):
         module = load(HERE / 'prepare-contexts.py')
@@ -242,7 +238,7 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
 
     def test_firmware_verifier_uses_rendered_profile_and_rejects_stale_inventory(self):
         pin = json.loads((REPO / 'examples/rshim/stock-bfb.json').read_text())
-        for stock, stale in [(False, None), (True, None), (True, 'DPU_UEFI'), (True, 'DPU_BSP')]:
+        for stock, stale in [(True, None), (True, 'DPU_UEFI'), (True, 'DPU_BSP')]:
             with self.subTest(stock=stock, stale=stale), tempfile.TemporaryDirectory() as directory:
                 repo = Path(directory)
                 example = repo / 'examples/nico-local'
@@ -252,7 +248,7 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
                 shared = repo / 'examples/rshim'
                 shared.mkdir()
                 (shared / 'stock-bfb.json').write_text(json.dumps(pin))
-                topology = load(HERE.parent / 'render-stack.py').render(2, native_arm=True, stock_bfb=stock)
+                topology = load(HERE.parent / 'render-stack.py').render(2, native_arm=True)
                 (example / 'output/stack.yaml').write_text(yaml.safe_dump(topology, sort_keys=False))
                 inventory = {'BMC_Firmware': 'BF-25.10-20',
                              'DPU_UEFI': '4.13.2-12-g943a91640d', 'DPU_BSP': '4.13.2',
@@ -268,6 +264,8 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
                 (tools / 'vm').write_text('''#!/usr/bin/env python3
 import json, os, pathlib, sys
 root = pathlib.Path(os.environ['FIRMWARE_FIXTURE'])
+if sys.argv[1] == 'logs':
+    print('BF-26.04-8'); sys.exit(0)
 inventory = json.loads((root / 'inventory.json').read_text())
 with (root / 'calls').open('a') as calls:
     calls.write(sys.argv[2] + ' ' + sys.argv[-1] + '\\n')
@@ -287,7 +285,7 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
                     self.assertIn(f'reported {stale} version', result.stderr)
                 else:
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(len((repo / 'calls').read_text().splitlines()), 20)
+                    self.assertEqual(len((repo / 'calls').read_text().splitlines()), 10)
                     mode = 'stock-rshim' if stock else 'repository'
                     self.assertIn(f'{mode} modeled BlueField firmware tuple', result.stdout)
 
@@ -471,7 +469,7 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
         network = yaml.safe_load(files['/etc/netplan/40-vmctl-platform.yaml'])['network']['ethernets']
         by_mac = {nic['match']['macaddress']: nic for nic in network.values()
                   if 'macaddress' in nic['match']}
-        topology = load(HERE.parent / 'render-stack.py').render(7, native_arm=True, stock_bfb=True)
+        topology = load(HERE.parent / 'render-stack.py').render(7, native_arm=True)
         for n in range(1, 8):
             dpu = topology['vms'][f'nico-local-dpf-dpu-{n}']
             admin = by_mac[dpu['nics'][0]['mac']]
@@ -528,7 +526,7 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
 
         renderer = load(HERE.parent / 'render-stack.py')
         for count in range(2, 8):
-            topology = renderer.render(count, native_arm=True, stock_bfb=True)
+            topology = renderer.render(count, native_arm=True)
             for number in range(1, count + 1):
                 with self.subTest(host_count=count, dpu=number):
                     dpu = topology['vms'][f'nico-local-dpf-dpu-{number}']
@@ -564,7 +562,7 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
         renderer = load(HERE.parent / 'render-stack.py')
         dns_macs = {nic['match']['macaddress'] for nic in dns_sources}
         for count in range(2, 8):
-            topology = renderer.render(count, native_arm=True, stock_bfb=True)
+            topology = renderer.render(count, native_arm=True)
             for number in range(1, count + 1):
                 with self.subTest(host_count=count, dpu=number):
                     dpu = topology['vms'][f'nico-local-dpf-dpu-{number}']

@@ -24,7 +24,7 @@ def render():
         host.pop('machine_type', None)
         host['depends_on'].append(f'nico-local-dpf-dpu-{number}')
         dpu = stack['vms'][f'nico-local-dpf-dpu-{number}']
-        dpu.update(cpus=8, memory_mib=16384 if 'rshim' in dpu['devices'] else 12288,
+        dpu.update(cpus=8, memory_mib=16384,
                    accelerator='kvm', cpu_model='host')
     return stack
 

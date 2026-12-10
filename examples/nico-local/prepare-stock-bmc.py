@@ -5,6 +5,7 @@
 import hashlib
 import os
 from pathlib import Path
+import runpy
 import shutil
 import struct
 import subprocess
@@ -47,11 +48,29 @@ def prepare(firmware, output, count):
         temporary = Path(temporary)
         (temporary / 'firmware.mtd').write_bytes(image)
         os.replace(temporary / 'firmware.mtd', output / 'firmware.mtd')
+        performance = runpy.run_path(str(Path(__file__).with_name('stock-bmc-performance.py')))
+        def vendor_file(name):
+            return subprocess.check_output(['unsquashfs', '-o', str(10 * MIB), '-cat',
+                                            str(output / 'firmware.mtd'), name])
+        daemon = performance['patch_daemon'](vendor_file('usr/sbin/rshim'))
+        downloader = performance['patch_download'](vendor_file('usr/bin/http-download'))
+        writer = temporary / 'nico-bfb-writer'
+        subprocess.run(['go', 'build', '-buildvcs=false', '-trimpath', '-ldflags=-s -w',
+                        '-o', str(writer), str(Path(__file__).with_name('bfb-writer.go'))],
+                       env={**os.environ, 'GOOS': 'linux', 'GOARCH': 'arm', 'GOARM': '7', 'CGO_ENABLED': '0'},
+                       check=True)
         for number in range(1, count + 1):
             work = temporary / str(number)
-            wants = work / 'root/etc/systemd/system/multi-user.target.wants'
+            overlay = work / 'root/cow'
+            wants = overlay / 'etc/systemd/system/multi-user.target.wants'
             wants.mkdir(parents=True)
             (wants / 'rshim.service').symlink_to('/usr/lib/systemd/system/rshim.service')
+            for path, data in (('usr/sbin/rshim', daemon), ('usr/bin/http-download', downloader),
+                               ('usr/local/libexec/nico-bfb-writer', writer.read_bytes())):
+                target = overlay / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                target.chmod(0o755)
             for parent, _, _ in os.walk(work / 'root'):
                 Path(parent).chmod(0o755)
             jffs = work / 'rw.jffs2'

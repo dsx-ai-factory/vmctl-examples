@@ -25,29 +25,9 @@ command -v jq >/dev/null 2>&1 || {
   exit 1
 }
 
-# The rendered image selection survives a new shell without the profile's
-# environment variables. Check the selected BMC contract against the BFB pin,
-# independently of the firmware values returned by Redfish.
-bfb_mode=${NICO_LOCAL_BFB_MODE:-repository}
-if [ -f "$example_dir/output/stack.yaml" ]; then
-  if grep -Eq '^[[:space:]]*tag: nico-local-dpf/bmc-rshim(:latest)?$' "$stack_file"; then
-    bfb_mode=stock-rshim
-  else
-    bfb_mode=repository
-  fi
-fi
-case "$bfb_mode" in
-  repository)
-    expected_uefi=4.13.2-12-g943a91640d
-    expected_bsp=4.13.2
-    ;;
-  stock-rshim)
-    pin=$repo_root/examples/rshim/stock-bfb.json
-    expected_uefi=$(jq -er '.versions.uefi | select(type == "string" and length > 0)' "$pin")
-    expected_bsp=$(jq -er '.versions.bsp | select(type == "string" and length > 0)' "$pin")
-    ;;
-  *) echo 'NICO_LOCAL_BFB_MODE must be repository or stock-rshim' >&2; exit 2 ;;
-esac
+pin=$repo_root/examples/rshim/stock-bfb.json
+expected_uefi=$(jq -er '.versions.uefi | select(type == "string" and length > 0)' "$pin")
+expected_bsp=$(jq -er '.versions.bsp | select(type == "string" and length > 0)' "$pin")
 
 check_inventory() {
   bmc=$1
@@ -87,14 +67,13 @@ check_inventory() {
 }
 
 for number in $host_numbers; do
-  for role in host dpu; do
-    bmc="nico-local-dpf-$role-bmc-$number"
-    check_inventory "$bmc" BMC_Firmware BF-25.10-20
-    check_inventory "$bmc" DPU_UEFI "$expected_uefi"
-    check_inventory "$bmc" DPU_BSP "$expected_bsp"
-    check_inventory "$bmc" Bluefield_FW_ERoT 00.02.0195.0000_n02
-    check_inventory "$bmc" DPU_NIC 32.47.2682
-  done
+  bmc="nico-local-dpf-host-bmc-$number"
+  check_inventory "$bmc" BMC_Firmware BF-25.10-20
+  check_inventory "$bmc" DPU_UEFI "$expected_uefi"
+  check_inventory "$bmc" DPU_BSP "$expected_bsp"
+  check_inventory "$bmc" Bluefield_FW_ERoT 00.02.0195.0000_n02
+  check_inventory "$bmc" DPU_NIC 32.47.2682
+  "$VM_BIN" logs "nico-local-dpf-dpu-bmc-$number" | grep -F 'BF-26.04-8' >/dev/null
 done
 
-echo "all host and DPU BMC views report the $bfb_mode modeled BlueField firmware tuple"
+echo "stock-rshim modeled BlueField firmware tuple and stock BMC boot release verified"

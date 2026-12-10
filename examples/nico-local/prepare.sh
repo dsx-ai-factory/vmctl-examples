@@ -10,16 +10,9 @@ set -euo pipefail
 }
 
 example_dir=$(cd -- "$(dirname -- "$0")" && pwd)
-if [[ ${NICO_LOCAL_PROFILE:-spark} == spark ]]; then
-  export NICO_LOCAL_HOST_COUNT=${NICO_LOCAL_HOST_COUNT:-3}
-fi
+export NICO_LOCAL_HOST_COUNT=${NICO_LOCAL_HOST_COUNT:-3}
 . "$example_dir/topology.sh"
 repo_root=$(cd -- "$example_dir/../.." && pwd)
-case ${NICO_LOCAL_BFB_MODE:-repository} in
-  repository) stock_bfb=false ;;
-  stock-rshim) stock_bfb=true ;;
-  *) echo 'NICO_LOCAL_BFB_MODE must be repository or stock-rshim' >&2; exit 2 ;;
-esac
 : "${NICO_LOCAL_OVS_CNI_ARTIFACTS:?Set the directory produced by cni-image/export-stock.sh}"
 for file in cni-image.tar.gz cni-image.id cni-image.ref; do
   [[ -s $NICO_LOCAL_OVS_CNI_ARTIFACTS/$file ]] || {
@@ -33,7 +26,7 @@ done
 source "$repo_root/library/nico/source.env"
 source "$example_dir/host-platform.sh"
 nico_local_select_host_platform
-if [[ ${NICO_LOCAL_PROFILE:-spark} == spark && $NICO_LOCAL_IMAGE_ARCH != arm64 ]]; then
+if [[ $NICO_LOCAL_IMAGE_ARCH != arm64 ]]; then
   echo "the Spark profile must be built on a native ARM64 host" >&2
   exit 2
 fi
@@ -47,33 +40,16 @@ else
 fi
 VM_BIN=${VM_BIN:-$(command -v vm || true)}
 
-case "$NICO_LOCAL_IMAGE_ARCH" in
-  amd64)
-    nico_deps_build=$repo_root/library/nico/deps/build
-    nico_images_build=$repo_root/library/nico/images/build
-    nico_control_plane_build=$repo_root/library/nico/control-plane/build
-    lab_build=$repo_root/library/nico/lab/build
-    bmc_build=$repo_root/library/bmc/build
-    ;;
-  arm64)
-    nico_deps_build=$repo_root/library/nico/deps-arm64/build
-    nico_images_build=$repo_root/library/nico/images-arm64/build
-    nico_control_plane_build=$repo_root/library/nico/control-plane-dpf-arm64/build
-    lab_build=$repo_root/library/nico/lab-arm64/build
-    bmc_build=$repo_root/library/bmc/arm64/build
-    ;;
-esac
-
-example_bmc_build=$example_dir/bmc/build
-example_bmc_tag=nico-local-dpf/bmc
-if [[ $stock_bfb == true ]]; then
-  [[ $NICO_LOCAL_IMAGE_ARCH == arm64 ]] || { echo 'Stock BFB requires native ARM64 KVM' >&2; exit 2; }
-  python3 "$example_dir/rshim/prepare-contexts.py" "$lab_build" "$nico_images_build"
-  lab_build=$example_dir/output/control-plane-rshim/build
-  nico_images_build=$example_dir/output/nico-images-rshim/build
-  example_bmc_build=$example_dir/output/bmc-rshim/build
-  example_bmc_tag=nico-local-dpf/bmc-rshim
-fi
+nico_deps_build=$repo_root/library/nico/deps-arm64/build
+nico_images_build=$repo_root/library/nico/images-arm64/build
+nico_control_plane_build=$repo_root/library/nico/control-plane-dpf-arm64/build
+lab_build=$repo_root/library/nico/lab-arm64/build
+bmc_build=$repo_root/library/bmc/arm64/build
+python3 "$example_dir/rshim/prepare-contexts.py" "$lab_build" "$nico_images_build"
+lab_build=$example_dir/output/control-plane-rshim/build
+nico_images_build=$example_dir/output/nico-images-rshim/build
+example_bmc_build=$example_dir/output/bmc-rshim/build
+example_bmc_tag=nico-local-dpf/bmc-rshim
 
 build_native_image() {
   python3 "$example_dir/stage-build-inputs.py" "${@: -1}" || return
@@ -158,16 +134,9 @@ fi
 VM_BIN="$VM_BIN" bash "$example_dir/check-native-stack.sh" true
 
 install -d -m 0755 "$example_dir/output"
-case ${NICO_LOCAL_DPU_BMC:-simulated} in
-  simulated) ;;
-  stock)
-    [[ $stock_bfb == true ]] || { echo 'stock DPU BMC requires NICO_LOCAL_BFB_MODE=stock-rshim' >&2; exit 2; }
-    : "${NICO_LOCAL_DPU_BMC_FIRMWARE:?Set the path to the BF-26.04-8 firmware package or flash}"
-    python3 "$example_dir/prepare-stock-bmc.py" "$NICO_LOCAL_DPU_BMC_FIRMWARE" \
-      "$example_dir/output/stock-bmc" "$NICO_LOCAL_HOST_COUNT"
-    ;;
-  *) echo 'NICO_LOCAL_DPU_BMC must be simulated or stock' >&2; exit 2 ;;
-esac
+: "${NICO_LOCAL_DPU_BMC_FIRMWARE:?Set the path to the BF-26.04-8 firmware package or flash}"
+python3 "$example_dir/prepare-stock-bmc.py" "$NICO_LOCAL_DPU_BMC_FIRMWARE" \
+  "$example_dir/output/stock-bmc" "$NICO_LOCAL_HOST_COUNT"
 renderer=render-spark.py
 case ${NICO_LOCAL_PROFILE:-spark} in
   spark) ;;
@@ -200,38 +169,21 @@ build_images() (
   # mlx5-direct embeds this generated boot ROM. Prepare it before expensive
   # image builds so a clean checkout can describe and build the device.
   bash "$repo_root/devices/mlx5/cmd/mlx5-device-uefi/build-rom.sh"
-  if [[ $stock_bfb == true ]]; then
-    bash "$repo_root/devices/rshim/bootmedia/loader/build.sh"
-    "$VM_BIN" devices build "$repo_root/devices/rshim"
-  fi
+  bash "$repo_root/devices/rshim/bootmedia/loader/build.sh"
+  "$VM_BIN" devices build "$repo_root/devices/rshim"
 
   native_spec=$input_dir/native-doca-spec.json
-  python3 - "$example_dir/flavors/doca-on-v1.yaml" "$native_spec" <<'PYTHON'
-import json, pathlib, sys, yaml
-spec = yaml.safe_load(pathlib.Path(sys.argv[1]).read_text())["spec"]
-pathlib.Path(sys.argv[2]).write_text(json.dumps(spec))
-PYTHON
-  if [[ $stock_bfb == true ]]; then
-    python3 "$example_dir/rshim/prepare-flavor.py" >"$native_spec"
-  fi
+  python3 "$example_dir/rshim/prepare-flavor.py" >"$native_spec"
 
-  if [[ $stock_bfb == true ]]; then
-    nico_revision=$("$repo_root/library/nico/resolve-revision.sh" "$nico_version")
-  else
-    NICO_VERSION="$nico_version" "$repo_root/library/dpu/build-inputs.sh"
-    nico_revision=$(<"$repo_root/library/dpu/build/inputs/nico-revision")
-  fi
+  nico_revision=$("$repo_root/library/nico/resolve-revision.sh" "$nico_version")
   [[ $nico_revision =~ ^[0-9a-f]{40}$ ]] || {
     echo "resolved NICo revision is invalid" >&2
     exit 1
   }
 
-  root_build=$repo_root/library/roots/ubuntu-26.04-${NICO_LOCAL_IMAGE_ARCH}/build
-  if [[ $stock_bfb == true ]]; then
-    root_build=$example_dir/output/build-root/build
-    python3 "$repo_root/examples/rshim/prepare-root.py" \
-      "$repo_root/library/roots/ubuntu-26.04-arm64" "$root_build"
-  fi
+  root_build=$example_dir/output/build-root/build
+  python3 "$repo_root/examples/rshim/prepare-root.py" \
+    "$repo_root/library/roots/ubuntu-26.04-arm64" "$root_build"
   build_native_image \
     -t "library/ubuntu-26.04-${NICO_LOCAL_IMAGE_ARCH}:latest" \
     "$root_build"
@@ -255,20 +207,7 @@ PYTHON
   "$repo_root/library/bmc/build-inputs.sh" "$NICO_LOCAL_IMAGE_ARCH"
   build_native_image \
     -t "library/bmc-${NICO_LOCAL_IMAGE_ARCH}:latest" "$bmc_build"
-  if [[ $stock_bfb == true ]]; then
-    dpu_payload=$(python3 "$repo_root/examples/rshim/stock-bfb.py" --cache "$example_dir/output/bfb-cache")
-  else
-    build_arm_image \
-      -t library/ubuntu-24.04-arm64:latest \
-      "$repo_root/library/roots/ubuntu-24.04-arm64/build"
-    build_arm_image \
-      -t library/dpu:latest "$repo_root/library/dpu/build"
-    build_arm_image \
-      -t nico-local-dpf/dpu-os "$example_dir/dpu/build"
-    "$VM_BIN" image export --flatten nico-local-dpf/dpu-os \
-      --output "$input_dir/dpu-image.vmi"
-    dpu_payload=$input_dir/dpu-image.vmi
-  fi
+  dpu_payload=$(python3 "$repo_root/examples/rshim/stock-bfb.py" --cache "$example_dir/output/bfb-cache")
   "$VM_BIN" image export --flatten nico-local-dpf/host-os \
     --output "$input_dir/host-image.vmi"
   # The target recipe creates an empty disk; firmware installs the DPU image.
@@ -293,11 +232,9 @@ PYTHON
 build_images
 
 "$VM_BIN" stack up -f "$stack_file"
-if [[ $stock_bfb == true ]]; then
-  # The installed BFB owns its DPF cloud-init seed. Remove the initial vmctl
-  # seed before enrollment can request installation through Redfish.
-  VM_BIN="$VM_BIN" bash "$example_dir/rshim/prepare-targets.sh" $host_numbers
-fi
+# The installed BFB owns its DPF cloud-init seed. Remove the initial vmctl
+# seed before enrollment can request installation through Redfish.
+VM_BIN="$VM_BIN" bash "$example_dir/rshim/prepare-targets.sh" $host_numbers
 VM_BIN="$VM_BIN" NICO_LOCAL_STACK_FILE="$stack_file" \
   python3 "$example_dir/configure-service-uplink.py"
 VM_BIN="$VM_BIN" python3 "$example_dir/configure-routed-pxe.py"

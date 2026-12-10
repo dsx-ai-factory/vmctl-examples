@@ -15,7 +15,11 @@ class ProbeTest(unittest.TestCase):
     def setUp(self):
         self.work = tempfile.TemporaryDirectory()
         self.addCleanup(self.work.cleanup)
-        self.root = Path(self.work.name)
+        self.root = Path(self.work.name) / 'examples/nico-local'
+        self.root.mkdir(parents=True)
+        pins = self.root.parent / 'rshim'
+        pins.mkdir()
+        (pins / 'stock-bfb.json').write_bytes((EXAMPLE.parent / 'rshim/stock-bfb.json').read_bytes())
         self.env = {**os.environ, 'PATH': str(self.root) + ':' + os.environ['PATH'],
                     'VM_BIN': str(self.root / 'vm'), 'KUBECTL_BIN': str(self.root / 'kubectl'),
                     'NICO_LOCAL_HOST_COUNT': '2', 'NICO_LOCAL_BMC_WAIT_SECONDS': '5',

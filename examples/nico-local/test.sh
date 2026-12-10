@@ -18,7 +18,7 @@ export VM_BIN
 for focused_test in "$example_dir"/tests/*/test.sh; do
   [ -f "$focused_test" ] || continue
   printf 'Regression: %s\n' "$focused_test"
-  env -u NICO_LOCAL_BFB_MODE -u NICO_LOCAL_DPU_BMC bash "$focused_test"
+  bash "$focused_test"
 done
 
 trap 'exit 130' INT
@@ -32,12 +32,10 @@ VM_BIN="$VM_BIN" \
 KUBECTL_BIN="$example_dir/guest-kubectl.sh" KUBECONFIG=/dev/null \
   "$example_dir/verify.sh"
 VM_BIN="$VM_BIN" "$example_dir/verify-firmware.sh"
-if [ "${NICO_LOCAL_BFB_MODE:-repository}" = stock-rshim ]; then
-  VM_BIN="$VM_BIN" "$example_dir/rshim/verify.sh"
-fi
+VM_BIN="$VM_BIN" "$example_dir/rshim/verify.sh"
 VM_BIN="$VM_BIN" "$example_dir/verify-dpf.sh"
 VM_BIN="$VM_BIN" "$example_dir/verify-flint.sh"
-VM_BIN="$VM_BIN" "$example_dir/verify-power-control.sh" 1 dpu
+VM_BIN="$VM_BIN" "$example_dir/verify-power-control.sh" 1
 VM_BIN="$VM_BIN" "$example_dir/verify-dpf.sh"
 VM_BIN="$VM_BIN" nico_timed_stage host-to-host-network "$example_dir/verify-tenant.sh"
 VM_BIN="$VM_BIN" "$example_dir/verify-control-plane-restart.sh"

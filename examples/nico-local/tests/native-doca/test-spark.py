@@ -31,9 +31,9 @@ class Spark(unittest.TestCase):
         for n in range(1, 4):
             self.assertTrue(stack['devices'][f'mlx5nic-{n}']['build'].endswith('/cmd/mlx5-direct'))
             dpu = stack['vms'][f'nico-local-dpf-dpu-{n}']
-            self.assertEqual((dpu['cpus'], dpu['memory_mib']), (8, 12288))
+            self.assertEqual((dpu['cpus'], dpu['memory_mib']), (8, 16384))
             self.assertNotIn('nic-server', dpu['devices'])
-            self.assertEqual(len(dpu['nics']), 4)
+            self.assertEqual(len(dpu['nics']), 5)
             for key, suffix in [('nic-client', ''), ('nic-fabric-b', 'b')]:
                 network = f'nico-local-dpf-uplink-{n}{suffix}'
                 self.assertEqual(dpu['devices'][key]['network'], network)
