@@ -4,3 +4,4 @@
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 python3 "$here/test.py"
+go test "$here/../../bfb-writer.go" "$here/../../bfb-writer_test.go"

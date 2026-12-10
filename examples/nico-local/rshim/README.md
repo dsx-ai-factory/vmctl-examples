@@ -5,12 +5,8 @@ SPDX-License-Identifier: MIT
 
 # NICo with a stock BFB
 
-Set `NICO_LOCAL_BFB_MODE=stock-rshim` to replace the repository-built DPU OS
-bundle with the checksum-pinned [NVIDIA BFB](../../rshim/stock-bfb.json).
-The default `repository` mode retains the existing workflow. This profile
-requires native ARM64 KVM, the merged core RShim implementation, and the
-startup/recovery fixes in [vmctl PR #284](https://github.com/NVIDIA-dev/vmctl/pull/284).
-The direct core dependency pins that fix for validation.
+The NICo example installs the checksum-pinned [NVIDIA BFB](../../rshim/stock-bfb.json)
+through the stock BF-26.04-8 BMC on native ARM64 KVM.
 
 The stock profile experimentally limits each NICo site-agent worker to two
 concurrent Temporal activities. This limits inventory pressure on Core while
@@ -24,38 +20,10 @@ PostgreSQL instance used by Temporal and limits it to two CPUs and 1 GiB.
 This increases its previous 500m CPU limit after observed sustained quota
 throttling; the revised sizing still requires live validation.
 
-RShim is a native emulated PCI device attached to the existing DPU BMC VM.
-QEMU loads the device implementation; this profile adds no RShim VM. The
-`nico-local-dpf/bmc-rshim` image is the BMC's disk image with NVIDIA's RShim
-daemon, `bfb-install`, and the Redfish integration installed. The daemon runs
-inside the BMC and exposes the attached device through `/dev/rshim0`.
-
-The image builds the pinned upstream daemon with the library's DMA extension
-from `devices/rshim/guest/`; the released, checksum-verified package still
-supplies `bfb-install`. Source revision, transformation and build helper are copied into
-the image context before cache lookup, and compilation runs inside the image
-recipe. This requires matching library and core checkouts; see the
-[development source override](../../../docs/source-dependencies.md).
-
-Only DPU BMCs with a RShim host attachment enable `virt,iommu=smmuv3`. The
-daemon negotiates DMA when the emulated device and guest VFIO/IOMMU support it,
-and preserves the regular register path on hardware or when DMA is unavailable.
-The existing Redfish task, BFB verification and console flows stay in place.
-DMA throughput and full NICo qualification require a new live run; earlier
-results below do not establish that the DMA path was active.
-The BMC service journal records `vmctl-dma enabled` after negotiation and
-`vmctl-dma boot-close mode=dma` with chunk/byte counts after a DMA transfer.
-`mode=fifo` records fallback; neither message replaces the installed-OS checks.
-
-NICo retains its Redfish provisioning and zero-trust DPU ownership. Each
-virtual DPU BMC receives the RShim host function; its paired DPU receives the
-chip connection and a private tmfifo network. On DPF's Redfish SimpleUpdate,
-the BMC verifies the selected BFB's SHA256 and passes the original BFB and
-DPF-generated `bf.cfg` to NVIDIA's `bfb-install`. It marks the Redfish task
-complete only after the installed OS reports `DPU is ready`. Cancellation,
-checksum failures and interrupted BMC jobs fail the task.
-The BMC keeps its task journal inside the guest; vmctl's existing database
-continues to own the boot media and its association with the target VM.
+Each stock DPU BMC controls a USB RShim device attached to its DPU.
+Its writable flash overlay enables the vendor daemon and batches downloads
+to the boot endpoint in 128 KiB writes. The DPU BMC, DPU and compute host
+share one board power controller, managed by the host BMC.
 
 The vendor BFB is stored unchanged in the existing NICo artifact service. The
 separate DPUFlavor supplies virtio disk support and virtual-board configuration,
@@ -64,8 +32,6 @@ firmware flashing is disabled. Firmware-inventory checks still describe the
 modeled BMC contract; they do not prove that a physical firmware image ran.
 The stock profile takes its modeled UEFI and BSP versions from the BFB's
 declared inventory, recorded alongside its checksum in `stock-bfb.json`.
-The repository image keeps its separate firmware tuple. `verify-firmware.sh`
-selects the expected tuple from the rendered stack's BMC image.
 The platform setup is compressed in the flavor to fit DPF's 128 KiB `bf.cfg`
 limit. The installation hook decompresses it with the installed Ubuntu's
 `gzip`, because the BFB installer initramfs does not provide that command.
@@ -78,7 +44,7 @@ git submodule update --init --recursive
 ./source-workspace bash
 bash library/nico/lab/build/cni-image/export-stock.sh /absolute/path/cni-artifacts
 export NICO_LOCAL_OVS_CNI_ARTIFACTS=/absolute/path/cni-artifacts
-export NICO_LOCAL_BFB_MODE=stock-rshim
+export NICO_LOCAL_DPU_BMC_FIRMWARE=/absolute/path/to/BF-26.04-8.fwpkg
 bash examples/nico-local/test.sh
 ```
 
@@ -91,11 +57,10 @@ Before enrollment, preparation briefly stops each host while removing its
 DPU's initial configuration drive, so a host reset cannot restart the DPU
 during that operation. The installed BFB then owns the DPF cloud-init seed.
 
-`test.sh` includes `rshim/verify.sh`, which checks each BMC's installation result
-and BFB digest, then verifies the installed Ubuntu version, 64 KiB page size,
-virtio root disk and recovery services. It logs in through each BMC's RShim
-console, waits for cloud-init, and checks the boot ID against the paired DPU.
-The existing DPF, tenant, power-control and restart checks remain required.
+`rshim/verify.sh` checks the installed Ubuntu version, 64 KiB page size,
+virtio root disk and recovery services. The power test issues Redfish
+`FullPowerCycle` on the host BMC and checks the three target VM generations.
+
 Native ARM64 runs have validated image builds, stock-BFB publication, installation
 of the unchanged BFB, and automatic reboots on all three DPUs. Standalone RShim
 checks passed Ubuntu 24.04.4, the 64 KiB BlueField kernel, virtio root disk,

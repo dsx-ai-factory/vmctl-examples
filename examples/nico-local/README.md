@@ -5,21 +5,12 @@ SPDX-License-Identifier: MIT
 
 # NICo DPF bare-hardware lab
 
-The optional [stock-BFB RShim profile](rshim/README.md) uses the unchanged NVIDIA
-bundle while retaining NICo's Redfish provisioning flow.
-
-An experimental stock BlueField-3 DPU BMC profile uses the BF-26.04-8 vendor
-firmware and the library's FRU and IPMB device. Set
-`NICO_LOCAL_BFB_MODE=stock-rshim`, `NICO_LOCAL_DPU_BMC=stock`, and
-`NICO_LOCAL_DPU_BMC_FIRMWARE` to the verified firmware package or 64 MiB
-flash image. It requires a vmctl runtime with the BlueField BMC board, USB
-RShim and I²C target support, plus `mkfs.jffs2` and `qemu-img` on the build
-host. The stock BMC currently has no modeled power-control connection to the
-DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
-stock BMC to the stock DPU driver’s OS-up firmware call. This path requires
-Arm KVM and the ArmPlatform SDK from vmctl Core PR #379. Firmware inventory includes modeled
-values. The existing BMC verification scripts expect an SSH-capable simulated
-BMC. Full provisioning and acceptance of this profile remain unverified.
+The lab installs the stock NVIDIA BFB over USB RShim using BF-26.04-8
+DPU BMC firmware. Set `NICO_LOCAL_DPU_BMC_FIRMWARE` to the verified package
+or its 64 MiB boot flash. Preparation builds the writable stock BMC overlay
+with the 128 KiB RShim daemon and batched BFB writer. It requires ARM64 KVM,
+Go, unsquashfs, mkfs.jffs2 and qemu-img. Each host BMC controls its own
+three-target board through Redfish.
 
 A prepared NICo/DPF control plane, an FRR ToR, and three modeled systems on
 Spark: each has a tenant host, an ARM64 DPU, and two BMCs. Hosts and DPUs start
@@ -498,3 +489,11 @@ coverage but has not yet undergone a fresh full image build and deployment.
 ## Shared native DPU parent
 
 `library/dpu` now provides the native driver/MFT, DOCA OVS, Kubernetes/containerd prerequisites, Scout, firmware services, and first-boot implementation. The DPU child supplies only site defaults, the hook invoking that implementation, and lab debug settings. Rebuild the library parent first: the child requires its `native-v1` marker and never converts an old software parent. Runtime-specific tests live with the library; topology and consumer tests remain here. Full cross-repository deployment qualification is still outstanding.
+
+
+### Ordered board power
+
+Each host BMC has its own board power controller. A Redfish `FullPowerCycle` on that BMC powers
+off its compute host, DPU and DPU BMC, then starts the DPU BMC, DPU and
+compute host in that order. Other boards keep running. Rebuild the host BMC
+image from the pinned library for the Redfish adapter and virsh shim.

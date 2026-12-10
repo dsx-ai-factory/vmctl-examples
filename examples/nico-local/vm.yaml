@@ -21,9 +21,13 @@ devices:
     build: ../../devices/mlx5/cmd/mlx5-direct
 
   board-power-1:
-    build: ../../devices/power_reset_controller
+    build: ../../devices/board_power_controller
+    parameters:
+      host_count: "3"
   board-power-2:
-    build: ../../devices/power_reset_controller
+    build: ../../devices/board_power_controller
+    parameters:
+      host_count: "3"
 
 networks:
   nico-local-dpf-boot-isolated-2:
@@ -345,8 +349,7 @@ vms:
     devices:
       board_power:
         source: board-power-1
-        port: host
-        lifecycle: [observe]
+        port: host3
       nic:
         source: mlx5nic-1
         port: host
@@ -374,8 +377,7 @@ vms:
     devices:
       board_power:
         source: board-power-1
-        port: chip
-        lifecycle: [ensure_on]
+        port: host2
       nic-client:
         source: mlx5nic-1
         port: dpu
@@ -416,6 +418,10 @@ vms:
       product: Host BMC
       serial: "1"
     power_target: nico-local-dpf-host-1
+    devices:
+      board_power:
+        source: board-power-1
+        port: management
     nics:
       - network: nico-local-dpf-oob-underlay
         mac: "02:00:00:01:00:04"
@@ -439,6 +445,10 @@ vms:
       product: DPU BMC
       serial: "1"
     power_target: nico-local-dpf-dpu-1
+    devices:
+      board_power:
+        source: board-power-1
+        port: host1
     nics:
       - network: nico-local-dpf-oob-underlay
         mac: "02:00:00:01:00:01"
@@ -477,8 +487,7 @@ vms:
     devices:
       board_power:
         source: board-power-2
-        port: host
-        lifecycle: [observe]
+        port: host3
       nic:
         source: mlx5nic-2
         port: host
@@ -506,8 +515,7 @@ vms:
     devices:
       board_power:
         source: board-power-2
-        port: chip
-        lifecycle: [ensure_on]
+        port: host2
       nic-client:
         source: mlx5nic-2
         port: dpu
@@ -548,6 +556,10 @@ vms:
       product: Host BMC
       serial: "2"
     power_target: nico-local-dpf-host-2
+    devices:
+      board_power:
+        source: board-power-2
+        port: management
     nics:
       - network: nico-local-dpf-oob-underlay
         mac: "02:00:00:02:00:04"
@@ -571,6 +583,10 @@ vms:
       product: DPU BMC
       serial: "2"
     power_target: nico-local-dpf-dpu-2
+    devices:
+      board_power:
+        source: board-power-2
+        port: host1
     nics:
       - network: nico-local-dpf-oob-underlay
         mac: "02:00:00:02:00:01"

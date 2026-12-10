@@ -5,19 +5,12 @@
 set -euo pipefail
 case "$(basename "$0")" in
   require-library-kvm.sh) exit 0 ;;
-  build-inputs.sh)
-    if [[ $0 == */library/dpu/build-inputs.sh ]]; then
-      inputs=$(dirname "$0")/build/inputs
-      mkdir -p "$inputs"
-      printf '%040d\n' 0 >"$inputs/nico-revision"
-      for workspace in "${NICO_LOCAL_INPUT_DIR:-$TMPDIR}"/nico-dpf-inputs.*; do
-        printf 'workspace:%s\n' "$workspace" >>"$TEST_LOG"
-      done
-      [[ $TEST_SCENARIO != source-failure ]] || exit 42
-      if [[ $TEST_SCENARIO == signal ]]; then kill -TERM "$PPID"; exit 0; fi
-    fi
-    exit 0 ;;
-
+  build-inputs.sh|build.sh) exit 0 ;;
+  resolve-revision.sh)
+    printf 'workspace:%s\n' "${NICO_LOCAL_INPUT_DIR:-$TMPDIR}"/nico-dpf-inputs.* >>"$TEST_LOG"
+    [[ $TEST_SCENARIO != source-failure ]] || exit 42
+    if [[ $TEST_SCENARIO == signal ]]; then kill -TERM "$PPID"; fi
+    printf '%040d\n' 0 ;;
   build-rom.sh)
     printf 'rom:built\n' >>"$TEST_LOG"
     if [[ $TEST_SCENARIO == rom-failure ]]; then
@@ -29,6 +22,7 @@ case "$(basename "$0")" in
     echo 'unexpected host Go compilation' >&2
     exit 99 ;;
   vm)
+    if [[ $1 == devices && $2 == build ]]; then exit 0; fi
     if [[ $1 == image && $2 == export ]]; then
       [[ ${@: -2:1} == --output && ! -e ${!#} ]]
       [[ $TEST_SCENARIO != export-failure ]] || exit 43
