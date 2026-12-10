@@ -18,7 +18,7 @@ export VM_BIN
 for focused_test in "$example_dir"/tests/*/test.sh; do
   [ -f "$focused_test" ] || continue
   printf 'Regression: %s\n' "$focused_test"
-  env -u NICO_LOCAL_BFB_MODE bash "$focused_test"
+  env -u NICO_LOCAL_BFB_MODE -u NICO_LOCAL_DPU_BMC bash "$focused_test"
 done
 
 trap 'exit 130' INT

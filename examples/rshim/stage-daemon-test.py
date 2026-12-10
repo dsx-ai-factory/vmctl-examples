@@ -12,21 +12,23 @@ spec.loader.exec_module(module)
 
 
 class DaemonInputsTest(unittest.TestCase):
-    def test_repeated_staging_tracks_patch_changes_and_removed_inputs(self):
+    def test_repeated_staging_tracks_source_changes_and_removed_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source, destination = root / 'guest', root / 'image/guest'
             source.mkdir()
-            for name in ('build.sh', 'source.env', 'rshim-vmctl-dma.patch', 'obsolete.h'):
+            for name in ('build.sh', 'source.env', 'prepare-source.py', 'src/rshim_dma.c',
+                         'src/rshim_dma.h', 'src/rshim_dma_vfio.c', 'src/rshim_dma_vfio.h', 'obsolete.h'):
+                (source / name).parent.mkdir(parents=True, exist_ok=True)
                 (source / name).write_text(name + '\n')
             module.stage(source, destination)
-            initial = {p.name: p.read_bytes() for p in destination.iterdir()}
+            initial = {str(p.relative_to(destination)): p.read_bytes() for p in destination.rglob('*') if p.is_file()}
             module.stage(source, destination)
-            self.assertEqual(initial, {p.name: p.read_bytes() for p in destination.iterdir()})
-            (source / 'rshim-vmctl-dma.patch').write_text('changed patch\n')
+            self.assertEqual(initial, {str(p.relative_to(destination)): p.read_bytes() for p in destination.rglob('*') if p.is_file()})
+            (source / 'src/rshim_dma.c').write_text('changed source\n')
             (source / 'obsolete.h').unlink()
             module.stage(source, destination)
-            self.assertEqual((destination / 'rshim-vmctl-dma.patch').read_text(), 'changed patch\n')
+            self.assertEqual((destination / 'src/rshim_dma.c').read_text(), 'changed source\n')
             self.assertFalse((destination / 'obsolete.h').exists())
             self.assertTrue(all(not p.is_symlink() for p in destination.rglob('*')))
 

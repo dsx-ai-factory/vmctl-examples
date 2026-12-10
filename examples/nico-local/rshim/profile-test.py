@@ -5,6 +5,7 @@ import base64
 import copy
 import fnmatch
 import hashlib
+import gzip
 import importlib.util
 import io
 import json
@@ -34,6 +35,16 @@ def load(path):
 
 
 class StockProfileTest(unittest.TestCase):
+    def test_bmc_time_site_config_is_root_scoped_and_idempotent(self):
+        module = load(HERE / 'configure-bmc-time.py')
+        for source in ('sitename = "lab"\n[section]\nvalue = 1\n',
+                       'ntp_servers = []\n[section]\nvalue = 1\n'):
+            result = module.update_site_config('site.toml', source)
+            self.assertEqual(tomllib.loads(result)['ntp_servers'], ['192.168.50.253'])
+            self.assertEqual(module.update_site_config('site.toml', result), result)
+        with self.assertRaisesRegex(ValueError, 'different NTP servers'):
+            module.update_site_config('site.toml', 'ntp_servers = ["192.0.2.1"]\n')
+
     def test_flavor_rejects_inconsistent_registry_settings(self):
         module = load(HERE / 'prepare-flavor.py')
         renderer = load(HERE.parent / 'render-stack.py')
@@ -139,18 +150,46 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             shutil.copytree(REPO / 'examples/rshim', repo / 'examples/rshim', ignore=shutil.ignore_patterns('__pycache__'))
             guest = repo / 'devices/rshim/guest'
             guest.mkdir(parents=True)
-            for name in ('build.sh', 'source.env', 'rshim-vmctl-dma.patch'):
+            for name in ('build.sh', 'source.env', 'prepare-source.py', 'src/rshim_dma.c',
+                         'src/rshim_dma.h', 'src/rshim_dma_vfio.c', 'src/rshim_dma_vfio.h'):
+                (guest / name).parent.mkdir(parents=True, exist_ok=True)
                 (guest / name).write_text('pinned fixture: ' + name + '\n')
             module.prepare(repo, REPO / 'library/nico/lab-arm64/build')
             bmc = example / 'output/bmc-rshim/build'
-            for path in guest.iterdir():
-                self.assertEqual((bmc / 'rshim/guest' / path.name).read_bytes(), path.read_bytes())
+            finalize = (example / 'output/control-plane-rshim/build/finalize.sh').read_text()
+            self.assertIn('"livenessProbe":{"timeoutSeconds":5}', finalize)
+            self.assertIn('"readinessProbe":{"timeoutSeconds":5}', finalize)
+            self.assertIn('"requests":{"cpu":"1","memory":"512Mi"}', finalize)
+            self.assertIn('"limits":{"cpu":"2","memory":"1Gi"}', finalize)
+            self.assertIn('rollout status statefulset/postgres', finalize)
+            host_os = (example / 'output/control-plane-rshim/build/configure-host-os.sh').read_text()
+            self.assertIn('if [[ "$method" = POST && "$path" = /operating-system ]]; then request_timeout=120; fi', host_os)
+            self.assertIn('--max-time "$request_timeout"', host_os)
+            self.assertIn('Do not replay timeouts or ambiguous mutation failures', host_os)
+            endpoints = (example / 'output/control-plane-rshim/build/configure-dpf-endpoints.sh').read_text()
+            self.assertIn('bfb_registry_address="http://192.168.50.250:$bfb_registry_node_port"', endpoints)
+            self.assertIn('osInstallTimeout:"3h"', endpoints)
+            registry = yaml.safe_load((example / 'output/control-plane-rshim/build/k8s/dpf-bfb-registry-service.yaml').read_text())
+            self.assertEqual(registry['spec']['ports'][0]['targetPort'], 8082)
+            attach = (example / 'output/control-plane-rshim/build/attach-nico.sh').read_text()
+            self.assertLess(attach.index('k8s/networks.yaml'), attach.index('rshim/configure-bmc-time.py'))
+            site_agent = (example / 'output/control-plane-rshim/build/start-site-agent.sh').read_text()
+            self.assertIn('rollout status statefulset/nico-rest-site-agent -n nico-rest --timeout=900s', site_agent)
+            pxe = (example / 'output/control-plane-rshim/build/build-pxe-artifacts.sh').read_text()
+            self.assertLess(pxe.index('builder_ready=false'), pxe.index('if [[ "$builder_ready" == false ]]'))
+            self.assertIn('docker image inspect "$builder_image"', pxe)
+            self.assertIn('cp -a "$vendor_source/pxe/ipxe" "$work_dir/ipxe"', pxe)
+            self.assertLess(pxe.index('cp -a "$vendor_source/pxe/ipxe"'),
+                            pxe.index('cp /work/ipxe/local/*.h'))
+            for path in guest.rglob('*'):
+                if path.is_file():
+                    self.assertEqual((bmc / 'rshim/guest' / path.relative_to(guest)).read_bytes(), path.read_bytes())
             installer = (bmc / 'rshim/install-bmc-rshim.sh').read_text()
             self.assertLess(installer.index('dpkg-deb --extract'),
                             installer.index('guest/build.sh --prefix /usr/local --destdir /'))
-            (guest / 'rshim-vmctl-dma.patch').write_text('updated patch\n')
+            (guest / 'src/rshim_dma.c').write_text('updated source\n')
             module.prepare(repo, REPO / 'library/nico/lab-arm64/build')
-            self.assertEqual((bmc / 'rshim/guest/rshim-vmctl-dma.patch').read_text(), 'updated patch\n')
+            self.assertEqual((bmc / 'rshim/guest/src/rshim_dma.c').read_text(), 'updated source\n')
             recipe = (bmc / 'Image.pkr.hcl').read_text()
             self.assertNotIn('source = "installer"', recipe)
             self.assertNotIn('sudo install -m 0644 /tmp/dpu-installer-template.img', recipe)
@@ -181,6 +220,25 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
                 with self.assertRaisesRegex(ValueError, 'stock BFB .* version'):
                     module.prepare(repo, REPO / 'library/nico/lab-arm64/build')
                 self.assertFalse((repo / 'examples/nico-local/output').exists())
+
+    def test_site_agent_activity_limit_stages_and_rejects_source_drift(self):
+        module = load(HERE / 'prepare-contexts.py')
+        limiter = load(HERE / 'limit-site-agent.py')
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            profile = repo / 'examples/nico-local/rshim'
+            profile.mkdir(parents=True)
+            shutil.copy2(HERE / 'limit-site-agent.py', profile)
+            destination = module.prepare_nico_images(repo, REPO / 'library/nico/images-arm64/build')
+            self.assertIn('limit-site-agent.py', (destination / 'Image.pkr.hcl').read_text())
+            self.assertIn('python3 /tmp/nico-limit-site-agent.py "$source_dir"',
+                          (destination / 'provision.sh').read_text())
+            worker = repo / 'worker.go'
+            worker.write_text('worker.New(x, worker.Options{\n\t\t\tWorkflowPanicPolicy: worker.FailWorkflow,\n})\n'.replace('worker.Options{', '\n\t\tworker.Options{'))
+            limiter.apply(worker)
+            self.assertIn('MaxConcurrentActivityExecutionSize: 2,', worker.read_text())
+            with self.assertRaisesRegex(ValueError, 'worker options changed'):
+                limiter.apply(worker)
 
     def test_firmware_verifier_uses_rendered_profile_and_rejects_stale_inventory(self):
         pin = json.loads((REPO / 'examples/rshim/stock-bfb.json').read_text())
@@ -281,17 +339,30 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
                 }.items():
                     entry = tarfile.TarInfo(name)
                     entry.size = len(content)
+                    entry.mode = 0o600
                     archive.addfile(entry, io.BytesIO(content))
             def append(command, **kwargs):
                 layer = Path(command[command.index('--layer-dir') + 1]) / 'host-image'
                 self.assertEqual((layer / 'top-hash').read_text().strip(), top)
                 self.assertEqual((layer / 'layer-sha256').read_text().strip(), host_digest)
                 self.assertEqual((layer / f'layers/{top[7:]}/disk.qcow2').read_bytes(), payload)
+                self.assertEqual((layer / f'layers/{top[7:]}/disk.qcow2').stat().st_mode & 0o777, 0o644)
+                self.assertEqual((layer / f'layers/{top[7:]}').stat().st_mode & 0o777, 0o755)
                 self.assertIn('io.vm.nico-local.host-image-sha256=' + host_digest, command)
             with patch.dict(os.environ, NICO_LOCAL_INSTALL_IMAGE_METADATA_ROOT=str(root / 'metadata')):
                 with patch.object(module.subprocess, 'run', side_effect=append):
                     module.publish(bfb, host, pin={'sha256': module.digest(bfb)})
             self.assertEqual((root / 'metadata/host/top-hash').read_text().strip(), top)
+
+            # New vmctl exports are zstd-compressed, while older bundles use gzip.
+            raw = root / 'host.tar'
+            with gzip.open(host, 'rb') as source, raw.open('wb') as destination:
+                shutil.copyfileobj(source, destination)
+            zstd_host = root / 'host-zstd.vmi'
+            subprocess.run(['zstd', '-q', '-o', str(zstd_host), str(raw)], check=True)
+            with patch.dict(os.environ, NICO_LOCAL_INSTALL_IMAGE_METADATA_ROOT=str(root / 'metadata')):
+                with patch.object(module.subprocess, 'run', side_effect=append):
+                    module.publish(bfb, zstd_host, pin={'sha256': module.digest(bfb)})
 
     def test_flavor_retains_nico_native_dataplane_and_virtualizes_only_platform(self):
         flavor = load(HERE / 'prepare-flavor.py').prepare(REPO)
@@ -362,6 +433,20 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
             self.assertEqual(json.loads(spec.read_text()), updated)
             self.assertEqual(spec.stat().st_mode & 0o777, 0o600)
             self.assertEqual(list(root.iterdir()), [spec])
+
+    def test_flavor_leaves_os_up_to_the_stock_driver(self):
+        module = load(HERE / 'prepare-flavor.py')
+        for mode in ('stock', 'simulated'):
+            with self.subTest(mode=mode), patch.dict(os.environ, {'NICO_LOCAL_DPU_BMC': mode}):
+                flavor = module.prepare(REPO)
+                with tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    result = self.install_platform(flavor, root)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    hook = root / 'usr/local/libexec/nico-mctp-ready'
+                    dropin = root / 'etc/systemd/system/bfup.service.d/10-rshim-log.conf'
+                    self.assertFalse(hook.exists())
+                    self.assertNotIn('NICO_MCTP_BOOT_SIGNAL', dropin.read_text())
 
     def test_stock_os_has_bootstrap_routes_and_local_registry(self):
         flavor = load(HERE / 'prepare-flavor.py').prepare(REPO)

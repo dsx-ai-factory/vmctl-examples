@@ -24,7 +24,6 @@ class HostCountTest(unittest.TestCase):
         expanded = RENDERER.render(7)
         tor = initial["vms"][f"{PREFIX}-tor"]
         self.assertEqual(tor, expanded["vms"][f"{PREFIX}-tor"])
-        self.assertEqual(tor["max_nic_slots"], 33)
         self.assertEqual(len(tor["nics"]), 33)
         self.assertNotIn("NICO_LOCAL_HOST_COUNT", tor.get("env", {}))
         for nic in tor["nics"]:
@@ -49,6 +48,8 @@ class HostCountTest(unittest.TestCase):
             self.assertEqual(stack["version"], "0.6")
             for name, host in stack["vms"].items():
                 if name.startswith(f"{PREFIX}-host-") and "-bmc-" not in name:
+                    self.assertEqual(host["boot_order"], [{"source": "network"}, {"source": "disk"}], name)
+                    self.assertEqual(host["netboot"]["protocols"], ["http"], name)
                     self.assertEqual(host["nics"], [], name)
                     self.assertEqual(host["devices"]["nic"]["port"], "host")
 
@@ -121,7 +122,6 @@ class HostCountTest(unittest.TestCase):
             image = vm.get("image")
             if isinstance(image, dict) and "build" in image:
                 image["build"]["path"] = str(EXAMPLE / image["build"]["path"])
-        expected["vms"][f"{PREFIX}-tor"]["max_nic_slots"] = 33
         for number in (1, 2):
             expected["vms"][f"{PREFIX}-dpu-{number}"].update(
                 cpu_model="max", accelerator="tcg")

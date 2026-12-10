@@ -42,7 +42,6 @@ vms:
     arch: FABRIC_TEST_ARCH
     accelerator: kvm
     cpu_model: host
-    max_nic_slots: 33
     nics:
       - {network: FABRIC_TEST_NAME-1, mac: "52:54:00:30:00:01"}
       - {network: FABRIC_TEST_NAME-2, mac: "52:54:00:30:00:02"}

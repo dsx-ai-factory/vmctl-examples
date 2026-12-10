@@ -72,11 +72,12 @@ def prepare(repo):
     add('/usr/local/libexec/rshim-bfrshlog', (platform / 'guest-log.py').read_text(), '0755')
     add('/usr/local/libexec/rshim-cloud-config', (repo / 'examples/rshim/cloud-config.py').read_text())
     add('/etc/modprobe.d/mlnx-bf.conf', 'install ib_umad /sbin/modprobe --ignore-install ib_umad $CMDLINE_OPTS\n')
-    add('/etc/systemd/system/bfup.service.d/10-rshim-log.conf', '''[Service]
+    bfup_dropin = '''[Service]
 BindReadOnlyPaths=/usr/local/libexec/rshim-bfrshlog:/usr/bin/bfrshlog
 StandardOutput=tty
 TTYPath=/dev/ttyAMA0
-''')
+'''
+    add('/etc/systemd/system/bfup.service.d/10-rshim-log.conf', bfup_dropin)
     add('/etc/systemd/system/rshim-platform-network.service', '''[Unit]
 Description=Configure virtual DPU uplinks before DPF and NICo
 DefaultDependencies=no

@@ -17,7 +17,9 @@ spec.loader.exec_module(stage)
 
 class BuildContexts(unittest.TestCase):
     def test_all_recipe_uploads_and_scripts_are_inside_context(self):
-        recipes = [*ROOT.glob('library/nico/**/Image.pkr.hcl'), *EXAMPLE.glob('**/Image.pkr.hcl')]
+        recipes = [recipe for recipe in [*ROOT.glob('library/nico/**/Image.pkr.hcl'),
+                                         *EXAMPLE.glob('**/Image.pkr.hcl')]
+                   if 'output' not in recipe.relative_to(ROOT).parts]
         self.assertGreater(len(recipes), 10)
         for recipe in recipes:
             self.assertEqual(recipe.parent.name, 'build', str(recipe))

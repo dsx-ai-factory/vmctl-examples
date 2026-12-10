@@ -12,17 +12,29 @@ requires native ARM64 KVM, the merged core RShim implementation, and the
 startup/recovery fixes in [vmctl PR #284](https://github.com/NVIDIA-dev/vmctl/pull/284).
 The direct core dependency pins that fix for validation.
 
+The stock profile experimentally limits each NICo site-agent worker to two
+concurrent Temporal activities. This limits inventory pressure on Core while
+preserving its admission control; it also limits other site-agent activities.
+The change is applied to the external pinned NICo source during the image
+build. Its effect on registration and provisioning has not yet been validated
+in a live lab.
+
+The stock profile also requests one CPU and 512 MiB for the standalone
+PostgreSQL instance used by Temporal and limits it to two CPUs and 1 GiB.
+This increases its previous 500m CPU limit after observed sustained quota
+throttling; the revised sizing still requires live validation.
+
 RShim is a native emulated PCI device attached to the existing DPU BMC VM.
 QEMU loads the device implementation; this profile adds no RShim VM. The
 `nico-local-dpf/bmc-rshim` image is the BMC's disk image with NVIDIA's RShim
 daemon, `bfb-install`, and the Redfish integration installed. The daemon runs
 inside the BMC and exposes the attached device through `/dev/rshim0`.
 
-The image builds the pinned upstream daemon with the core-owned DMA extension
+The image builds the pinned upstream daemon with the library's DMA extension
 from `devices/rshim/guest/`; the released, checksum-verified package still
-supplies `bfb-install`. Source revision, patch and build helper are copied into
+supplies `bfb-install`. Source revision, transformation and build helper are copied into
 the image context before cache lookup, and compilation runs inside the image
-recipe. This requires a matching core checkout; see the
+recipe. This requires matching library and core checkouts; see the
 [development source override](../../../docs/source-dependencies.md).
 
 Only DPU BMCs with a RShim host attachment enable `virt,iommu=smmuv3`. The

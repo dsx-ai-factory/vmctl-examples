@@ -7,7 +7,9 @@ example_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 VM_BIN=${VM_BIN:-vm}
 allow_empty=${1:-false}
 case $allow_empty in true|false) ;; *) echo 'expected true or false for allow-empty' >&2; exit 2;; esac
-machines=$(timeout --kill-after=5s 30s "$VM_BIN" ps --format json)
+# DPF can stop a DPU while transferring its BFB. Validate its retained
+# topology as well as the topology of running machines.
+machines=$(timeout --kill-after=5s 30s "$VM_BIN" ps --all --format json)
 if ! jq -e --argjson allow_empty "$allow_empty" --argjson count "$NICO_LOCAL_HOST_COUNT" -f "$example_dir/dpu/build/native-stack.jq" \
     <<< "$machines" >/dev/null; then
   echo "Native HBN requires $NICO_LOCAL_HOST_COUNT DPUs, each with two separate DPU-to-ToR uplinks." >&2

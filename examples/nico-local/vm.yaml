@@ -116,7 +116,6 @@ vms:
     arch: host
     accelerator: kvm
     cpu_model: host
-    max_nic_slots: 33
     nics:
       - network: nico-local-dpf-uplink-1
         mac: "52:54:00:30:00:01"
@@ -336,6 +335,11 @@ vms:
       serial: "020000010004"
     nic_model: virtio-net-pci
     firmware: /opt/qemu-efi-aarch64/QEMU_EFI.fd
+    boot_order:
+      - source: network
+      - source: disk
+    netboot:
+      protocols: [http]
     # Provision exclusively through the native mlx5 host function.
     nics: []
     devices:
@@ -463,6 +467,11 @@ vms:
       serial: "020000020004"
     nic_model: virtio-net-pci
     firmware: /opt/qemu-efi-aarch64/QEMU_EFI.fd
+    boot_order:
+      - source: network
+      - source: disk
+    netboot:
+      protocols: [http]
     # Provision exclusively through the native mlx5 host function.
     nics: []
     devices:

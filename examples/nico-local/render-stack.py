@@ -3,9 +3,11 @@
 # SPDX-License-Identifier: MIT
 """Expand the checked-in two-host topology without changing the stack schema."""
 import copy
+import json
 import os
 from pathlib import Path
 import platform
+import runpy
 import sys
 
 import yaml
@@ -27,6 +29,11 @@ def render(count, native_arm=None, stock_bfb=None):
         stock_bfb = mode == 'stock-rshim'
     if stock_bfb and not native_arm:
         raise ValueError('the stock BFB profile requires native ARM64 KVM')
+    stock_bmc = os.environ.get('NICO_LOCAL_DPU_BMC', 'simulated')
+    if stock_bmc not in ('simulated', 'stock'):
+        raise ValueError('NICO_LOCAL_DPU_BMC must be simulated or stock')
+    if stock_bmc == 'stock' and not stock_bfb:
+        raise ValueError('the stock DPU BMC requires NICO_LOCAL_BFB_MODE=stock-rshim')
     templates = {role: stack["vms"][f"{PREFIX}-{role}-1"]
                  for role in ("host", "dpu", "host-bmc", "dpu-bmc")}
     device_template = stack["devices"]["mlx5nic-1"]
@@ -37,7 +44,6 @@ def render(count, native_arm=None, stock_bfb=None):
                          if name in (f"{PREFIX}-admin", f"{PREFIX}-oob-underlay", f"{PREFIX}-fabric")}
     tor = stack["vms"][f"{PREFIX}-tor"]
     tor["nics"] = []
-    tor["max_nic_slots"] = 33
     tor.pop("env", None)
     control = stack["vms"][f"{PREFIX}-nico"]
     control["env"]["NICO_LOCAL_HOST_COUNT"] = {"value": str(count)}
@@ -111,6 +117,10 @@ def render(count, native_arm=None, stock_bfb=None):
                 image = stack['vms'][f'{PREFIX}-{role}-{number}']['image']
                 image['tag'] = 'nico-local-dpf/bmc-rshim'
                 image['build']['path'] = 'output/bmc-rshim/build'
+    if stock_bmc == 'stock':
+        root = EXAMPLE.parents[1]
+        versions = json.loads((root / 'examples/rshim/stock-bfb.json').read_text())['versions']
+        runpy.run_path(str(EXAMPLE / 'stock-bmc-topology.py'))['apply'](stack, count, root, versions)
     for suffix, offset in (("", 0), ("b", 16)):
         for number in range(1, 17):
             stack["networks"][f"{PREFIX}-uplink-{number}{suffix}"] = {"mtu": 9216}

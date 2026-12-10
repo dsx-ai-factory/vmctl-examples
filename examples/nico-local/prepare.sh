@@ -68,8 +68,9 @@ example_bmc_build=$example_dir/bmc/build
 example_bmc_tag=nico-local-dpf/bmc
 if [[ $stock_bfb == true ]]; then
   [[ $NICO_LOCAL_IMAGE_ARCH == arm64 ]] || { echo 'Stock BFB requires native ARM64 KVM' >&2; exit 2; }
-  python3 "$example_dir/rshim/prepare-contexts.py" "$lab_build"
+  python3 "$example_dir/rshim/prepare-contexts.py" "$lab_build" "$nico_images_build"
   lab_build=$example_dir/output/control-plane-rshim/build
+  nico_images_build=$example_dir/output/nico-images-rshim/build
   example_bmc_build=$example_dir/output/bmc-rshim/build
   example_bmc_tag=nico-local-dpf/bmc-rshim
 fi
@@ -157,6 +158,16 @@ fi
 VM_BIN="$VM_BIN" bash "$example_dir/check-native-stack.sh" true
 
 install -d -m 0755 "$example_dir/output"
+case ${NICO_LOCAL_DPU_BMC:-simulated} in
+  simulated) ;;
+  stock)
+    [[ $stock_bfb == true ]] || { echo 'stock DPU BMC requires NICO_LOCAL_BFB_MODE=stock-rshim' >&2; exit 2; }
+    : "${NICO_LOCAL_DPU_BMC_FIRMWARE:?Set the path to the BF-26.04-8 firmware package or flash}"
+    python3 "$example_dir/prepare-stock-bmc.py" "$NICO_LOCAL_DPU_BMC_FIRMWARE" \
+      "$example_dir/output/stock-bmc" "$NICO_LOCAL_HOST_COUNT"
+    ;;
+  *) echo 'NICO_LOCAL_DPU_BMC must be simulated or stock' >&2; exit 2 ;;
+esac
 renderer=render-spark.py
 case ${NICO_LOCAL_PROFILE:-spark} in
   spark) ;;
