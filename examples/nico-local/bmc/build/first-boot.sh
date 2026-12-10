@@ -88,6 +88,8 @@ append_environment \
 
 if [ "$BMC_MACHINE_ROLE" = dpu ]; then
   append_environment BMC_PORT 8443
+else
+  append_environment BMC_HPE_ILO5_LEGACY_GRACEFUL_RESTART true
 fi
 netplan apply
 systemctl enable --now vm-bmc-mock.service
