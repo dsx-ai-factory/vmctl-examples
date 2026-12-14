@@ -319,4 +319,8 @@ VM_BIN="$VM_BIN" "$example_dir/get-token.sh" |
 timeout --kill-after=5s 300s "$VM_BIN" shell nico-local-dpf-nico -- sudo env \
   /usr/share/nico-local/publish-site-root.sh --pxe-only
 
+if [[ $stock_bfb == true ]]; then
+  VM_BIN="$VM_BIN" bash "$example_dir/rshim/configure-stack-login.sh" $host_numbers
+fi
+
 printf 'NICo control plane and bare target machines are running with active discovery.\n'

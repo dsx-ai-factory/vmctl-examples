@@ -83,10 +83,12 @@ bash examples/nico-local/test.sh
 ```
 
 The three-host stack uses 16 GiB per DPU in this mode. Generated image contexts
-live under `examples/nico-local/output/`; source and public-key inputs are
-staged before image construction. The managed public key and vsock SSH bridge
-keep `vm shell` available after the BFB replaces the disk. No private key is
-embedded in the DPU flavor.
+live under `examples/nico-local/output/`. After the stack starts, preparation
+reads the management public key from each DPU VM and checks that they agree.
+It configures the live DPF flavors with that key and verifies their install
+hooks before enrollment. The BFB installer writes the key for the `vm` user
+and enables the vsock SSH bridge so `vm shell` can reach the installed OS.
+
 Before enrollment, preparation briefly stops each host while removing its
 DPU's initial configuration drive, so a host reset cannot restart the DPU
 during that operation. The installed BFB then owns the DPF cloud-init seed.
