@@ -35,6 +35,7 @@ class StockBMCTest(unittest.TestCase):
             self.assertEqual(inventory['pf0_mac'], stack['devices'][f'mlx5nic-{index}']['parameters']['mac'])
             self.assertEqual(bmc['devices']['fru']['source'], bmc['devices']['ipmb']['source'])
             self.assertEqual(stack['devices'][f'rshim-{index}']['parameters']['usb_only'], 'true')
+            self.assertEqual(stack['devices'][f'rshim-{index}']['parameters']['usb_boot_fifo_kib'], '128')
             mctp = stack['devices'][f'nico-mctp-{index}']['parameters']
             identifiers.add(mctp['uuid'])
             self.assertEqual(mctp['uefi_version'], 'uefi-test')
