@@ -77,7 +77,8 @@ fi
 
 build_native_image() {
   python3 "$example_dir/stage-build-inputs.py" "${@: -1}" || return
-  PKR_VAR_vm_accelerator=kvm PKR_VAR_vm_cpu_model=host \
+  PKR_VAR_qemu_accelerator=kvm PKR_VAR_qemu_cpu_model=host \
+    PKR_VAR_vm_accelerator=kvm PKR_VAR_vm_cpu_model=host \
     "$VM_BIN" image build "$@"
 }
 

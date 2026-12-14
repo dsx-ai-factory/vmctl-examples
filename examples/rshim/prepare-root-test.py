@@ -20,7 +20,8 @@ class RootContextTest(unittest.TestCase):
             target = Path(temporary) / 'context'
             module.prepare(source, target)
             recipe = (target / 'Image.pkr.hcl').read_text()
-            self.assertIn('cpu_model = "host"', recipe)
+            for field in ('cpu_model', 'accelerator'):
+                self.assertRegex(recipe, rf'(?m)^  {field}\s*=\s*var\.qemu_{field}$')
             for name in ('first-boot.sh', 'provision.sh'):
                 self.assertEqual((target / name).read_bytes(), (source / name).read_bytes())
                 self.assertNotIn(f'"../{name}"', recipe)
