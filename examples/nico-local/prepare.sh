@@ -163,7 +163,7 @@ case ${NICO_LOCAL_DPU_BMC:-simulated} in
   stock)
     [[ $stock_bfb == true ]] || { echo 'stock DPU BMC requires NICO_LOCAL_BFB_MODE=stock-rshim' >&2; exit 2; }
     : "${NICO_LOCAL_DPU_BMC_FIRMWARE:?Set the path to the BF-26.04-8 firmware package or flash}"
-    python3 "$example_dir/prepare-stock-bmc.py" "$NICO_LOCAL_DPU_BMC_FIRMWARE" \
+    python3 "$repo_root/library/bmc/bluefield3/prepare-stock-bmc.py" "$NICO_LOCAL_DPU_BMC_FIRMWARE" \
       "$example_dir/output/stock-bmc" "$NICO_LOCAL_HOST_COUNT"
     ;;
   *) echo 'NICO_LOCAL_DPU_BMC must be simulated or stock' >&2; exit 2 ;;
@@ -318,5 +318,9 @@ VM_BIN="$VM_BIN" "$example_dir/get-token.sh" |
 # rollout.
 timeout --kill-after=5s 300s "$VM_BIN" shell nico-local-dpf-nico -- sudo env \
   /usr/share/nico-local/publish-site-root.sh --pxe-only
+
+if [[ $stock_bfb == true ]]; then
+  VM_BIN="$VM_BIN" bash "$example_dir/rshim/configure-stack-login.sh" $host_numbers
+fi
 
 printf 'NICo control plane and bare target machines are running with active discovery.\n'

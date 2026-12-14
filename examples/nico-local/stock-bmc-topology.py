@@ -4,10 +4,15 @@
 
 from pathlib import Path
 import uuid
+import runpy
 
 
 def apply(stack, count, root, versions):
     root = Path(root)
+    recipe = root / 'library/bmc/bluefield3/board.py'
+    if not recipe.exists():
+        recipe = root / 'deps/vmctl-library/library/bmc/bluefield3/board.py'
+    board = runpy.run_path(str(recipe))['board']
     prefix = 'nico-local-dpf'
     for index in range(1, count + 1):
         bmc_name = f'{prefix}-dpu-bmc-{index}'
@@ -27,7 +32,7 @@ def apply(stack, count, root, versions):
         oob = [nic['mac'] for nic in dpu['nics'] if nic['network'] == management_network]
         if len(oob) != 1:
             raise ValueError(f'{dpu_name} must have exactly one OOB NIC')
-        stack['devices'][rshim_name]['parameters'] = {'usb_only': 'true'}
+        stack['devices'][rshim_name]['parameters'] = {'usb_only': 'true', 'usb_boot_fifo_kib': '128'}
         stack['devices'][fru_name] = {
             'build': str(root / 'devices/bluefield-fru'),
             'parameters': {
@@ -44,16 +49,9 @@ def apply(stack, count, root, versions):
                 'uefi_version': versions['uefi'],
             },
         }
-        dpu['devices']['mctp-boot'] = {'source': mctp_name, 'port': 'boot'}
         network = old['devices']['rshim']['network']
-        stack['vms'][bmc_name] = {
-            'board': {'type': 'bluefield3-bmc', 'options': {'fmc-model': 'mx66u51235f'}},
-            'firmware': str(root / 'examples/nico-local/output/stock-bmc/firmware.mtd'),
-            'image': {'tag': f'nico-local-dpf/stock-bmc-{index}',
-                      'build': {'path': str(root / f'examples/nico-local/output/stock-bmc/{index}')}},
-            'nics': old['nics'], 'allow_egress': False,
-            'devices': {'rshim': {'source': rshim_name, 'port': 'host', 'network': network},
-                        'fru': {'source': fru_name, 'port': 'fru'},
-                        'ipmb': {'source': fru_name, 'port': 'ipmb'},
-                        'mctp': {'source': mctp_name, 'port': 'ncsi'}},
-        }
+        bmc, attachments = board(root / 'examples/nico-local/output/stock-bmc', index,
+                                 f'nico-local-dpf/stock-bmc-{index}', old['nics'],
+                                 network, rshim_name, fru_name, mctp_name)
+        stack['vms'][bmc_name] = bmc
+        dpu['devices'].update(attachments)
