@@ -30,7 +30,8 @@ class BuildWorkflowTests(unittest.TestCase):
         source = self.root / 'library/roots/ubuntu-26.04-arm64'
         (source / 'build').mkdir(parents=True)
         (source / 'build/Image.pkr.hcl').write_text('''source "qemu" "root" {
-  cpu_model = "cortex-a72"
+  cpu_model = var.qemu_cpu_model
+  accelerator = var.qemu_accelerator
   qemuargs = [["-serial", "file:/tmp/vm-library-arm64-serial.log"]]
 }
 build {
@@ -110,9 +111,14 @@ with open(os.environ['STEP_LOG'], 'a') as log:
                                         'dpf/stock-node:latest',
                                         'dpf/stock-control-plane:latest',
                                         'dpf/stock-target:latest'])
-        root = images['library/ubuntu-26.04-arm64:latest']['files']
+        root_call = images['library/ubuntu-26.04-arm64:latest']
+        args = root_call['args']
+        self.assertCountEqual([args[i + 1] for i, arg in enumerate(args) if arg == '--arg'],
+                              ['qemu_cpu_model=host', 'qemu_accelerator=kvm'])
+        root = root_call['files']
         self.assertEqual(set(root), {'Image.pkr.hcl', 'first-boot.sh', 'provision.sh'})
-        self.assertIn('cpu_model = "host"', root['Image.pkr.hcl'])
+        self.assertIn('cpu_model = var.qemu_cpu_model', root['Image.pkr.hcl'])
+        self.assertIn('accelerator = var.qemu_accelerator', root['Image.pkr.hcl'])
         self.assertNotIn('../', root['Image.pkr.hcl'])
         for name in ('first-boot.sh', 'provision.sh'):
             self.assertEqual(root[name], (self.root / 'library/roots/ubuntu-26.04-arm64'
