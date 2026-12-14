@@ -339,7 +339,7 @@ vms:
       - source: network
       - source: disk
     netboot:
-      protocols: [http]
+      protocols: [pxe, http]
     # Provision exclusively through the native mlx5 host function.
     nics: []
     devices:
@@ -471,7 +471,7 @@ vms:
       - source: network
       - source: disk
     netboot:
-      protocols: [http]
+      protocols: [pxe, http]
     # Provision exclusively through the native mlx5 host function.
     nics: []
     devices:
