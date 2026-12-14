@@ -163,7 +163,7 @@ case ${NICO_LOCAL_DPU_BMC:-simulated} in
   stock)
     [[ $stock_bfb == true ]] || { echo 'stock DPU BMC requires NICO_LOCAL_BFB_MODE=stock-rshim' >&2; exit 2; }
     : "${NICO_LOCAL_DPU_BMC_FIRMWARE:?Set the path to the BF-26.04-8 firmware package or flash}"
-    python3 "$example_dir/prepare-stock-bmc.py" "$NICO_LOCAL_DPU_BMC_FIRMWARE" \
+    python3 "$repo_root/library/bmc/bluefield3/prepare-stock-bmc.py" "$NICO_LOCAL_DPU_BMC_FIRMWARE" \
       "$example_dir/output/stock-bmc" "$NICO_LOCAL_HOST_COUNT"
     ;;
   *) echo 'NICO_LOCAL_DPU_BMC must be simulated or stock' >&2; exit 2 ;;

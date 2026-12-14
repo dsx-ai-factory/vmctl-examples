@@ -3,11 +3,9 @@
 # SPDX-License-Identifier: MIT
 import importlib.util
 import os
-import struct
 import unittest
 from unittest import mock
 from pathlib import Path
-import zlib
 
 EXAMPLE = Path(__file__).resolve().parents[2]
 
@@ -41,18 +39,9 @@ class StockBMCTest(unittest.TestCase):
             self.assertEqual(mctp['uefi_version'], 'uefi-test')
             self.assertEqual(bmc['devices']['mctp'], {'source': f'nico-mctp-{index}', 'port': 'ncsi'})
             self.assertEqual(dpu['devices']['mctp-boot'], {'source': f'nico-mctp-{index}', 'port': 'boot'})
+            self.assertEqual(bmc['devices']['bios-settings'], {'source': f'nico-mctp-{index}', 'port': 'bios'})
             self.assertNotIn('power_target', bmc)
         self.assertEqual(len(identifiers), 3)
-
-    def test_boot_environment_crc_and_mac(self):
-        data = load('flash', 'prepare-stock-bmc.py').environment('02:00:00:01:00:01')
-        self.assertEqual(len(data), 0x40000)
-        self.assertEqual(struct.unpack('<I', data[:4])[0], zlib.crc32(data[4:]))
-        self.assertIn(b'eth2addr=02:00:00:01:00:01\0', data)
-
-    def test_reject_unknown_firmware(self):
-        with self.assertRaises(ValueError):
-            load('flash', 'prepare-stock-bmc.py').firmware_bytes(__file__)
 
     def test_renderer_requires_stock_bfb(self):
         with mock.patch.dict(os.environ, {'NICO_LOCAL_DPU_BMC': 'stock'}):

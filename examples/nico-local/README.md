@@ -12,7 +12,7 @@ An experimental stock BlueField-3 DPU BMC profile uses the BF-26.04-8 vendor
 firmware and the library's FRU and IPMB device. Set
 `NICO_LOCAL_BFB_MODE=stock-rshim`, `NICO_LOCAL_DPU_BMC=stock`, and
 `NICO_LOCAL_DPU_BMC_FIRMWARE` to the verified firmware package or 64 MiB
-flash image. Preparation installs the 128 KiB RShim daemon and batching downloader in each virtual BMC’s writable overlay and sets the USB FIFO to 128 KiB. The generated disks live under `output/stock-bmc/<board>/inputs/flash.qcow2`. It requires a vmctl runtime with the BlueField BMC board, USB
+flash image. The pinned library builds the stock BF3 overlay and connects its BIOS manager to the MCTP settings device for HostPrivilegeLevel and InternalCPUModel. Preparation installs the 128 KiB RShim daemon and batching downloader in each virtual BMC’s writable overlay and sets the USB FIFO to 128 KiB. The generated disks live under `output/stock-bmc/<board>/inputs/flash.qcow2`. It requires a vmctl runtime with the BlueField BMC board, USB
 RShim and I²C target support, plus Go, `unsquashfs`, `mkfs.jffs2`, and `qemu-img` on the build
 host. The stock BMC currently has no modeled power-control connection to the
 DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
