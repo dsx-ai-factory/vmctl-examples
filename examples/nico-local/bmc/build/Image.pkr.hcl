@@ -16,15 +16,6 @@ locals {
   vm_from        = local.bmc_is_aarch64 ? "library/bmc-arm64:latest" : "library/bmc-amd64:latest"
 }
 
-variable "nico_version" {
-  type = string
-  default = "5bd234db9575ebb88bcc0b12a37c1c7c1e072575"
-  validation {
-    condition = can(regex("^[0-9a-f]{40}$", var.nico_version))
-    error_message = "NICo installer source must be pinned to a full commit SHA."
-  }
-}
-
 variable "nico_bmc_arch" {
   type    = string
   default = "x86_64"

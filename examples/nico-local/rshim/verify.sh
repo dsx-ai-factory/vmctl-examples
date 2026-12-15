@@ -6,8 +6,16 @@ profile=$(cd -- "$(dirname -- "$0")" && pwd)
 example_dir=$(cd -- "$profile/.." && pwd)
 source "$profile/../topology.sh"
 VM_BIN=${VM_BIN:-vm}
+# Publication writes these identities only after the OCI append succeeds.
+expected=$(jq -er '.sha256 | select(test("^[0-9a-f]{64}$"))' "$example_dir/../rshim/stock-bfb.json")
+published=$(timeout --kill-after=5s 30s "$VM_BIN" shell nico-local-dpf-nico -- \
+  cat /usr/share/nico-local/install-images/dpu/{top-hash,layer-sha256})
+if [[ $published != "sha256:$expected"$'\n'"$expected" ]]; then
+  echo 'Published DPU image metadata does not match the pinned stock BFB' >&2
+  exit 1
+fi
 for number in $host_numbers; do
-  "$VM_BIN" shell "nico-local-dpf-dpu-$number" -- sudo bash -se <<'GUEST'
+  timeout --kill-after=5s 30s "$VM_BIN" shell "nico-local-dpf-dpu-$number" -- sudo bash -se <<'GUEST'
 set -euo pipefail
 source /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]]

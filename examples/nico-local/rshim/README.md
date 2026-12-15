@@ -60,7 +60,9 @@ Before enrollment, preparation briefly stops each host while removing its
 DPU's initial configuration drive, so a host reset cannot restart the DPU
 during that operation. The installed BFB then owns the DPF cloud-init seed.
 
-The acceptance workflow runs `rshim/verify.sh` inside each installed DPU
+The acceptance workflow uses `rshim/verify.sh` to compare the control plane’s
+published BFB digest with the repository pin. This checks publication only.
+It then connects to each installed DPU
 to check Ubuntu 24.04, 64 KiB pages, the virtio root disk, serial getty and
 vsock SSH. The vendor BMC has no vmctl guest shell or proxy job journal.
 DPU power cycling is outside the current board model. End-to-end validation

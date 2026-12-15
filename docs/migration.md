@@ -5,6 +5,20 @@ SPDX-License-Identifier: MIT
 
 # Migration plan
 
+## NICo local stock BFB and BMC
+
+Remove `NICO_LOCAL_BFB_MODE=repository` and `NICO_LOCAL_DPU_BMC=simulated`.
+Follow the [firmware and host prerequisites](../examples/nico-local/README.md)
+before rebuilding. Existing `nico-local-dpf/bmc-rshim` images are unused.
+Keep them if older labs still depend on them.
+
+The stock DPU BMC has no outbound network access or modeled DPU power
+connection. A Redfish reset does not prove that the DPU restarted. Full
+provisioning and forced restarts still need validation on this board.
+The host BMC continues to use the mock. Consumers that vendor
+`examples/nico-local/src/bmc-proxy` can retain their copy from `8090c355`
+until they migrate to the stock board and its firmware requirements.
+
 ## Constraint
 
 Keep core unchanged until people have migrated. Copy and validate examples here before any later proposal to remove their original versions. Do not create forwarding changes, deprecation edits, or CI dependencies in core during this phase.

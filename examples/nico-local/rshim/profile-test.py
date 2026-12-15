@@ -71,13 +71,28 @@ class StockProfileTest(unittest.TestCase):
             (example / 'output/stack.yaml').write_text('vms:\n' + ''.join(
                 f'  nico-local-dpf-host-{n}:\n' for n in range(1, 4)))
             fake_vm = root / 'vm'
-            fake_vm.write_text('#!/bin/sh\nprintf "%s\\n" "$*"\nexit 42\n')
+            (root / 'rshim').mkdir()
+            (root / 'rshim/stock-bfb.json').write_text(json.dumps({'sha256': 'a' * 64}))
+            fake_vm.write_text("""#!/bin/sh
+if [ "$2" = nico-local-dpf-nico ]; then
+    echo "sha256:$DIGEST"
+    echo "$DIGEST"
+    exit 0
+fi
+echo "$*"
+exit 42
+""")
             fake_vm.chmod(0o755)
             env = {k: v for k, v in os.environ.items()
                    if k not in ('example_dir', 'NICO_LOCAL_HOST_COUNT')}
-            result = subprocess.run(['bash', str(profile / 'verify.sh')], cwd=root,
-                                    env={**env, 'VM_BIN': str(fake_vm)},
-                                    text=True, capture_output=True)
+            def verify(digest):
+                return subprocess.run(['bash', str(profile / 'verify.sh')], cwd=root,
+                                      env={**env, 'VM_BIN': str(fake_vm), 'DIGEST': digest},
+                                      text=True, capture_output=True)
+            stale = verify('b' * 64)
+            self.assertEqual(stale.returncode, 1)
+            self.assertIn('does not match', stale.stderr)
+            result = verify('a' * 64)
             # Reach the managed guest operation and propagate its deliberate
             # failure, instead of failing on a missing caller shell variable.
             self.assertEqual(result.returncode, 42, result.stderr)
@@ -165,6 +180,32 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             site_agent = (example / 'output/control-plane-rshim/build/start-site-agent.sh').read_text()
             self.assertIn('rollout status statefulset/nico-rest-site-agent -n nico-rest --timeout=900s', site_agent)
             pxe = (example / 'output/control-plane-rshim/build/build-pxe-artifacts.sh').read_text()
+            patch = json.loads((example / 'output/control-plane-rshim/build/k8s/pxe-dpf-patch.json').read_text())
+            containers = patch['spec']['template']['spec']['initContainers']
+            init, = (c for c in containers if c['name'] == 'nico-local-pxe-artifacts')
+            shell, flag, script = init['command']
+            self.assertNotIn('dpu-qcow-imager.efi', script)
+            # Run the staged init checks with only the stock ARM64 payload.
+            for path in ('/forge-boot-artifacts', '/tftp', '/aarch64', '/dpu-image', '/host-image'):
+                script = re.sub(r'(?<=[ ="])' + path + r'(?=[/ ;])', str(repo) + path, script)
+            # Redirect absolute paths only, leaving shell variable suffixes intact.
+            assets = repo / 'aarch64'
+            assets.mkdir()
+            for name in ('qcow-imager.efi', 'ipxe.efi', 'scout.efi', 'scout.squashfs'):
+                (assets / name).write_text(name)
+            dpu = repo / 'dpu-image'
+            digest = 'a' * 64
+            layer = dpu / 'layers' / digest
+            layer.mkdir(parents=True)
+            (dpu / 'top-hash').write_text('sha256:' + digest)
+            (dpu / 'layer-sha256').write_text(digest)
+            (layer / 'disk.bfb').write_text('stock')
+            def run_init():
+                return subprocess.run([shell, flag, script], env=dict(os.environ, NICO_LOCAL_HOST_ARCH='aarch64'))
+            self.assertEqual(run_init().returncode, 0)
+            (repo / 'forge-boot-artifacts/blobs/internal/aarch64/qcow-imager.efi').unlink()
+            (assets / 'qcow-imager.efi').unlink()
+            self.assertNotEqual(run_init().returncode, 0)
             self.assertNotIn('qcow-dpu-extra', pxe)
             self.assertNotIn('dpu-qcow-imager.efi', pxe)
             self.assertIn('host-qcow-output/qcow-imager.efi', pxe)

@@ -4,6 +4,9 @@
 import importlib.util
 import os
 import struct
+import subprocess
+import tempfile
+import shutil
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -40,6 +43,18 @@ class StockBMCTest(unittest.TestCase):
             self.assertEqual(dpu['devices']['mctp-boot'], {'source': f'nico-mctp-{index}', 'port': 'boot'})
             self.assertNotIn('power_target', bmc)
         self.assertEqual(len(identifiers), 3)
+
+    def test_missing_flash_tools_fail_before_image_builds(self):
+        for missing in ('mkfs.jffs2', 'qemu-img'):
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as directory:
+                for name in ('dirname', 'awk', 'seq', 'mkfs.jffs2', 'qemu-img'):
+                    if name != missing:
+                        (Path(directory) / name).symlink_to(shutil.which(name) or '/bin/true')
+                result = subprocess.run(['/bin/bash', str(EXAMPLE / 'prepare.sh')],
+                                        env={'PATH': directory, 'NICO_LOCAL_DPU_BMC_FIRMWARE': 'fixture'},
+                                        text=True, capture_output=True)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn('requires ' + missing, result.stderr)
 
     def test_boot_environment_crc_and_mac(self):
         data = load('flash', 'prepare-stock-bmc.py').environment('02:00:00:01:00:01')

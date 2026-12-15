@@ -17,7 +17,19 @@ RShim and I²C target support, plus `mkfs.jffs2` and `qemu-img` on the build
 host. The stock BMC currently has no modeled power-control connection to the
 DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
 stock BMC to the stock DPU driver’s OS-up firmware call. This path requires
-Arm KVM and the ArmPlatform SDK from vmctl Core PR #379. Firmware inventory includes modeled
+Arm KVM and the ArmPlatform SDK. Build the installed `vm` from the pinned
+`deps/vmctl` revision (`c358830c` for this configuration).
+
+Obtain the BlueField-3 BF-26.04-8 BMC package (`bf3-bmc-fw.fwpkg`) from
+NVIDIA. The lab does not download it. Verify the input with
+`sha256sum "$NICO_LOCAL_DPU_BMC_FIRMWARE"` before preparation.
+
+| Input | Expected SHA-256 |
+| --- | --- |
+| Vendor package | `b6f4c7009afd049614ab8ac041ea9bdc8fa046117b2ab507b77b655dd6149bee` |
+| 64 MiB flash | `1bb372d9f5b58ec260abaabd5f5d4cb4630392e30fb955429b24402b1be5c01e` |
+
+Firmware inventory includes modeled
 values. Preparation verifies the firmware checksum. Remove any old
 `NICO_LOCAL_DPU_BMC=simulated` setting. An explicit `stock` is still accepted.
 Full provisioning and acceptance with vendor firmware remain unverified.
@@ -389,7 +401,7 @@ The control-plane bootstrap supplies factory and site-wide credentials for
 discovery. NICo may rotate BMC passwords during enrollment. The host BMC persists
 account changes in `/var/lib/vm-bmc-mock/accounts.json` across container and VM
 restarts. Host inventory checks use the lab defaults.
-set `NICO_LOCAL_BMC_USERNAME` and `NICO_LOCAL_BMC_PASSWORD` to the current
+Set `NICO_LOCAL_BMC_USERNAME` and `NICO_LOCAL_BMC_PASSWORD` to the current
 credentials when needed. Session creation validates those credentials; a
 successful GET alone does not establish authentication in the standalone mock.
 Rebuilding an image does not reset accounts in existing BMC VMs or NICo's
@@ -423,7 +435,7 @@ device directly on both fabric links, vendor DOCA OVS and the unchanged stock
 OVS CNI. Both the DPU OS and NICo agent use checksum-pinned vendor MFT
 4.34.1 Flint for firmware inventory; the device supplies its software release
 and persistent factory MAC through firmware registers. It retains the virtio bootstrap/OOB links. It uses 1 vCPU/8 GiB per host,
-8 vCPUs/12 GiB per DPU and 16 vCPUs/32 GiB for the control plane.
+8 vCPUs/16 GiB per DPU and 16 vCPUs/32 GiB for the control plane.
 
 On Spark, export the stock CNI, then use the normal build and provisioning flow:
 

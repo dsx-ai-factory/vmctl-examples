@@ -198,7 +198,15 @@ cp -a "$vendor_source/pxe/ipxe" "$work_dir/ipxe"
     packages = inputs['nico_local_go_source']['packages']
     packages.remove('library/dpu/build/cmd/firmware-installer')
     packages.remove('examples/nico-local/src/installer-media')
+    # The init container consumes the same artifacts as the staged builder.
+    patch_path = 'k8s/pxe-dpf-patch.json'
+    patch = json.loads((lab / patch_path).read_text())
+    containers = patch['spec']['template']['spec']['initContainers']
+    init, = (c for c in containers if c['name'] == 'nico-local-pxe-artifacts')
+    command = init['command']
+    command[-1] = replace_once(command[-1], ' dpu-qcow-imager.efi ', ' ')
     refresh(lab, example / 'output/control-plane-rshim/build', {
+        patch_path: json.dumps(patch, indent=2) + '\n',
         'build-go-tools.sh': tools,
         'build-inputs.json': json.dumps(inputs, indent=2) + '\n',
         'provision.sh': provision,

@@ -24,6 +24,12 @@ if [ "${NICO_LOCAL_DPU_BMC:-stock}" != stock ]; then
   exit 2
 fi
 : "${NICO_LOCAL_DPU_BMC_FIRMWARE:?Set the path to the BF-26.04-8 firmware package or flash}"
+for tool in mkfs.jffs2 qemu-img; do
+  command -v "$tool" >/dev/null || {
+    echo "Stock DPU BMC preparation requires $tool" >&2
+    exit 1
+  }
+done
 : "${NICO_LOCAL_OVS_CNI_ARTIFACTS:?Set the directory produced by cni-image/export-stock.sh}"
 for file in cni-image.tar.gz cni-image.id cni-image.ref; do
   [[ -s $NICO_LOCAL_OVS_CNI_ARTIFACTS/$file ]] || {
@@ -224,7 +230,7 @@ build_images() (
     build_native_image \
       -t nico-local-dpf/control-plane:latest "$lab_build"
   # BMC payloads are staged inside its build context as well.
-  PKR_VAR_nico_bmc_arch="$NICO_LOCAL_HOST_ARCH" PKR_VAR_nico_version="$nico_revision" \
+  PKR_VAR_nico_bmc_arch="$NICO_LOCAL_HOST_ARCH" \
     build_native_image -t "$example_bmc_tag" "$example_bmc_build"
   PKR_VAR_nico_host_arch="$NICO_LOCAL_HOST_ARCH" \
     PKR_VAR_nico_bmc_arch="$NICO_LOCAL_HOST_ARCH" PKR_VAR_nico_version="$nico_revision" \
