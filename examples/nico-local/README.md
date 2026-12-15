@@ -18,7 +18,7 @@ host. The stock BMC currently has no modeled power-control connection to the
 DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
 stock BMC to the stock DPU driver’s OS-up firmware call. This path requires
 Arm KVM and the ArmPlatform SDK. Build the installed `vm` from the pinned
-`deps/vmctl` revision (`c358830c` for this configuration).
+`deps/vmctl` revision (`a6b5562e` for this configuration).
 
 Obtain the BlueField-3 BF-26.04-8 BMC package (`bf3-bmc-fw.fwpkg`) from
 NVIDIA. The lab does not download it. Verify the input with
