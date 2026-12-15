@@ -87,6 +87,7 @@ Before=cloud-init-local.service network-pre.target dpu-agent.service
 [Service]
 Type=oneshot
 ExecStart=/usr/local/libexec/rshim-platform-network
+ExecStartPost=/usr/sbin/devlink dev param set pci/0000:03:00.0 name esw_multiport value true cmode runtime
 RemainAfterExit=yes
 [Install]
 WantedBy=sysinit.target

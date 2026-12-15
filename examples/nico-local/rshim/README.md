@@ -12,6 +12,12 @@ requires native ARM64 KVM, the merged core RShim implementation, and the
 startup/recovery fixes in [vmctl PR #284](https://github.com/NVIDIA-dev/vmctl/pull/284).
 The direct core dependency pins that fix for validation.
 
+The stock profile requires the mlx5 shared forwarding database support from
+[vmctl-library #100](https://github.com/NVIDIA-dev/vmctl-library/pull/100).
+After both physical functions enter switchdev mode, the network service enables
+`esw_multiport` on the primary function. The setting applies to both ports.
+A failed activation fails the service before the DPU agent starts.
+
 The stock profile experimentally limits each NICo site-agent worker to two
 concurrent Temporal activities. This limits inventory pressure on Core while
 preserving its admission control; it also limits other site-agent activities.

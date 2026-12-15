@@ -468,6 +468,11 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
                 installed = root / destination.lstrip('/')
                 self.assertEqual(installed.read_bytes(), source.read_bytes())
                 self.assertEqual(installed.stat().st_mode & 0o777, mode)
+        unit = files['/etc/systemd/system/rshim-platform-network.service']
+        self.assertEqual([line for line in unit.splitlines() if line.startswith('ExecStart')], [
+            'ExecStart=/usr/local/libexec/rshim-platform-network',
+            'ExecStartPost=/usr/sbin/devlink dev param set pci/0000:03:00.0 name esw_multiport value true cmode runtime',
+        ])
         network = yaml.safe_load(files['/etc/netplan/40-vmctl-platform.yaml'])['network']['ethernets']
         by_mac = {nic['match']['macaddress']: nic for nic in network.values()
                   if 'macaddress' in nic['match']}
