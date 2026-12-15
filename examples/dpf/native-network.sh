@@ -35,6 +35,22 @@ prepare_steering() {
   fi
 }
 
+physical_uplink() {
+  uplink=
+  for path in "$1"/*; do
+    [ -e "$path/phys_port_name" ] || continue
+    # Older PFs each report p0. Paired PFs report their own port index.
+    case $(cat "$path/phys_port_name" 2>/dev/null) in
+      p0|"p$2")
+        [ -z "$uplink" ] || fail "multiple physical uplinks in $1"
+        uplink=${path##*/}
+        ;;
+    esac
+  done
+  [ -n "$uplink" ] || fail "no physical uplink in $1 for port $2"
+  printf '%s\n' "$uplink"
+}
+
 rename_link() {
   current=$1 target=$2
   if [ "$current" != "$target" ]; then
@@ -56,17 +72,7 @@ for port in 0 1; do
   pci=0000:03:00.$port
   test "$(basename "$(readlink -f /sys/bus/pci/devices/$pci/driver)")" = mlx5_core
   prepare_steering
-  uplink=
-  for path in /sys/bus/pci/devices/$pci/net/*; do
-    [ -e "$path" ] || continue
-    # Both emulated PFs currently report physical port 0. Representors have
-    # different phys_port_name values and must never inherit uplink names.
-    if [ "$(cat "$path/phys_port_name")" = p0 ]; then
-      test -z "$uplink"
-      uplink=$(basename "$path")
-    fi
-  done
-  test -n "$uplink"
+  uplink=$(physical_uplink "/sys/bus/pci/devices/$pci/net" "$port")
   rename_link "$uplink" p$port
   if [ "$eswitch_mode" = legacy ]; then
     devlink dev eswitch set pci/$pci mode switchdev
