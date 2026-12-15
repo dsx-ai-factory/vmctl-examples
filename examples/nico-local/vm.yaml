@@ -423,6 +423,8 @@ vms:
     env:
       BMC_HARDWARE_PROFILE:
         value: hpe_proliant_dl380a_gen11
+      BMC_HPE_ILO5_LEGACY_GRACEFUL_RESTART:
+        value: "true"
       BMC_DPU_COUNT:
         value: "1"
 
@@ -555,6 +557,8 @@ vms:
     env:
       BMC_HARDWARE_PROFILE:
         value: hpe_proliant_dl380a_gen11
+      BMC_HPE_ILO5_LEGACY_GRACEFUL_RESTART:
+        value: "true"
       BMC_DPU_COUNT:
         value: "1"
 
