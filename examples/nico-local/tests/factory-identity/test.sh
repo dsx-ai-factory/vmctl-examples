@@ -8,10 +8,7 @@ python3 - "$example_dir" "$repo_root" <<'PYTHON'
 from pathlib import Path
 import sys
 example, repo = map(Path, sys.argv[1:])
-recipe = (example / 'dpu/build/Image.pkr.hcl').read_text()
-assert 'native-v1' in recipe
-assert 'remove-software-stack' not in recipe
-assert '/run/udev/nico-local/factory-mac' not in recipe
+assert not (example / 'dpu/build/Image.pkr.hcl').exists()
 container = (repo / 'library/nico/images/build/arm64-services.Dockerfile').read_text()
 assert 'FROM mft-runtime AS dpu-agent' in container
 assert 'mft_4.34.1-25_arm64.deb' in container
@@ -21,4 +18,4 @@ for name in ['images/build', 'images-arm64/build']:
     assert 'nico_local_flint_binary' not in (repo / 'library/nico' / name / 'Image.pkr.hcl').read_text()
 assert 'build_binary arm64 flint' not in (example / 'prepare.sh').read_text()
 PYTHON
-echo 'DPU OS and NICo agent select vendor MFT without a synthetic factory-identity file'
+echo 'NICo agent selects vendor MFT without a synthetic factory-identity file'

@@ -197,10 +197,6 @@ class AdminGatewayTest(unittest.TestCase):
                     self.assertNotIn(ip, admin)
                     self.assertNotIn(ip, oob)
         self.assertEqual(env['NICO_SITE_PXE_VIP'], '192.168.51.201')
-        image = (EXAMPLE / 'dpu/build/Image.pkr.hcl').read_text()
-        self.assertIn("NICO_BOOTSTRAP_SERVICE_CIDR='192.168.51.0/24'", image)
-        self.assertIn("NICO_BOOTSTRAP_SERVICE_GATEWAY='192.168.50.250'", image)
-
 
 
 if __name__ == '__main__':

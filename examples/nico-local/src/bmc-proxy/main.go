@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -28,20 +27,13 @@ import (
 )
 
 const (
-	ndfPath               = "/redfish/v1/Chassis/Card1/NetworkAdapters/NvidiaNetworkAdapter/NetworkDeviceFunctions/eth0f0"
-	systemPath            = "/redfish/v1/Systems/Bluefield"
-	simpleUpdatePath      = "/redfish/v1/UpdateService/Actions/UpdateService.SimpleUpdate"
-	configMediaInsertPath = systemPath + "/VirtualMedia/ConfigCd/Actions/VirtualMedia.InsertMedia"
-	configMediaPath       = systemPath + "/VirtualMedia/ConfigCd"
-	mediaBootPath         = configMediaPath + "/Actions/Oem/VM.BootOnce"
-	installTaskPath       = "/redfish/v1/TaskService/Tasks/nico-dpf-install"
-	dpfOSTarget           = "redfish/v1/UpdateService/FirmwareInventory/DPU_OS"
-	dpfBFBRegistry        = "192.168.50.250:30085"
-	maxSimpleUpdateBytes  = 64 * 1024
-	maxBFCfgBytes         = 128 * 1024
-	provisioningPath      = "/provisioning/"
-	dpfConfigHeader       = `cat << \EOF > /mnt/etc/cloud/cloud.cfg.d/dpf.cfg`
-	dpfUserdataHeader     = `cat << \EOF > /mnt/var/lib/cloud/seed/nocloud-net/user-data`
+	ndfPath              = "/redfish/v1/Chassis/Card1/NetworkAdapters/NvidiaNetworkAdapter/NetworkDeviceFunctions/eth0f0"
+	systemPath           = "/redfish/v1/Systems/Bluefield"
+	simpleUpdatePath     = "/redfish/v1/UpdateService/Actions/UpdateService.SimpleUpdate"
+	installTaskPath      = "/redfish/v1/TaskService/Tasks/nico-dpf-install"
+	dpfOSTarget          = "redfish/v1/UpdateService/FirmwareInventory/DPU_OS"
+	dpfBFBRegistry       = "192.168.50.250:30085"
+	maxSimpleUpdateBytes = 64 * 1024
 )
 
 var responseHeaders = []string{
@@ -52,11 +44,8 @@ var responseHeaders = []string{
 }
 
 type instance struct {
-	listenAddress   string
-	mediaAddress    string
-	statusInterface string
-	pfMAC           string
-	dpuMAC          string
+	listenAddress string
+	pfMAC         string
 }
 
 func instanceFor(value string) (instance, error) {
@@ -69,19 +58,13 @@ func instanceFor(value string) (instance, error) {
 	}
 	return instance{
 		listenAddress: ":443",
-		mediaAddress:  "127.0.0.1:18543",
 		pfMAC:         fmt.Sprintf("02:00:00:%02x:00:02", number),
-		dpuMAC:        fmt.Sprintf("02:00:00:%02x:00:03", number),
 	}, nil
 }
-
-type statusResolver func(string, string) (string, error)
 
 type proxy struct {
 	instance  instance
 	client    *http.Client
-	resolve   statusResolver
-	media     *mediaStore
 	rshim     *rshimInstaller
 	installMu sync.Mutex
 }
@@ -99,14 +82,13 @@ func main() {
 }
 
 func run(args []string) error {
-	if len(args) != 4 {
-		return errors.New("usage: bmc-proxy INSTANCE INTERFACE CERT KEY")
+	if len(args) != 3 {
+		return errors.New("usage: bmc-proxy INSTANCE CERT KEY")
 	}
 	selected, err := instanceFor(args[0])
 	if err != nil {
 		return err
 	}
-	selected.statusInterface = args[1]
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil // Lab endpoints are reached directly, including scoped IPv6.
 	transport.TLSClientConfig = &tls.Config{
@@ -116,26 +98,16 @@ func run(args []string) error {
 	handler := &proxy{
 		instance: selected,
 		client:   &http.Client{Transport: transport, Timeout: 120 * time.Second},
-		resolve:  statusAddress,
-		media:    &mediaStore{root: filepath.Join("/var/lib/nico-local/dpf-media", args[0]), template: "/usr/share/nico-local/boot-artifacts/dpu-installer-template.img"},
 	}
-	if _, err := handler.media.accepted(); err != nil {
+	pin, err := os.ReadFile("/usr/share/nico-local/rshim/stock-bfb.json")
+	if err != nil {
+		return fmt.Errorf("read stock BFB pin: %w", err)
+	}
+	handler.rshim, err = newRshimInstaller(filepath.Join("/var/lib/nico-local/rshim", args[0]), pin, handler.client)
+	if err != nil {
 		return err
 	}
-	if mode := os.Getenv("NICO_LOCAL_BFB_MODE"); mode != "" {
-		if mode != "stock-rshim" {
-			return fmt.Errorf("unsupported NICO_LOCAL_BFB_MODE %q", mode)
-		}
-		pin, err := os.ReadFile("/usr/share/nico-local/rshim/stock-bfb.json")
-		if err != nil {
-			return fmt.Errorf("read stock BFB pin: %w", err)
-		}
-		handler.rshim, err = newRshimInstaller(filepath.Join("/var/lib/nico-local/rshim", args[0]), pin, handler.client)
-		if err != nil {
-			return err
-		}
-		defer handler.rshim.close()
-	}
+	defer handler.rshim.close()
 	redfishServer := &http.Server{
 		Addr:              selected.listenAddress,
 		Handler:           handler,
@@ -145,36 +117,7 @@ func run(args []string) error {
 		IdleTimeout:       30 * time.Second,
 		TLSConfig:         &tls.Config{MinVersion: tls.VersionTLS12},
 	}
-	mediaServer := &http.Server{
-		Addr:              selected.mediaAddress,
-		Handler:           handler.media,
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       30 * time.Second,
-	}
-	redfishListener, err := net.Listen("tcp", selected.listenAddress)
-	if err != nil {
-		return fmt.Errorf("listen for Redfish compatibility requests: %w", err)
-	}
-	mediaListener, err := net.Listen("tcp", selected.mediaAddress)
-	if err != nil {
-		if closeErr := redfishListener.Close(); closeErr != nil {
-			err = errors.Join(err, fmt.Errorf("close Redfish listener: %w", closeErr))
-		}
-		return fmt.Errorf("listen for DPF provisioning media requests: %w", err)
-	}
-	failures := make(chan error, 2)
-	go func() {
-		failures <- normalizeServeError("serve Redfish compatibility endpoint", redfishServer.ServeTLS(redfishListener, args[2], args[3]))
-	}()
-	go func() {
-		failures <- normalizeServeError("serve DPF provisioning media", mediaServer.Serve(mediaListener))
-	}()
-	serveErr := <-failures
-	closeErr := errors.Join(redfishServer.Close(), mediaServer.Close())
-	otherErr := <-failures
-	return errors.Join(serveErr, otherErr, closeErr)
+	return normalizeServeError("serve Redfish compatibility endpoint", redfishServer.ListenAndServeTLS(args[1], args[2]))
 }
 
 func normalizeServeError(operation string, err error) error {
@@ -194,10 +137,7 @@ func (p *proxy) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) error {
 	requestPath := request.URL.Path
 	if request.Method == http.MethodGet && requestPath == installTaskPath {
-		status, err := p.installStatus(request.Context())
-		if err != nil {
-			return err
-		}
+		status := p.rshim.status()
 		if status.RequestID == "" {
 			http.NotFound(response, request)
 			return nil
@@ -234,46 +174,22 @@ func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) e
 		if selected {
 			p.installMu.Lock()
 			defer p.installMu.Unlock()
-			if p.rshim != nil {
-				// The backend handles installation itself, so retain the BMC's
-				// credential check before downloading or writing any boot data.
-				var system map[string]any
-				if err := p.mediaCall(request.Context(), upstream, request.Header, http.MethodGet, systemPath, nil, &system); err != nil {
-					return fmt.Errorf("authorize RShim installation through the BMC: %w", err)
-				}
-				config, err := p.fetchProvisioningConfig(request.Context(), selection)
-				if err != nil {
-					return err
-				}
-				status, err := p.rshim.start(selection, config)
-				if err != nil {
-					return err
-				}
-				response.Header().Set("Location", installTaskPath)
-				return writeJSON(response, http.StatusAccepted, installTask(status))
+			// The backend handles installation itself, so retain the BMC's
+			// credential check before downloading or writing any boot data.
+			var system map[string]any
+			if err := p.mediaCall(request.Context(), upstream, request.Header, http.MethodGet, systemPath, nil, &system); err != nil {
+				return fmt.Errorf("authorize RShim installation through the BMC: %w", err)
 			}
-			mediaURL, err := p.prepareProvisioningMedia(request.Context(), selection)
+			config, err := p.fetchProvisioningConfig(request.Context(), selection)
 			if err != nil {
 				return err
 			}
-			if err := p.insertConfigMedia(request.Context(), upstream, request.Header, mediaURL); err != nil {
-				return err
-			}
-			if err := p.selectDPUInstaller(request.Context(), upstream, request.Header, mediaURL); err != nil {
-				return err
-			}
-			selected, found, err := installermedia.ReadRequest(filepath.Join(p.media.root, filepath.Base(mediaURL)))
+			status, err := p.rshim.start(selection, config)
 			if err != nil {
-				return err
-			}
-			if !found {
-				return errors.New("accepted installer medium has no request identity")
-			}
-			if err := p.media.markAccepted(selected.ID); err != nil {
 				return err
 			}
 			response.Header().Set("Location", installTaskPath)
-			return writeJSON(response, http.StatusAccepted, installTask(installermedia.Status{RequestID: selected.ID, Phase: "waiting"}))
+			return writeJSON(response, http.StatusAccepted, installTask(status))
 		}
 	}
 
@@ -295,10 +211,7 @@ func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) e
 		if err := json.Unmarshal(body, &system); err != nil {
 			return fmt.Errorf("decode virtual BMC system inventory: %w", err)
 		}
-		status, err := p.installStatus(request.Context())
-		if err != nil {
-			return err
-		}
+		status := p.rshim.status()
 		bootState := "OsStarting"
 		if status.Phase == "booted" {
 			bootState = "OsIsRunning"
@@ -342,18 +255,6 @@ func installTask(status installermedia.Status) map[string]any {
 	}
 }
 
-func (p *proxy) prepareProvisioningMedia(ctx context.Context, selection dpfSelection) (string, error) {
-	config, err := p.fetchProvisioningConfig(ctx, selection)
-	if err != nil {
-		return "", err
-	}
-	path, err := p.media.prepare(selection, config)
-	if err != nil {
-		return "", err
-	}
-	return "http://" + p.instance.mediaAddress + path, nil
-}
-
 func (p *proxy) fetchProvisioningConfig(ctx context.Context, selection dpfSelection) ([]byte, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, selection.configURL, nil)
 	if err != nil {
@@ -371,10 +272,7 @@ func (p *proxy) fetchProvisioningConfig(ctx context.Context, selection dpfSelect
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		return nil, fmt.Errorf("fetch DPF bf.cfg: registry returned %s", response.Status)
 	}
-	limit := maxBFCfgBytes
-	if p.rshim != nil {
-		limit = maxRshimConfigBytes
-	}
+	const limit = maxRshimConfigBytes
 	config, err := io.ReadAll(io.LimitReader(response.Body, int64(limit)+1))
 	if err != nil {
 		return nil, fmt.Errorf("read DPF bf.cfg: %w", err)
@@ -420,63 +318,6 @@ func (p *proxy) upstreamURL(ctx context.Context, requestURI string) (*url.URL, e
 		return nil, fmt.Errorf("resolve virtual BMC endpoint: %w", err)
 	}
 	return upstream, nil
-}
-
-func (p *proxy) insertConfigMedia(ctx context.Context, upstream *url.URL, headers http.Header, configURL string) error {
-	body, err := json.Marshal(map[string]any{
-		"Image": configURL, "Inserted": true, "WriteProtected": true,
-	})
-	if err != nil {
-		return fmt.Errorf("encode ConfigCd request: %w", err)
-	}
-	mediaURL := *upstream
-	mediaURL.Path = configMediaInsertPath
-	mediaURL.RawQuery = ""
-	response, err := p.do(ctx, http.MethodPost, &mediaURL, headers, body)
-	if err != nil {
-		return fmt.Errorf("insert DPF configuration media: %w", err)
-	}
-	defer func() {
-		if closeErr := response.Body.Close(); closeErr != nil {
-			log.Printf("bmc-proxy: close ConfigCd response: %v", closeErr)
-		}
-	}()
-	if _, err := io.Copy(io.Discard, response.Body); err != nil {
-		return fmt.Errorf("read ConfigCd response: %w", err)
-	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("insert DPF configuration media: virtual BMC returned %s", response.Status)
-	}
-	return nil
-}
-
-// The OEM action binds the exact image URL and inserted ID, selects that medium,
-// and starts/resets the target without reapplying legacy disk/network overrides.
-func (p *proxy) selectDPUInstaller(ctx context.Context, upstream *url.URL, headers http.Header, imageURL string) error {
-	var media struct {
-		Image          string
-		Inserted       bool
-		WriteProtected bool
-		Oem            struct{ VM struct{ MediaId string } }
-	}
-	if err := p.mediaCall(ctx, upstream, headers, http.MethodGet, configMediaPath, nil, &media); err != nil {
-		return err
-	}
-	if !media.Inserted || !media.WriteProtected || media.Image != imageURL || media.Oem.VM.MediaId == "" {
-		return errors.New("virtual BMC did not acknowledge the exact inserted read-only installer medium")
-	}
-	var accepted struct {
-		Image   string
-		MediaId string
-	}
-	if err := p.mediaCall(ctx, upstream, headers, http.MethodPost, mediaBootPath,
-		map[string]string{"Image": imageURL, "MediaId": media.Oem.VM.MediaId}, &accepted); err != nil {
-		return err
-	}
-	if accepted.Image != imageURL || accepted.MediaId != media.Oem.VM.MediaId {
-		return errors.New("virtual BMC did not acknowledge the exact media boot identity")
-	}
-	return nil
 }
 
 func (p *proxy) mediaCall(ctx context.Context, upstream *url.URL, headers http.Header, method, path string, input, output any) (result error) {
@@ -655,18 +496,4 @@ func safeRelativePath(path string) bool {
 		}
 	}
 	return true
-}
-
-// statusAddress uses the DPU's explicitly configured EUI-64 link-local address.
-// It needs neither a DHCP lease lookup nor a populated control-plane ARP table.
-func statusAddress(targetMAC, networkInterface string) (string, error) {
-	mac, err := net.ParseMAC(targetMAC)
-	if err != nil {
-		return "", fmt.Errorf("parse DPU status MAC: %w", err)
-	}
-	if len(mac) != 6 || networkInterface == "" {
-		return "", errors.New("DPU status requires a six-byte MAC and network interface")
-	}
-	address := net.IP{0xfe, 0x80, 0, 0, 0, 0, 0, 0, mac[0] ^ 2, mac[1], mac[2], 0xff, 0xfe, mac[3], mac[4], mac[5]}
-	return address.String() + "%" + networkInterface, nil
 }

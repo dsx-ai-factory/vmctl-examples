@@ -46,7 +46,7 @@ This PR copies the selected source trees without changing their behavior. The se
 
 ## Native DPU consumption
 
-The NICo-local and DPF DPU children now contain only site defaults, a hook into the library-owned first-boot implementation, and lab debug policy. Kubernetes, DOCA OVS, firmware/hardware services, and native networking are built by `library/dpu`. Child recipes require `/usr/share/vm/dpu-runtime` to contain `native-v1`; rebuild that parent before building children. The old cleanup scripts and duplicated runtime assets are removed.
+NICo-local uses the stock NVIDIA BFB over RShim. Remove the old `NICO_LOCAL_BFB_MODE=repository` setting. The lab builds a blank target disk and installs the bundle during provisioning.
 
 DPF no longer compiles/replaces Scout or DPU firmware/hardware binaries in its child build. Its installer-media/BMC artifact tooling remains separate. Runtime-specific regression tests moved to library; example tests retain topology, parent-contract, flavor, and bootstrap-consumption checks. Shared runtime now includes the NICo-local RDMA namespace setup and IPv6-capable firmware status path. No stack schema fields change.
 

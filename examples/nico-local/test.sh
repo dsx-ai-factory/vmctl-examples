@@ -32,9 +32,7 @@ VM_BIN="$VM_BIN" \
 KUBECTL_BIN="$example_dir/guest-kubectl.sh" KUBECONFIG=/dev/null \
   "$example_dir/verify.sh"
 VM_BIN="$VM_BIN" "$example_dir/verify-firmware.sh"
-if [ "${NICO_LOCAL_BFB_MODE:-repository}" = stock-rshim ]; then
-  VM_BIN="$VM_BIN" "$example_dir/rshim/verify.sh"
-fi
+VM_BIN="$VM_BIN" "$example_dir/rshim/verify.sh"
 VM_BIN="$VM_BIN" "$example_dir/verify-dpf.sh"
 VM_BIN="$VM_BIN" "$example_dir/verify-flint.sh"
 VM_BIN="$VM_BIN" "$example_dir/verify-power-control.sh" 1 dpu

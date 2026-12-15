@@ -15,4 +15,4 @@ site_root_publish_line=$(grep -Fn \
   exit 1
 }
 
-grep -Fq native-v1 "$example_dir/dpu/build/Image.pkr.hcl"
+grep -Fq stock-bfb.py "$example_dir/prepare.sh"

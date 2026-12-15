@@ -21,7 +21,7 @@ def load(name, file):
 
 class StockBMCTest(unittest.TestCase):
     def test_unique_inventory_and_usb_bindings(self):
-        stack = load('renderer', 'render-stack.py').render(3, native_arm=True, stock_bfb=True)
+        stack = load('renderer', 'render-stack.py').render(3)
         load('stock_topology', 'stock-bmc-topology.py').apply(
             stack, 3, EXAMPLE.parents[1], {'uefi': 'uefi-test', 'bsp': 'bsp-test'})
         identifiers = set()
@@ -54,13 +54,13 @@ class StockBMCTest(unittest.TestCase):
             load('flash', 'prepare-stock-bmc.py').firmware_bytes(__file__)
 
     def test_renderer_requires_stock_bfb(self):
-        with mock.patch.dict(os.environ, {'NICO_LOCAL_DPU_BMC': 'stock'}):
-            with self.assertRaisesRegex(ValueError, 'requires NICO_LOCAL_BFB_MODE'):
-                load('renderer', 'render-stack.py').render(1, native_arm=True, stock_bfb=False)
+        with mock.patch.dict(os.environ, {'NICO_LOCAL_BFB_MODE': 'repository'}):
+            with self.assertRaisesRegex(ValueError, 'stock RShim'):
+                load('renderer', 'render-stack.py').render(1)
 
     def test_renderer_selects_stock_bmc(self):
         with mock.patch.dict(os.environ, {'NICO_LOCAL_DPU_BMC': 'stock'}):
-            stack = load('renderer', 'render-stack.py').render(1, native_arm=True, stock_bfb=True)
+            stack = load('renderer', 'render-stack.py').render(1)
         self.assertEqual(stack['vms']['nico-local-dpf-dpu-bmc-1']['board']['type'], 'bluefield3-bmc')
         self.assertIn('bluefield-fru-1', stack['devices'])
 

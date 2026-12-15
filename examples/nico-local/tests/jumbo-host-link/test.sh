@@ -30,5 +30,5 @@ awk '
   }
   END {exit !(count==3 && !bad)}
 ' "$example_dir/vm.yaml"
-grep -Fq native-v1 "$example_dir/dpu/build/Image.pkr.hcl"
+grep -Fq stock-bfb.py "$example_dir/prepare.sh"
 echo 'Jumbo-capable modeled host wires; existing uplink capacity and management MTUs preserved'

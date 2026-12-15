@@ -78,8 +78,7 @@ class GoSource(unittest.TestCase):
     def test_guest_recipes_compile_runtime_and_installer_architectures(self):
         recipes = {
             'examples/nico-local/host-os/build': {'tenant-bgp': 'native'},
-            'examples/nico-local/bmc/build': {'bmc-proxy': 'native',
-                'firmware-installer':'arm64', 'installer-media':'native'},
+            'examples/nico-local/bmc/build': {'bmc-proxy': 'native'},
             'library/nico/lab/build': {'dhcp-relay':'native', 'registry-proxy':'native',
                 'installer-media':'native', 'host-firmware-installer':'arm64',
                 'firmware-installer':'arm64', 'nico-local-tftpd':'native', 'nico-local-oci-append':'native'},

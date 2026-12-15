@@ -332,18 +332,14 @@ func TestRshimFailedJournalWriteDoesNotAcceptRetry(t *testing.T) {
 	}
 }
 
-func TestProvisioningConfigLimitsByBackend(t *testing.T) {
+func TestProvisioningConfigLimits(t *testing.T) {
 	for _, test := range []struct {
 		name     string
-		rshim    bool
 		size     int
 		accepted bool
 	}{
-		{"legacy bound", false, maxBFCfgBytes, true},
-		{"legacy oversize", false, maxBFCfgBytes + 1, false},
-		{"stock platform config", true, maxBFCfgBytes + 1, true},
-		{"stock bound", true, maxRshimConfigBytes, true},
-		{"stock oversize", true, maxRshimConfigBytes + 1, false},
+		{"stock bound", maxRshimConfigBytes, true},
+		{"stock oversize", maxRshimConfigBytes + 1, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -351,9 +347,6 @@ func TestProvisioningConfigLimitsByBackend(t *testing.T) {
 			}))
 			defer server.Close()
 			p := &proxy{client: http.DefaultClient}
-			if test.rshim {
-				p.rshim = &rshimInstaller{}
-			}
 			config, err := p.fetchProvisioningConfig(context.Background(), dpfSelection{configURL: server.URL})
 			if (err == nil) != test.accepted || (err == nil && len(config) != test.size) {
 				t.Fatalf("length=%d error=%v", len(config), err)
@@ -366,7 +359,7 @@ func TestRshimSimpleUpdateUsesVendorInstallerAndBMCAuthentication(t *testing.T) 
 	for _, authorized := range []bool{false, true} {
 		t.Run(fmt.Sprint(authorized), func(t *testing.T) {
 			r := rshimTestInstaller(t, "vendor bytes")
-			p := &proxy{rshim: r, instance: instance{mediaAddress: "127.0.0.1:18543"}}
+			p := &proxy{rshim: r}
 			var called bool
 			r.run = func(context.Context, string, string, string) error { called = true; return nil }
 			p.client = &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {

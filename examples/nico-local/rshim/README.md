@@ -5,9 +5,8 @@ SPDX-License-Identifier: MIT
 
 # NICo with a stock BFB
 
-Set `NICO_LOCAL_BFB_MODE=stock-rshim` to replace the repository-built DPU OS
-bundle with the checksum-pinned [NVIDIA BFB](../../rshim/stock-bfb.json).
-The default `repository` mode retains the existing workflow. This profile
+NICo provisions each DPU with the checksum-pinned
+[NVIDIA BFB](../../rshim/stock-bfb.json) over RShim. The lab
 requires native ARM64 KVM, the merged core RShim implementation, and the
 startup/recovery fixes in [vmctl PR #284](https://github.com/NVIDIA-dev/vmctl/pull/284).
 The direct core dependency pins that fix for validation.
@@ -64,8 +63,7 @@ firmware flashing is disabled. Firmware-inventory checks still describe the
 modeled BMC contract; they do not prove that a physical firmware image ran.
 The stock profile takes its modeled UEFI and BSP versions from the BFB's
 declared inventory, recorded alongside its checksum in `stock-bfb.json`.
-The repository image keeps its separate firmware tuple. `verify-firmware.sh`
-selects the expected tuple from the rendered stack's BMC image.
+`verify-firmware.sh` checks the reported versions against that same pin.
 The platform setup is compressed in the flavor to fit DPF's 128 KiB `bf.cfg`
 limit. The installation hook decompresses it with the installed Ubuntu's
 `gzip`, because the BFB installer initramfs does not provide that command.
@@ -78,11 +76,10 @@ git submodule update --init --recursive
 ./source-workspace bash
 bash library/nico/lab/build/cni-image/export-stock.sh /absolute/path/cni-artifacts
 export NICO_LOCAL_OVS_CNI_ARTIFACTS=/absolute/path/cni-artifacts
-export NICO_LOCAL_BFB_MODE=stock-rshim
 bash examples/nico-local/test.sh
 ```
 
-The three-host stack uses 16 GiB per DPU in this mode. Generated image contexts
+The three-host stack uses 16 GiB per DPU. Generated image contexts
 live under `examples/nico-local/output/`; source and public-key inputs are
 staged before image construction. The managed public key and vsock SSH bridge
 keep `vm shell` available after the BFB replaces the disk. No private key is

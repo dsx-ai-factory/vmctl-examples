@@ -3,9 +3,7 @@
     "path": "inputs/go-source",
     "kind": "go-source",
     "packages": [
-      "examples/nico-local/src/bmc-proxy",
-      "library/dpu/build/cmd/firmware-installer",
-      "examples/nico-local/src/installer-media"
+      "examples/nico-local/src/bmc-proxy"
     ]
   }
 }

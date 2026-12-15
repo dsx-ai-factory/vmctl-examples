@@ -304,3 +304,19 @@ func runBFBInstall(ctx context.Context, image, config, logPath string) (result e
 	}
 	return nil
 }
+
+func syncDirectory(path string) (result error) {
+	directory, err := os.Open(path) // #nosec G304 -- The caller supplies the private installer-store directory for fsync, not an HTTP request path.
+	if err != nil {
+		return fmt.Errorf("open installer store for synchronization: %w", err)
+	}
+	defer func() {
+		if err := directory.Close(); err != nil {
+			result = errors.Join(result, fmt.Errorf("close installer store: %w", err))
+		}
+	}()
+	if err := directory.Sync(); err != nil {
+		return fmt.Errorf("synchronize installer store: %w", err)
+	}
+	return nil
+}

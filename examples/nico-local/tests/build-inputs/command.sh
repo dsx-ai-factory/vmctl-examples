@@ -5,19 +5,10 @@
 set -euo pipefail
 case "$(basename "$0")" in
   require-library-kvm.sh) exit 0 ;;
-  build-inputs.sh)
-    if [[ $0 == */library/dpu/build-inputs.sh ]]; then
-      inputs=$(dirname "$0")/build/inputs
-      mkdir -p "$inputs"
-      printf '%040d\n' 0 >"$inputs/nico-revision"
-      for workspace in "${NICO_LOCAL_INPUT_DIR:-$TMPDIR}"/nico-dpf-inputs.*; do
-        printf 'workspace:%s\n' "$workspace" >>"$TEST_LOG"
-      done
-      [[ $TEST_SCENARIO != source-failure ]] || exit 42
-      if [[ $TEST_SCENARIO == signal ]]; then kill -TERM "$PPID"; exit 0; fi
-    fi
-    exit 0 ;;
-
+  build-inputs.sh|build.sh) exit 0 ;;
+  resolve-revision.sh)
+    printf '%040d\n' 0
+    ;;
   build-rom.sh)
     printf 'rom:built\n' >>"$TEST_LOG"
     if [[ $TEST_SCENARIO == rom-failure ]]; then
@@ -29,7 +20,11 @@ case "$(basename "$0")" in
     echo 'unexpected host Go compilation' >&2
     exit 99 ;;
   vm)
-    if [[ $1 == image && $2 == export ]]; then
+    if [[ $1 == devices && $2 == build ]]; then
+      printf 'workspace:%s\n' "${NICO_LOCAL_INPUT_DIR:-$TMPDIR}"/nico-dpf-inputs.* >>"$TEST_LOG"
+      [[ $TEST_SCENARIO != source-failure ]] || exit 42
+      if [[ $TEST_SCENARIO == signal ]]; then kill -TERM "$PPID"; fi
+    elif [[ $1 == image && $2 == export ]]; then
       [[ ${@: -2:1} == --output && ! -e ${!#} ]]
       [[ $TEST_SCENARIO != export-failure ]] || exit 43
       printf 'archive\n' >"${!#}"
@@ -49,23 +44,10 @@ case "$(basename "$0")" in
       printf 'image:%s\n' "$2" >>"$TEST_LOG"
       [[ -z $parent ]] || printf 'from:%s\n' "$parent" >>"$TEST_LOG"
 
-      if [[ $2 == library/ubuntu-24.04-arm64:latest || $2 == library/dpu:latest ]]; then
-        if [[ $NICO_LOCAL_IMAGE_ARCH == amd64 ]]; then
-          [[ $PKR_VAR_qemu_accelerator == tcg && $PKR_VAR_qemu_cpu_model == cortex-a72 ]]
-        else
-          [[ $PKR_VAR_qemu_accelerator == kvm && $PKR_VAR_qemu_cpu_model == host ]]
-        fi
-      fi
+      [[ $PKR_VAR_qemu_accelerator == kvm && $PKR_VAR_qemu_cpu_model == host ]]
+      [[ $PKR_VAR_vm_accelerator == kvm && $PKR_VAR_vm_cpu_model == host ]]
       case "$2" in
-        library/dpu:latest)
-          [[ $no_cache == false ]] || {
-            printf 'DPU image unexpectedly bypasses its tracked build context: %s\n' "$2" >&2
-            exit 44
-          }
-          ;;
-      esac
-      case "$2" in
-        nico-local-dpf/host-os|nico-local-dpf/bmc|nico-local-dpf/control-plane:latest)
+        nico-local-dpf/host-os|nico-local-dpf/bmc-rshim|nico-local-dpf/control-plane:latest)
           test -s "$recipe/inputs/go-source/go.mod"
           test -s "$recipe/inputs/go-source/go-toolchain"
           [[ $no_cache == false ]]

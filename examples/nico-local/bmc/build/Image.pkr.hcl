@@ -168,14 +168,6 @@ build {
     destination = "/tmp/vm-interface-discovery"
   }
   provisioner "file" {
-    source = "installer"
-    destination = "/tmp/installer-source"
-  }
-  provisioner "file" {
-    source = "build-installer-template.sh"
-    destination = "/tmp/build-installer-template.sh"
-  }
-  provisioner "file" {
     source = "run-proxy.sh"
     destination = "/tmp/nico-local-run-bmc-proxy"
   }
@@ -187,20 +179,17 @@ build {
     inline = [
       "sudo cloud-init status --wait",
       "sudo bash /tmp/build-go-tools.sh",
-      "sudo env NICO_REVISION=${var.nico_version} bash /tmp/build-installer-template.sh /tmp/installer-source /tmp/dpu-installer-template.img",
       "sudo install -d -m 0755 /etc/vm",
       "sudo install -m 0644 /tmp/nico-local-defaults /etc/vm/nico-local-defaults",
       "sudo install -m 0644 /tmp/vm-interface-discovery /usr/local/libexec/vm-interface-discovery",
       "sudo install -m 0755 /tmp/vm-first-boot /usr/local/libexec/vm-first-boot",
-      "sudo test -s /tmp/dpu-installer-template.img",
       "sudo test -s /tmp/nico-local-bmc-proxy",
       "sudo install -d -m 0755 /usr/share/nico-local/boot-artifacts",
-      "sudo install -m 0644 /tmp/dpu-installer-template.img /usr/share/nico-local/boot-artifacts/dpu-installer-template.img",
       "sudo install -m 0755 /tmp/nico-local-bmc-proxy /usr/local/libexec/nico-local-bmc-proxy",
       "sudo install -m 0755 /tmp/nico-local-run-bmc-proxy /usr/local/libexec/nico-local-run-bmc-proxy",
       "sudo install -m 0644 /tmp/nico-local-bmc-proxy.service /etc/systemd/system/nico-local-bmc-proxy.service",
-      "sudo rm -f /tmp/dpu-installer-template.img /tmp/nico-local-bmc-proxy /tmp/nico-local-run-bmc-proxy /tmp/nico-local-bmc-proxy.service",
-      "sudo rm -rf /tmp/go-source /tmp/vmctl-go-cache /tmp/build-go-tools.sh /tmp/build-installer-template.sh /tmp/installer-source /tmp/nico-local-firmware-installer /tmp/nico-local-installer-media",
+      "sudo rm -f /tmp/nico-local-bmc-proxy /tmp/nico-local-run-bmc-proxy /tmp/nico-local-bmc-proxy.service",
+      "sudo rm -rf /tmp/go-source /tmp/vmctl-go-cache /tmp/build-go-tools.sh",
       "sudo cloud-init clean --logs",
       "sudo rm -f /var/lib/dbus/machine-id",
       "sudo truncate -s 0 /etc/machine-id"

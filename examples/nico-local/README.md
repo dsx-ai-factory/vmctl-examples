@@ -5,12 +5,14 @@ SPDX-License-Identifier: MIT
 
 # NICo DPF bare-hardware lab
 
-The optional [stock-BFB RShim profile](rshim/README.md) uses the unchanged NVIDIA
-bundle while retaining NICo's Redfish provisioning flow.
+The lab provisions DPUs over [RShim](rshim/README.md) using the checksum-pinned
+NVIDIA BlueField bundle. Preparation fetches the bundle or verifies a cached
+copy. It creates a blank target disk for each DPU and skips the custom DPU OS
+build. Remove any old `NICO_LOCAL_BFB_MODE=repository` setting.
 
 An experimental stock BlueField-3 DPU BMC profile uses the BF-26.04-8 vendor
 firmware and the library's FRU and IPMB device. Set
-`NICO_LOCAL_BFB_MODE=stock-rshim`, `NICO_LOCAL_DPU_BMC=stock`, and
+`NICO_LOCAL_DPU_BMC=stock` and
 `NICO_LOCAL_DPU_BMC_FIRMWARE` to the verified firmware package or 64 MiB
 flash image. It requires a vmctl runtime with the BlueField BMC board, USB
 RShim and I²C target support, plus `mkfs.jffs2` and `qemu-img` on the build
@@ -33,22 +35,10 @@ before switchdev and initializes vendor OVS with DPDK/DOCA enabled. NICo owns
 the flavor, DPF/SFC own service chains, and HBN owns tenant routing. Bootstrap
 and OOB virtio links remain in the tested topology.
 
-The DPU OS excludes the software packet-BAR backend, preserved Ubuntu OVS,
-OVSDB translator, synthetic host/VF links, and NVUE mock. Native socket binding,
-real MFT/Flint, firmware installation, Kubernetes bootstrap, AppArmor allowances
-and GRO management remain because the Spark deployment uses them.
-
-DPU OS images and target disks are 32 GiB. The three-host renderer uses 1 vCPU/
-8 GiB per host, 8 vCPUs/12 GiB per DPU, and 16 vCPUs/32 GiB for the control plane.
-Full fresh provisioning and reboot acceptance is still being tracked; earlier
-retained-lab forwarding success is not evidence that these cleanup images pass.
-
-The lab control-plane recipes follow the library architecture split:
-`library/nico/lab/build` builds `library/nico-lab-amd64` from
-`library/nico-dpf-amd64`, and `library/nico/lab-arm64/build` builds
-`library/nico-lab-arm64` from `library/nico-dpf-arm64`. Both are DPF-only,
-self-contained build contexts. Preparation selects the native recipe and tags
-its result as `nico-local-dpf/control-plane:latest` for the example stack.
+Each DPU starts with a blank 32 GiB disk. The three-host renderer uses
+1 vCPU and 8 GiB per host, 8 vCPUs and 16 GiB per DPU, and 16 vCPUs and
+32 GiB for the control plane. Preparation stages the ARM64 control-plane
+recipe with the stock bundle and tags it as `nico-local-dpf/control-plane:latest`.
 
 ## Run
 
@@ -112,28 +102,10 @@ The shared BMC image builds the unpatched upstream application with the
 
 Host firmware chainloads NICo's unchanged ARM iPXE NBP; its embedded script
 calls NICo's boot API to select Scout, imager or tenant boot. DPF's Redfish
-update selects the exact BFB/config; the BMC boots installer media once,
-the installer writes the DPU OS, and the installed OS consumes DPF's seed.
-Native agents perform discovery and cluster enrollment.
-
-The lab [BMC image](bmc/build/Image.pkr.hcl) inherits the library BMC image.
-Each DPU BMC runs its Redfish compatibility proxy on port 443 and forwards
-ordinary requests to the local BMC backend on port 8443. Installer media and
-request state live on that BMC; media transfer uses its loopback interface and
-the library BMC's existing vsock upload. Host BMCs retain the library service
-on port 443. The control plane does not intercept or redirect BMC traffic.
-
-Installation status travels directly from each BMC to its DPU over IPv6
-link-local on the OOB interface. The installer and DPU OS configure the same
-MAC-derived EUI-64 address, so status checks do not depend on DHCP addresses or
-the control plane's ARP cache. The control-plane build exports the installer
-media template as a build artifact, which is packaged into the derived BMC image.
-
-The lab BFB contains an LZ4-compressed tar of the raw disk, a checksum manifest,
-and readable DPF inventory. QCOW2 conversion runs once in the image build;
-the Go DPU installer stream-decompresses with Linux direct I/O, flushes the disk,
-and verifies the raw bytes by reading them back. Interrupted HTTP downloads resume
-using validated byte ranges; existing gzip BFBs remain readable.
+update selects the pinned BFB and installation configuration. The simulated
+DPU BMC authenticates the request, installs the bundle over RShim and reports
+progress through the Redfish task. The installed OS consumes DPF's seed.
+Host BMCs retain the library service on port 443.
 
 Native HBN/NVUE/FRR own routing; DPF/SFC own service chains and Argo owns their
 workloads. The legacy NVUE mock is removed from the DPU image. Example-owned packaging is shared
@@ -164,10 +136,6 @@ installation is owned by the upstream Application; provisioning only waits.
 The DPU OS configures exclusive RDMA namespaces before kubelet starts, retaining
 the upstream CNI chain. This does not establish RDMA traffic support.
 
-Rebuild the DPU OS, its BFB/provisioning artifacts, and the lab control-plane
-image before testing these changes. Retained images with the custom hardware
-chart are not migrated automatically. Fresh end-to-end validation is pending.
-
 Refactor follow-up: Spark5's healthy deployment depended on live local-cache
 overrides for HBN, telemetry, and DPF networking charts after pod TLS failures.
 Qualify upstream chart pulls with vmctl's managed passt before treating that
@@ -189,9 +157,8 @@ Preparation stages generated binaries, exported disks, and CNI artifacts into
 that recipe’s `build/inputs/` before invoking `vm image build`. Their contents
 therefore participate in its cache key; a changed parent digest invalidates its
 children. Unchanged inputs remain cached. Local edits do not update running VMs.
-The lab retains its exported installer template under `build/output/` for BMC
-builds. If that output is missing, preparation rebuilds its producer to recover
-it, because a VM image cache hit does not repeat file downloads.
+Preparation verifies the cached NVIDIA bundle in `output/bfb-cache/` against
+the pinned SHA-256 before staging it for the control-plane build.
 
 Architecture variants own complete copies of their provisioning files. The
 `tests/build-context` check enforces that shared copies stay identical and that
@@ -202,11 +169,7 @@ The management deps image enables Multus. DPU images start with loopback-only
 `99-loopback.conf`; DPF installs `00-multus.conf` with its Flannel delegate.
 Do not install a competing standalone Flannel CNI configuration.
 
-The example DPU image disables `needrestart` kernel-upgrade inspection.
-Service/library checks remain enabled, but the lab does not report pending
-kernel upgrades through `needrestart`.
-
-Each tenant host receives 8 GiB of RAM and each DPU receives 12 GiB. The tenant-host budget includes
+Each tenant host receives 8 GiB of RAM and each DPU receives 16 GiB. The tenant-host budget includes
 the native Scout PXE loader and its in-memory root filesystem.
 
 ## Networking and limits
@@ -494,7 +457,3 @@ started. These NICo lifecycle issues are not fixed by this profile. Host 2's
 REST instance status was still Provisioning at test completion, despite a
 working tenant network. The locally updated build workflow has regression
 coverage but has not yet undergone a fresh full image build and deployment.
-
-## Shared native DPU parent
-
-`library/dpu` now provides the native driver/MFT, DOCA OVS, Kubernetes/containerd prerequisites, Scout, firmware services, and first-boot implementation. The DPU child supplies only site defaults, the hook invoking that implementation, and lab debug settings. Rebuild the library parent first: the child requires its `native-v1` marker and never converts an old software parent. Runtime-specific tests live with the library; topology and consumer tests remain here. Full cross-repository deployment qualification is still outstanding.
