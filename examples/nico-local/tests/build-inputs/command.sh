@@ -49,6 +49,13 @@ case "$(basename "$0")" in
       printf 'image:%s\n' "$2" >>"$TEST_LOG"
       [[ -z $parent ]] || printf 'from:%s\n' "$parent" >>"$TEST_LOG"
 
+      if [[ $2 == library/ubuntu-24.04-arm64:latest || $2 == library/dpu:latest ]]; then
+        if [[ $NICO_LOCAL_IMAGE_ARCH == amd64 ]]; then
+          [[ $PKR_VAR_qemu_accelerator == tcg && $PKR_VAR_qemu_cpu_model == cortex-a72 ]]
+        else
+          [[ $PKR_VAR_qemu_accelerator == kvm && $PKR_VAR_qemu_cpu_model == host ]]
+        fi
+      fi
       case "$2" in
         library/dpu:latest)
           [[ $no_cache == false ]] || {

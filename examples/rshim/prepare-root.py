@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT
 """Stage the pinned ARM64 root recipe for native KVM example builds."""
 from pathlib import Path
-import re
 import shutil
 import sys
 
@@ -11,9 +10,6 @@ import sys
 def prepare(source, destination):
     source, destination = Path(source), Path(destination)
     recipe = (source / 'build/Image.pkr.hcl').read_text()
-    recipe, count = re.subn(r'cpu_model\s*=\s*"cortex-a72"', 'cpu_model = "host"', recipe)
-    if count != 1:
-        raise ValueError('expected one generic ARM64 root CPU model')
     for name in ('first-boot.sh', 'provision.sh'):
         recipe = recipe.replace(f'"../{name}"', f'"{name}"')
     # Packer reports every file beneath output/ubuntu as an image artifact.

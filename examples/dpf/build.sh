@@ -13,7 +13,7 @@ vm devices build "$repo/devices/mlx5/cmd/mlx5-direct"
 root_context="$example/output/build-root"
 python3 "$repo/examples/rshim/prepare-root.py" \
     "$repo/library/roots/ubuntu-26.04-arm64" "$root_context"
-vm image build -t library/ubuntu-26.04-arm64:latest "$root_context"
+vm image build --arg qemu_accelerator=kvm --arg qemu_cpu_model=host -t library/ubuntu-26.04-arm64:latest "$root_context"
 for role in management control-plane; do
     context="$example/output/build-$role"
     mkdir -p "$context/inputs"
