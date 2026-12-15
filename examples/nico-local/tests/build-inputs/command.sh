@@ -47,7 +47,10 @@ case "$(basename "$0")" in
       [[ $PKR_VAR_qemu_accelerator == kvm && $PKR_VAR_qemu_cpu_model == host ]]
       [[ $PKR_VAR_vm_accelerator == kvm && $PKR_VAR_vm_cpu_model == host ]]
       case "$2" in
-        nico-local-dpf/host-os|nico-local-dpf/bmc-rshim|nico-local-dpf/control-plane:latest)
+        nico-local-dpf/host-bmc)
+          [[ ! -e "$recipe/inputs/go-source" && $no_cache == false ]]
+          ;;
+        nico-local-dpf/host-os|nico-local-dpf/control-plane:latest)
           test -s "$recipe/inputs/go-source/go.mod"
           test -s "$recipe/inputs/go-source/go-toolchain"
           [[ $no_cache == false ]]

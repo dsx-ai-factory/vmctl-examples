@@ -14,7 +14,7 @@ for command in bin/go bin/vm scripts/require-library-kvm.sh \
   ln -s "$test_dir/command.sh" "$fixture/$command"
 done
 python3 "$example_dir/../../scripts/stage-go-source.py" "$fixture/source-fixture" \
-  examples/nico-local/src/tenant-bgp examples/nico-local/src/bmc-proxy \
+  examples/nico-local/src/tenant-bgp \
   examples/nico-local/src/dhcp-relay examples/nico-local/src/registry-proxy \
   examples/nico-local/src/installer-media examples/nico-local/src/host-firmware-installer \
   library/dpu/build/cmd/firmware-installer library/nico/lab/build/cmd/nico-local-tftpd \
@@ -34,10 +34,10 @@ example_dir=$fixture/examples/nico-local
 mkdir -p "$example_dir/flavors"
 cp "$source_example/"{prepare.sh,stage-build-inputs.py} "$example_dir/"
 cp "$source_example/flavors/doca-on-v1.yaml" "$example_dir/flavors/"
-for role in host-os bmc; do
-  mkdir -p "$example_dir/$role/build"
-  cp "$source_example/$role/build/"{Image.pkr.hcl,build-inputs.json} "$example_dir/$role/build/"
-done
+mkdir -p "$example_dir/bmc/build"
+cp "$source_example/bmc/build/Image.pkr.hcl" "$example_dir/bmc/build/"
+mkdir -p "$example_dir/host-os/build"
+cp "$source_example/host-os/build/"{Image.pkr.hcl,build-inputs.json} "$example_dir/host-os/build/"
 mkdir -p "$example_dir/rshim" "$fixture/examples/rshim"
 echo 'print("{}")' >"$example_dir/rshim/prepare-flavor.py"
 echo 'import pathlib, sys; pathlib.Path(sys.argv[2]).mkdir(parents=True, exist_ok=True)' >"$fixture/examples/rshim/prepare-root.py"
@@ -83,7 +83,7 @@ for scenario in arm64 cache-hit rom-failure source-failure export-failure signal
       bmc_build=$repo_root/library/bmc/build
       lab_build=$repo_root/library/nico/lab/build
       example_bmc_build=$example_dir/bmc/build
-      example_bmc_tag=nico-local-dpf/bmc-rshim
+      example_bmc_tag=nico-local-dpf/host-bmc
       source <(sed -n "/^build_native_image() {/,/^}/p; /^build_images() [({]$/,/^[})]$/p" "$example_dir/prepare.sh")
       export TEST_EXAMPLE_DIR=$example_dir
       build_images

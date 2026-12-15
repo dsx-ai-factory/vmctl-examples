@@ -10,18 +10,17 @@ NVIDIA BlueField bundle. Preparation fetches the bundle or verifies a cached
 copy. It creates a blank target disk for each DPU and skips the custom DPU OS
 build. Remove any old `NICO_LOCAL_BFB_MODE=repository` setting.
 
-An experimental stock BlueField-3 DPU BMC profile uses the BF-26.04-8 vendor
-firmware and the library's FRU and IPMB device. Set
-`NICO_LOCAL_DPU_BMC=stock` and
-`NICO_LOCAL_DPU_BMC_FIRMWARE` to the verified firmware package or 64 MiB
+Each DPU uses the stock BlueField-3 BMC board. Set
+`NICO_LOCAL_DPU_BMC_FIRMWARE` to the BF-26.04-8 vendor package or 64 MiB
 flash image. It requires a vmctl runtime with the BlueField BMC board, USB
 RShim and I²C target support, plus `mkfs.jffs2` and `qemu-img` on the build
 host. The stock BMC currently has no modeled power-control connection to the
 DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
 stock BMC to the stock DPU driver’s OS-up firmware call. This path requires
 Arm KVM and the ArmPlatform SDK from vmctl Core PR #379. Firmware inventory includes modeled
-values. The existing BMC verification scripts expect an SSH-capable simulated
-BMC. Full provisioning and acceptance of this profile remain unverified.
+values. Preparation verifies the firmware checksum. Remove any old
+`NICO_LOCAL_DPU_BMC=simulated` setting. An explicit `stock` is still accepted.
+Full provisioning and acceptance with vendor firmware remain unverified.
 
 A prepared NICo/DPF control plane, an FRR ToR, and three modeled systems on
 Spark: each has a tenant host, an ARM64 DPU, and two BMCs. Hosts and DPUs start
@@ -54,6 +53,7 @@ Install missing build dependencies with `sudo vm host deps --install --build-too
 Export the [stock CNI image](../../library/nico/lab/build/cni-image/README.md), then from the repository root:
 
 ```sh
+export NICO_LOCAL_DPU_BMC_FIRMWARE=/absolute/path/to/verified-bmc-firmware
 export NICO_LOCAL_OVS_CNI_ARTIFACTS=/absolute/path/to/cni-build-output
 ./examples/nico-local/run.sh
 ```
@@ -79,7 +79,7 @@ For the full test flow, use `test.sh` instead of starting a second run:
 ./examples/nico-local/test.sh
 ```
 
-It runs local regressions, provisioning, firmware/media/power checks, tenant
+It runs local regressions, provisioning, host BMC inventory and DPU OS checks, tenant
 traffic and control-plane restart recovery. Confirm earlier tests have stopped
 before starting another. The lab is retained after success, failure, or interruption
 so its state and logs remain available. Remove it explicitly when finished:
@@ -97,12 +97,12 @@ This applies to both DPF and PXE provisioning and does not change the NICo pin.
 NICo/DPF run pinned upstream software. Go shims under [src/](src/) model only
 missing hardware/firmware or protocol-preserving reachability. No fabricated
 joins, controller status, installer fallbacks or private shim-to-shim APIs.
-The shared BMC image builds the unpatched upstream application with the
+The host BMC image builds the unpatched upstream application with the
 [MIT-licensed VM adapter](../../library/bmc/adapter/).
 
 Host firmware chainloads NICo's unchanged ARM iPXE NBP; its embedded script
 calls NICo's boot API to select Scout, imager or tenant boot. DPF's Redfish
-update selects the pinned BFB and installation configuration. The simulated
+update selects the pinned BFB and installation configuration. The vendor
 DPU BMC authenticates the request, installs the bundle over RShim and reports
 progress through the Redfish task. The installed OS consumes DPF's seed.
 Host BMCs retain the library service on port 443.
@@ -386,9 +386,9 @@ reconfiguration and restart, without restarting FRR or deploying NICo.
 
 
 The control-plane bootstrap supplies factory and site-wide credentials for
-discovery. NICo may rotate BMC passwords during enrollment. The BMC persists
+discovery. NICo may rotate BMC passwords during enrollment. The host BMC persists
 account changes in `/var/lib/vm-bmc-mock/accounts.json` across container and VM
-restarts. Redfish verification scripts default to the DPU factory credentials;
+restarts. Host inventory checks use the lab defaults.
 set `NICO_LOCAL_BMC_USERNAME` and `NICO_LOCAL_BMC_PASSWORD` to the current
 credentials when needed. Session creation validates those credentials; a
 successful GET alone does not establish authentication in the standalone mock.
@@ -430,6 +430,7 @@ On Spark, export the stock CNI, then use the normal build and provisioning flow:
 ```sh
 output=$(mktemp -d /tmp/nico-stock-cni.XXXXXXXX)
 bash library/nico/lab/build/cni-image/export-stock.sh "$output"
+export NICO_LOCAL_DPU_BMC_FIRMWARE=/absolute/path/to/verified-bmc-firmware
 export NICO_LOCAL_OVS_CNI_ARTIFACTS="$output"
 export NICO_LOCAL_PROFILE=spark
 export NICO_LOCAL_HOST_COUNT=3

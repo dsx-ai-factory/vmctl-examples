@@ -22,8 +22,6 @@ def load(name, file):
 class StockBMCTest(unittest.TestCase):
     def test_unique_inventory_and_usb_bindings(self):
         stack = load('renderer', 'render-stack.py').render(3)
-        load('stock_topology', 'stock-bmc-topology.py').apply(
-            stack, 3, EXAMPLE.parents[1], {'uefi': 'uefi-test', 'bsp': 'bsp-test'})
         identifiers = set()
         for index in range(1, 4):
             bmc = stack['vms'][f'nico-local-dpf-dpu-bmc-{index}']
@@ -37,7 +35,7 @@ class StockBMCTest(unittest.TestCase):
             self.assertEqual(stack['devices'][f'rshim-{index}']['parameters']['usb_only'], 'true')
             mctp = stack['devices'][f'nico-mctp-{index}']['parameters']
             identifiers.add(mctp['uuid'])
-            self.assertEqual(mctp['uefi_version'], 'uefi-test')
+            self.assertEqual(mctp['uefi_version'], inventory['uefi_version'])
             self.assertEqual(bmc['devices']['mctp'], {'source': f'nico-mctp-{index}', 'port': 'ncsi'})
             self.assertEqual(dpu['devices']['mctp-boot'], {'source': f'nico-mctp-{index}', 'port': 'boot'})
             self.assertNotIn('power_target', bmc)
@@ -56,6 +54,11 @@ class StockBMCTest(unittest.TestCase):
     def test_renderer_requires_stock_bfb(self):
         with mock.patch.dict(os.environ, {'NICO_LOCAL_BFB_MODE': 'repository'}):
             with self.assertRaisesRegex(ValueError, 'stock RShim'):
+                load('renderer', 'render-stack.py').render(1)
+
+    def test_renderer_rejects_simulated_bmc(self):
+        with mock.patch.dict(os.environ, {'NICO_LOCAL_DPU_BMC': 'simulated'}):
+            with self.assertRaisesRegex(ValueError, 'Only the stock DPU BMC'):
                 load('renderer', 'render-stack.py').render(1)
 
     def test_renderer_selects_stock_bmc(self):

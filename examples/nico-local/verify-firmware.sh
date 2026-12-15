@@ -67,14 +67,12 @@ check_inventory() {
 }
 
 for number in $host_numbers; do
-  for role in host dpu; do
-    bmc="nico-local-dpf-$role-bmc-$number"
-    check_inventory "$bmc" BMC_Firmware BF-25.10-20
-    check_inventory "$bmc" DPU_UEFI "$expected_uefi"
-    check_inventory "$bmc" DPU_BSP "$expected_bsp"
-    check_inventory "$bmc" Bluefield_FW_ERoT 00.02.0195.0000_n02
-    check_inventory "$bmc" DPU_NIC 32.47.2682
-  done
+  bmc="nico-local-dpf-host-bmc-$number"
+  check_inventory "$bmc" BMC_Firmware BF-25.10-20
+  check_inventory "$bmc" DPU_UEFI "$expected_uefi"
+  check_inventory "$bmc" DPU_BSP "$expected_bsp"
+  check_inventory "$bmc" Bluefield_FW_ERoT 00.02.0195.0000_n02
+  check_inventory "$bmc" DPU_NIC 32.47.2682
 done
 
-echo "all host and DPU BMC views report the stock-rshim modeled BlueField firmware tuple"
+echo "all host BMC views report the stock-rshim modeled BlueField firmware tuple"

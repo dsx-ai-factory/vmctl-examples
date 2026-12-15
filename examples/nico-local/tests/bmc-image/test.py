@@ -57,13 +57,17 @@ class BMCImageTest(unittest.TestCase):
                     source = source.replace(prefix, str(root) + prefix)
                 result = subprocess.run(['sh', '-eu'], input=source, text=True, capture_output=True,
                     env={**os.environ, 'PATH': str(root / 'bin') + ':' + os.environ['PATH'], 'TEST_LOG': str(root / 'calls')})
+                if role == 'DPU BMC':
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('must identify a Host BMC', result.stderr)
+                    continue
                 self.assertEqual(result.returncode, 0, result.stderr)
                 environment = (root / 'etc/vm/environment').read_text()
                 calls = (root / 'calls').read_text()
                 self.assertIn('systemctl enable --now vm-bmc-mock.service', calls)
-                self.assertEqual('BMC_PORT=8443' in environment, role == 'DPU BMC')
-                self.assertEqual('systemctl enable --now nico-local-rshim.service' in calls, role == 'DPU BMC')
-                self.assertEqual('systemctl enable --now nico-local-bmc-proxy.service' in calls, role == 'DPU BMC')
+                self.assertNotIn('BMC_PORT=8443', environment)
+                self.assertNotIn('nico-local-rshim', calls)
+                self.assertNotIn('nico-local-bmc-proxy', calls)
 
     def test_oob_service_address_survives_proxy_removal(self):
         spec = importlib.util.spec_from_file_location('service_uplink', EXAMPLE / 'configure-service-uplink.py')
@@ -76,12 +80,12 @@ class BMCImageTest(unittest.TestCase):
         self.assertIn('/etc/systemd/network/05-vm-nico-oob.network.d', script)
         self.assertIn('networkctl reconfigure nico-vm-oob', script)
 
-    def test_proxy_and_assets_belong_to_library_derived_bmc(self):
+    def test_host_bmc_omits_dpu_proxy(self):
         recipe = (EXAMPLE / 'bmc/build/Image.pkr.hcl').read_text()
         self.assertIn('"library/bmc-arm64:latest" : "library/bmc-amd64:latest"', recipe)
         for asset in ('nico-local-bmc-proxy', 'nico-local-run-bmc-proxy', 'nico-local-bmc-proxy.service'):
             self.assertIn('sudo install', recipe)
-            self.assertIn(asset, recipe)
+            self.assertNotIn(asset, recipe)
         lab = REPO / 'library/nico/lab/build'
         for name in ('Image.pkr.hcl', 'provision.sh', 'provision-lab.sh'):
             contents = (lab / name).read_text()

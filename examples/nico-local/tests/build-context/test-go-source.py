@@ -78,7 +78,6 @@ class GoSource(unittest.TestCase):
     def test_guest_recipes_compile_runtime_and_installer_architectures(self):
         recipes = {
             'examples/nico-local/host-os/build': {'tenant-bgp': 'native'},
-            'examples/nico-local/bmc/build': {'bmc-proxy': 'native'},
             'library/nico/lab/build': {'dhcp-relay':'native', 'registry-proxy':'native',
                 'installer-media':'native', 'host-firmware-installer':'arm64',
                 'firmware-installer':'arm64', 'nico-local-tftpd':'native', 'nico-local-oci-append':'native'},
@@ -110,7 +109,7 @@ class GoSource(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('inputs', ROOT / 'examples/nico-local/stage-build-inputs.py')
         inputs = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(inputs)
-        for recipe in ('examples/nico-local/host-os/build', 'examples/nico-local/bmc/build', 'library/nico/lab/build', 'library/nico/lab-arm64/build'):
+        for recipe in ('examples/nico-local/host-os/build', 'library/nico/lab/build', 'library/nico/lab-arm64/build'):
             with self.subTest(recipe=recipe), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 manifest = json.loads((ROOT / recipe / 'build-inputs.json').read_text())

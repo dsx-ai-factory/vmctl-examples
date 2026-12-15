@@ -114,9 +114,9 @@ class HostCountTest(unittest.TestCase):
                 leases = control["env"]["NICO_LOCAL_HOST_LEASES"]["value"].split(",")
                 self.assertEqual(len(leases), count)
                 for number in range(1, count + 1):
-                    for role in ("host", "dpu"):
-                        name = f"{PREFIX}-{role}-{number}"
-                        self.assertEqual(stack["vms"][f"{PREFIX}-{role}-bmc-{number}"]["power_target"], name)
+                    self.assertEqual(stack["vms"][f"{PREFIX}-host-bmc-{number}"]["power_target"],
+                                     f"{PREFIX}-host-{number}")
+                    self.assertNotIn("power_target", stack["vms"][f"{PREFIX}-dpu-bmc-{number}"])
                     self.assertEqual(leases[number - 1], f"02:00:00:{number:02x}:00:02=192.168.49.{number + 4}")
                 state = {"machines": [{"name": name, "nics": [
                     {"slot": slot, "network_name": nic["network"]}

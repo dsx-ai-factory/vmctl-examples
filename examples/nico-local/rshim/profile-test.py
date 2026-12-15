@@ -81,7 +81,7 @@ class StockProfileTest(unittest.TestCase):
             # Reach the managed guest operation and propagate its deliberate
             # failure, instead of failing on a missing caller shell variable.
             self.assertEqual(result.returncode, 42, result.stderr)
-            self.assertIn('shell nico-local-dpf-dpu-bmc-1 -- sudo python3 -', result.stdout)
+            self.assertIn('shell nico-local-dpf-dpu-1 -- sudo bash -se', result.stdout)
 
     def run_platform_hook(self, hook, root):
         # Execute the actual early-install payload, substituting only chroot
@@ -125,13 +125,13 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             prefix = f'nico-local-dpf-'
             bmc = stock['vms'][f'{prefix}dpu-bmc-{n}']
             dpu = stock['vms'][f'{prefix}dpu-{n}']
-            self.assertEqual(bmc['power_target'], f'{prefix}dpu-{n}')
+            self.assertNotIn('power_target', bmc)
             self.assertEqual(bmc['devices']['rshim']['source'], dpu['devices']['rshim']['source'])
             self.assertEqual(bmc['devices']['rshim']['port'], 'host')
-            self.assertEqual(bmc['machine_type'], 'virt,iommu=smmuv3')
+            self.assertEqual(bmc['board']['type'], 'bluefield3-bmc')
             self.assertNotIn('machine_type', stock['vms'][f'{prefix}host-bmc-{n}'])
             self.assertEqual(dpu['devices']['rshim']['port'], 'chip')
-            self.assertTrue(bmc['image']['build']['path'].endswith('/output/bmc-rshim/build'))
+            self.assertTrue(bmc['image']['build']['path'].endswith(f'/output/stock-bmc/{n}'))
             self.assertNotIn('rshim', stock['vms'][f'{prefix}host-{n}']['devices'])
             self.assertIn('board_power', dpu['devices'])
 
@@ -143,14 +143,8 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             shutil.copytree(HERE.parent / 'bmc/build', example / 'bmc/build', ignore=shutil.ignore_patterns('output', 'inputs'))
             shutil.copytree(HERE, example / 'rshim', ignore=shutil.ignore_patterns('__pycache__'))
             shutil.copytree(REPO / 'examples/rshim', repo / 'examples/rshim', ignore=shutil.ignore_patterns('__pycache__'))
-            guest = repo / 'devices/rshim/guest'
-            guest.mkdir(parents=True)
-            for name in ('build.sh', 'source.env', 'prepare-source.py', 'src/rshim_dma.c',
-                         'src/rshim_dma.h', 'src/rshim_dma_vfio.c', 'src/rshim_dma_vfio.h'):
-                (guest / name).parent.mkdir(parents=True, exist_ok=True)
-                (guest / name).write_text('pinned fixture: ' + name + '\n')
             module.prepare(repo, REPO / 'library/nico/lab-arm64/build')
-            bmc = example / 'output/bmc-rshim/build'
+            bmc = example / 'output/host-bmc/build'
             finalize = (example / 'output/control-plane-rshim/build/finalize.sh').read_text()
             self.assertIn('"livenessProbe":{"timeoutSeconds":5}', finalize)
             self.assertIn('"readinessProbe":{"timeoutSeconds":5}', finalize)
@@ -188,19 +182,10 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             self.assertIn('cp -a "$vendor_source/pxe/ipxe" "$work_dir/ipxe"', pxe)
             self.assertLess(pxe.index('cp -a "$vendor_source/pxe/ipxe"'),
                             pxe.index('cp /work/ipxe/local/*.h'))
-            for path in guest.rglob('*'):
-                if path.is_file():
-                    self.assertEqual((bmc / 'rshim/guest' / path.relative_to(guest)).read_bytes(), path.read_bytes())
-            installer = (bmc / 'rshim/install-bmc-rshim.sh').read_text()
-            self.assertLess(installer.index('dpkg-deb --extract'),
-                            installer.index('guest/build.sh --prefix /usr/local --destdir /'))
-            (guest / 'src/rshim_dma.c').write_text('updated source\n')
-            module.prepare(repo, REPO / 'library/nico/lab-arm64/build')
-            self.assertEqual((bmc / 'rshim/guest/src/rshim_dma.c').read_text(), 'updated source\n')
             recipe = (bmc / 'Image.pkr.hcl').read_text()
             self.assertNotIn('source = "installer"', recipe)
             self.assertNotIn('sudo install -m 0644 /tmp/dpu-installer-template.img', recipe)
-            self.assertIn('sudo rm -rf /tmp/go-source', recipe)
+            self.assertNotIn('bmc-proxy', recipe)
             pin = json.loads((repo / 'examples/rshim/stock-bfb.json').read_text())
             original = (example / 'bmc/build/Image.pkr.hcl').read_text()
             for component, legacy in [('uefi', '4.13.2-12-g943a91640d'), ('bsp', '4.13.2')]:
@@ -293,7 +278,7 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
                     self.assertIn(f'reported {stale} version', result.stderr)
                 else:
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(len((repo / 'calls').read_text().splitlines()), 20)
+                    self.assertEqual(len((repo / 'calls').read_text().splitlines()), 10)
                     self.assertIn('stock-rshim modeled BlueField firmware tuple', result.stdout)
 
     def test_vendor_bfb_is_published_byte_for_byte_and_failures_preserve_metadata(self):
@@ -441,17 +426,15 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
 
     def test_flavor_leaves_os_up_to_the_stock_driver(self):
         module = load(HERE / 'prepare-flavor.py')
-        for mode in ('stock', 'simulated'):
-            with self.subTest(mode=mode), patch.dict(os.environ, {'NICO_LOCAL_DPU_BMC': mode}):
-                flavor = module.prepare(REPO)
-                with tempfile.TemporaryDirectory() as directory:
-                    root = Path(directory)
-                    result = self.install_platform(flavor, root)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    hook = root / 'usr/local/libexec/nico-mctp-ready'
-                    dropin = root / 'etc/systemd/system/bfup.service.d/10-rshim-log.conf'
-                    self.assertFalse(hook.exists())
-                    self.assertNotIn('NICO_MCTP_BOOT_SIGNAL', dropin.read_text())
+        flavor = module.prepare(REPO)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.install_platform(flavor, root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            hook = root / 'usr/local/libexec/nico-mctp-ready'
+            dropin = root / 'etc/systemd/system/bfup.service.d/10-rshim-log.conf'
+            self.assertFalse(hook.exists())
+            self.assertNotIn('NICO_MCTP_BOOT_SIGNAL', dropin.read_text())
 
     def test_stock_os_has_bootstrap_routes_and_local_registry(self):
         flavor = load(HERE / 'prepare-flavor.py').prepare(REPO)

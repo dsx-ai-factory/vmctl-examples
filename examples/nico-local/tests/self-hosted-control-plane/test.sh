@@ -133,13 +133,6 @@ grep -Fq 'NICO_DPF_HELM_REPOSITORY=oci://192.168.49.250:32443/nico' \
 
 grep -Fq '/usr/local/libexec/nico-local-configure-dpf-bfb' "$lab_dir/finalize.sh"
 grep -Fq '[dpf.deployments.bf3]' "$lab_dir/configure-dpf-bfb.sh"
-grep -Fq 'p.rshim.start(selection, config)' "$example_dir/src/bmc-proxy/main.go"
-grep -Fq 'p.rshim.status()' "$example_dir/src/bmc-proxy/main.go"
-if rg -n 'VirtualMedia.InsertMedia|Oem/VM.BootOnce|systemResetPath|BootSourceOverride|BFB-URL:' "$example_dir/src/bmc-proxy/main.go"; then
-  echo 'BMC proxy retained the legacy PXE/reset installation trigger' >&2
-  exit 1
-fi
-grep -Fq 'newRshimInstaller(' "$example_dir/src/bmc-proxy/main.go"
 grep -Fq 'install -m 0644 /tmp/nico-local-dhcp-relay-dpf.yaml' \
   "$lab_dir/provision.sh"
 grep -Fq '/usr/share/nico-local/k8s/dhcp-relay.yaml' "$lab_dir/provision.sh"
@@ -151,17 +144,6 @@ if rg -n 'python|relay.py|ConfigMap|NICO_LOCAL_REGISTRY' \
   exit 1
 fi
 
-# Explanatory comments may name the independent firmware consumer; only
-# executable source is relevant to this private-boundary check.
-if sed '/^[[:space:]]*\/\//d' "$example_dir/src/bmc-proxy/main.go" |
-    rg -n 'firmware-media|mlxprivhost|nico-hardware-shim|/run/nico|localhost'; then
-  echo 'BMC proxy calls an example-private firmware boundary' >&2
-  exit 1
-fi
-grep -Fq 'UpdateService/Actions/UpdateService.SimpleUpdate' \
-  "$example_dir/src/bmc-proxy/main.go"
-grep -Fq 'https://127.0.0.1:8443' \
-  "$example_dir/src/bmc-proxy/main.go"
 
 grep -Fq 'openssl req -x509 -newkey rsa:2048 -nodes -days 30' \
   "$lab_dir/prepare-registry-tls.sh"

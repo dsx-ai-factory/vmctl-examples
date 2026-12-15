@@ -45,10 +45,10 @@ def apply(stack, count, root, versions):
             },
         }
         dpu['devices']['mctp-boot'] = {'source': mctp_name, 'port': 'boot'}
-        network = old['devices']['rshim']['network']
+        network = f'{prefix}-tmfifo-{index}'
         stack['vms'][bmc_name] = {
-            'board': {'type': 'bluefield3-bmc', 'options': {'fmc-model': 'mx66u51235f'}},
-            'firmware': str(root / 'examples/nico-local/output/stock-bmc/firmware.mtd'),
+            'board': old['board'],
+            'firmware': str(root / 'examples/nico-local' / old['firmware']),
             'image': {'tag': f'nico-local-dpf/stock-bmc-{index}',
                       'build': {'path': str(root / f'examples/nico-local/output/stock-bmc/{index}')}},
             'nics': old['nics'], 'allow_egress': False,
