@@ -117,9 +117,9 @@ fi
 
 (cd "$repo_root" && go test ./examples/nico-local/src/... ./internal/installermedia)
 
-# VMaaS hosts use 32 GiB; native MFT and DPF services need 12 GiB per DPU.
+# The base topology assigns 32 GiB per VMaaS host and 16 GiB per DPU.
 test "$(grep -c 'memory_mib: 32768' "$example_dir/vm.yaml")" -eq 2
-test "$(grep -c 'memory_mib: 12288' "$example_dir/vm.yaml")" -eq 2
+test "$(grep -c 'memory_mib: 16384' "$example_dir/vm.yaml")" -eq 2
 # DPF API rollouts need room for the old and replacement API pods. Keep the
 # library builder, its runtime defaults and the example's final image aligned.
 for dpf_image in control-plane control-plane-dpf-arm64; do

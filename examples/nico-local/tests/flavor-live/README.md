@@ -47,7 +47,7 @@ positive OpenFlow port number.
 
 `static-dpf-flavor/test.sh` checks immutable-flavor replacement, restart idempotence,
 reference agreement, DOCA request preservation and the first-boot hugepage allocation.
-The 512 two-MiB hugepages reserve 1 GiB in the example's 12 GiB DPU guest. The OVS
+The 512 two-MiB hugepages reserve 1 GiB in the example's 16 GiB DPU guest. The OVS
 script also allocates them for its first execution, before GRUB changes take effect.
 
 Do not treat successful configuration tests as proof of cross-uplink packet
