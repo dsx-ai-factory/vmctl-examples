@@ -45,6 +45,14 @@ class StockBMCTest(unittest.TestCase):
             self.assertNotIn('power_target', bmc)
         self.assertEqual(len(identifiers), 3)
 
+    def test_legacy_restart_only_on_host_bmcs(self):
+        machines = load('renderer', 'render-stack.py').render(3)['vms']
+        flag = 'BMC_HPE_ILO5_LEGACY_GRACEFUL_RESTART'
+        enabled = {name: vm['env'][flag] for name, vm in machines.items()
+                   if flag in vm.get('env', {})}
+        self.assertEqual(enabled, {f'nico-local-dpf-host-bmc-{i}': {'value': 'true'}
+                                   for i in range(1, 4)})
+
     def test_missing_flash_tools_fail_before_image_builds(self):
         for missing in ('mkfs.jffs2', 'qemu-img'):
             with self.subTest(missing=missing), tempfile.TemporaryDirectory() as directory:
