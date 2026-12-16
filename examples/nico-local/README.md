@@ -52,19 +52,61 @@ its result as `nico-local-dpf/control-plane:latest` for the example stack.
 
 ## Run
 
-Use the installed `vm` from PATH, its matching user daemon, and working KVM.
-Confirm the client/daemon paths match before VM operations:
+Install `vm` from the [pinned core](../../deps/vmctl) or a version that includes
+[vmctl #394](https://github.com/dsx-ai-factory/vmctl/pull/394). Updating the
+submodule alone leaves the installed client and host rules unchanged. Run
+setup from the lab user's account, including after an upgrade.
 
 ```sh
+sudo vm host setup --apply --build-tools --device-builds
+vm setup
+vm doctor
 command -v vm
 systemctl --user show vm-daemon.service -p MainPID -p ExecStart
 ```
 
-Install missing build dependencies with `sudo vm host deps --install --build-tools`.
-Export the [stock CNI image](../../library/nico/lab/build/cni-image/README.md), then from the repository root:
+Confirm that `vm doctor` reports working KVM and the client and daemon paths
+match before starting VMs.
+
+Host setup installs udev rules that preserve the user's `/dev/kvm` ACL during
+VM creation and teardown. Without them, QEMU on ARM64 can fail to reopen
+`/dev/kvm` and report a scratch VCPU or host CPU feature error even when
+`vm doctor` sees KVM. No change to device mode or group membership is needed.
+
+On ARM64, run this smoke test as the unprivileged lab user. Each iteration
+starts a paused VM with KVM and immediately quits. For an ACL-only check,
+use an account outside the device's group and confirm that its named ACL
+grants read and write access. Membership in the device's group can hide
+the regression. Leave existing group memberships and permissions intact.
 
 ```sh
-export NICO_LOCAL_OVS_CNI_ARTIFACTS=/absolute/path/to/cni-build-output
+id -nG
+getfacl -p /dev/kvm
+(
+  for qemu in qemu-system-aarch64 /usr/local/lib/vm/qemu/current/bin/qemu-system-aarch64; do
+    for i in $(seq 1 10); do
+      if ! printf 'quit\n' | timeout 15s "$qemu" -machine virt,accel=kvm \
+        -cpu host -S -nodefaults -display none -monitor stdio >/dev/null; then
+        echo "$qemu failed on attempt $i" >&2
+        exit 1
+      fi
+    done
+  done
+)
+```
+
+If you installed vmctl's QEMU under a different prefix, adjust the second
+path above. Check that both QEMU binaries start reliably before continuing.
+
+From the examples repository root, enter the
+[source workspace](../../docs/source-dependencies.md) with `./source-workspace bash`.
+Export the [stock CNI image](../../deps/vmctl-library/library/nico/lab-arm64/build/cni-image/README.md)
+and run the lab from that shell.
+
+```sh
+NICO_LOCAL_OVS_CNI_ARTIFACTS=$(mktemp -d)
+export NICO_LOCAL_OVS_CNI_ARTIFACTS
+bash library/nico/lab-arm64/build/cni-image/export-stock.sh "$NICO_LOCAL_OVS_CNI_ARTIFACTS"
 ./examples/nico-local/run.sh
 ```
 
