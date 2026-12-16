@@ -91,19 +91,11 @@ def prepare(repo, lab):
   provisioner "shell" {
     inline = ["sudo install -D -m 0644 /tmp/stock-bfb.json /usr/share/nico-local/rshim/stock-bfb.json", "sudo install -D -m 0755 /tmp/configure-bmc-time.py /usr/share/nico-local/rshim/configure-bmc-time.py"]
   }''')
-    lab_recipe = replace_once(lab_recipe, '    script          = "provision.sh"', '''    inline = ["sudo python3 /tmp/rshim-access/authorize-flavor.py /tmp/nico-local-native-doca-spec.json /tmp/vm-public-key /tmp/rshim-access/vsock-ssh.py", "sudo env BUILDX_GIT_INFO=false BUILDX_GIT_LABELS=false BUILDX_GIT_CHECK_DIRTY=false GOFLAGS=-buildvcs=false bash /tmp/rshim-provision.sh"]''')
+    lab_recipe = replace_once(lab_recipe, '    script          = "provision.sh"', '''    inline = ["sudo env BUILDX_GIT_INFO=false BUILDX_GIT_LABELS=false BUILDX_GIT_CHECK_DIRTY=false GOFLAGS=-buildvcs=false bash /tmp/rshim-provision.sh"]''')
     # Stage all inputs before the main provisioning shell runs.
     anchor = '  provisioner "shell" {\n    execute_command = '
     position = lab_recipe.index(anchor)
     lab_recipe = lab_recipe[:position] + '''  provisioner "file" {
-    content = var.vm_ssh_authorized_key
-    destination = "/tmp/vm-public-key"
-  }
-  provisioner "file" {
-    source = "rshim-access"
-    destination = "/tmp/rshim-access"
-  }
-  provisioner "file" {
     source = "provision.sh"
     destination = "/tmp/rshim-provision.sh"
   }
@@ -221,8 +213,6 @@ cp -a "$vendor_source/pxe/ipxe" "$work_dir/ipxe"
         'build-pxe-artifacts.sh': pxe_builder,
         'rshim/stock-bfb.json': pin,
         'publish-dpu-image.sh': profile / 'publish-stock-bfb.py',
-        'rshim-access/authorize-flavor.py': profile / 'authorize-flavor.py',
-        'rshim-access/vsock-ssh.py': profile / 'vsock-ssh.py',
     })
     bmc = example / 'bmc/build'
     bmc_recipe = (bmc / 'Image.pkr.hcl').read_text()

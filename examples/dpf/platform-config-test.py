@@ -321,6 +321,30 @@ rshim_install_platform "$TEST_ROOT"
                 module.install_hook([{'path': path, 'permissions': '0644', 'operation': 'override', 'raw': ''}])
 
 
+class UplinkTest(unittest.TestCase):
+    def test_physical_ports_and_representors(self):
+        with tempfile.TemporaryDirectory() as root:
+            def add(name, port):
+                path = pathlib.Path(root) / name
+                path.mkdir()
+                (path / 'phys_port_name').write_text(port + '\n')
+
+            def select(port):
+                return subprocess.run([
+                    'sh', '-ec', 'RSHIM_NETWORK_SOURCE_ONLY=1 . "$1"; find_uplink "$2" "$3"',
+                    'sh', str(HERE / 'native-network.sh'), root, port,
+                ], capture_output=True, text=True)
+
+            add('rep', 'pf1hpf')
+            add('ens3f0np0', 'p0')
+            self.assertEqual(select('p0').stdout, 'ens3f0np0\n')
+            self.assertNotEqual(select('p1').returncode, 0)
+            add('ens3f1np1', 'p1')
+            self.assertEqual(select('p1').stdout, 'ens3f1np1\n')
+            add('duplicate', 'p1')
+            self.assertNotEqual(select('p1').returncode, 0)
+
+
 class SteeringTest(unittest.TestCase):
     def run_steering(self, eswitch, steering):
         with tempfile.TemporaryDirectory() as root:

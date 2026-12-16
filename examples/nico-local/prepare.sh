@@ -250,6 +250,10 @@ VM_BIN="$VM_BIN" python3 "$example_dir/configure-service-bgp.py"
 VM_BIN="$VM_BIN" python3 "$example_dir/verify-service-bgp.py"
 VM_BIN="$VM_BIN" "$example_dir/start-power-controller.sh"
 
+# Bind the immutable flavors before enrolling any hardware. The library
+# restores NICo's API before the REST readiness check below.
+VM_BIN="$VM_BIN" bash "$example_dir/rshim/authorize-stack.sh" $host_numbers
+
 # The control-plane first-boot service starts REST only after Keycloak is ready,
 # so preparation can use the published endpoint without replacing its pod.
 VM_BIN="$VM_BIN" "$example_dir/get-token.sh" |

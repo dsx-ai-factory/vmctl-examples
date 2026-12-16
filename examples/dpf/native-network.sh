@@ -35,6 +35,20 @@ prepare_steering() {
   fi
 }
 
+find_uplink() {
+  uplink=
+  for path in "$1"/*; do
+    [ -e "$path" ] || continue
+    # Match only the physical port, never a host or VF representor.
+    if [ "$(cat "$path/phys_port_name")" = "$2" ]; then
+      [ -z "$uplink" ] || fail "multiple uplinks for $2 under $1"
+      uplink=$(basename "$path")
+    fi
+  done
+  [ -n "$uplink" ] || fail "missing uplink for $2 under $1"
+  printf '%s\n' "$uplink"
+}
+
 rename_link() {
   current=$1 target=$2
   if [ "$current" != "$target" ]; then
@@ -44,7 +58,7 @@ rename_link() {
   ip link set dev "$target" up
 }
 
-# Sourcing exposes the steering operation to the command-level regression.
+# Sourcing exposes the network helpers to the command-level regression.
 if [ "${RSHIM_NETWORK_SOURCE_ONLY:-0}" = 1 ]; then
   return
 fi
@@ -56,17 +70,7 @@ for port in 0 1; do
   pci=0000:03:00.$port
   test "$(basename "$(readlink -f /sys/bus/pci/devices/$pci/driver)")" = mlx5_core
   prepare_steering
-  uplink=
-  for path in /sys/bus/pci/devices/$pci/net/*; do
-    [ -e "$path" ] || continue
-    # Both emulated PFs currently report physical port 0. Representors have
-    # different phys_port_name values and must never inherit uplink names.
-    if [ "$(cat "$path/phys_port_name")" = p0 ]; then
-      test -z "$uplink"
-      uplink=$(basename "$path")
-    fi
-  done
-  test -n "$uplink"
+  uplink=$(find_uplink "/sys/bus/pci/devices/$pci/net" "p$port")
   rename_link "$uplink" p$port
   if [ "$eswitch_mode" = legacy ]; then
     devlink dev eswitch set pci/$pci mode switchdev

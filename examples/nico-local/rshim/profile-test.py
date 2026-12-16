@@ -237,9 +237,8 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             lab = example / 'output/control-plane-rshim/build'
             self.assertEqual((lab / 'publish-dpu-image.sh').read_bytes(), (HERE / 'publish-stock-bfb.py').read_bytes())
             recipe = (lab / 'Image.pkr.hcl').read_text()
-            self.assertIn('content = var.vm_ssh_authorized_key', recipe)
-            self.assertLess(recipe.index('sudo python3 /tmp/rshim-access/authorize-flavor.py'), recipe.index('bash /tmp/rshim-provision.sh'))
-            self.assertTrue((lab / 'rshim-access/vsock-ssh.py').is_file())
+            self.assertNotIn('/tmp/vm-public-key', recipe)
+            self.assertNotIn('authorize-flavor.py', recipe)
 
     def test_missing_or_unsafe_stock_firmware_metadata_fails_before_staging(self):
         module = load(HERE / 'prepare-contexts.py')
