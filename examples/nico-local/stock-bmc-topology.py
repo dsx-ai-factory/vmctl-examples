@@ -30,7 +30,10 @@ def apply(stack, count, root, versions):
         oob = [nic['mac'] for nic in dpu['nics'] if nic['network'] == management_network]
         if len(oob) != 1:
             raise ValueError(f'{dpu_name} must have exactly one OOB NIC')
-        stack['devices'][rshim_name]['parameters'] = {'usb_only': 'true'}
+        stack['devices'][rshim_name]['parameters'] = {
+            'usb_only': 'true',
+            'usb_boot_fifo_kib': '128',
+        }
         stack['devices'][fru_name] = {
             'build': str(root / 'devices/bluefield-fru'),
             'parameters': {
