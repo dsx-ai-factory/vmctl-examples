@@ -21,7 +21,7 @@ Arm KVM and the ArmPlatform SDK. Build the installed `vm` from the pinned
 `deps/vmctl` revision for your checkout.
 
 Use a Library revision with the `bluefield-mctp` BIOS port and
-`library/bmc/bluefield3/pldm-bios` (included in `b8ab8212`). The example
+`library/bmc/bluefield3/pldm-bios` (included in `f6dacee`). The example
 builds the BIOS service for the BMC’s ARMv7 CPU and installs it on writable
 flash. It publishes modeled host privilege and CPU mode settings through the
 vendor BIOS manager. A factory reset removes the service. Recreate the
@@ -47,6 +47,10 @@ Spark: each has a tenant host, an ARM64 DPU, and two BMCs. Hosts and DPUs start
 with empty disks and use native discovery, provisioning, and tenant allocation.
 The supported deployment is native ARM64/KVM with the unified mlx5 device,
 vendor DOCA OVS, stock HBN 3.4.0, and the unchanged vendor OVS CNI.
+
+Before tenant allocation, the example adds the current stack public key to
+the `vm` user's cloud-init configuration on the NICo tenant OS definition.
+It preserves unrelated keys. Existing instances need separate key rotation.
 
 The native mlx5 uplinks are named `p0` and `p1`. The device connects both
 uplinks directly to the fabric. The DPU image selects DMFS kernel steering
@@ -321,10 +325,10 @@ reconciler reads FRR's remote type-5 EVPN routes and creates a Linux VRF,
 bridge, and VXLAN device for each advertised admin or tenant L3VNI. No VNI is
 embedded in the image. FRR manages learned prefixes, VTEPs, router MACs and
 FDB entries. Service VIPs are selectively imported from the default VRF and
-advertised with NICo's service route target; return traffic uses the matching
-destination VNI. Tenant contexts import their specific route target, not every
-tenant sharing the global service-return target. Withdrawn contexts are removed
-after a 60-second grace period; failed discovery does not withdraw configuration.
+advertised with each VNI's own route target. This keeps PXE and DNS traffic
+on the provisioning VNI when another host enters a tenant network. The ToR
+requires a VNI-specific target for both admin and tenant routes. It retains
+withdrawn contexts for 60 seconds and preserves configuration if discovery fails.
 The lab rejects overlapping prefixes across VNIs because its shared service
 return path has no tenant-specific NAT or session mapping.
 
