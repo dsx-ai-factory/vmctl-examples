@@ -68,13 +68,18 @@ systemctl --user show vm-daemon.service -p MainPID -p ExecStart
 Confirm that `vm doctor` reports working KVM and the client and daemon paths
 match before starting VMs.
 
+### Check KVM access on ARM64
+
 Host setup installs udev rules that preserve the user's `/dev/kvm` ACL during
 VM creation and teardown. Without them, QEMU on ARM64 can fail to reopen
 `/dev/kvm` and report a scratch VCPU or host CPU feature error even when
 `vm doctor` sees KVM. No change to device mode or group membership is needed.
 
-On ARM64, run this smoke test as the unprivileged lab user. Each iteration
-starts a paused VM with KVM and immediately quits. For an ACL-only check,
+On systemd 255 (Ubuntu 24.04), extra udev tags on `/dev/kvm` beyond `seat` and
+`uaccess` can still trigger the race on the first VM event after a rules reload.
+
+Run this smoke test as the unprivileged lab user. Each iteration starts a
+paused VM with KVM and immediately quits. For an ACL-only check,
 use an account outside the device's group and confirm that its named ACL
 grants read and write access. Membership in the device's group can hide
 the regression. Leave existing group memberships and permissions intact.
@@ -83,7 +88,13 @@ the regression. Leave existing group memberships and permissions intact.
 id -nG
 getfacl -p /dev/kvm
 (
+  tested=false
   for qemu in qemu-system-aarch64 /usr/local/lib/vm/qemu/current/bin/qemu-system-aarch64; do
+    if ! command -v "$qemu" >/dev/null 2>&1; then
+      echo "Skipping unavailable QEMU: $qemu" >&2
+      continue
+    fi
+    tested=true
     for i in $(seq 1 10); do
       if ! printf 'quit\n' | timeout 15s "$qemu" -machine virt,accel=kvm \
         -cpu host -S -nodefaults -display none -monitor stdio >/dev/null; then
@@ -92,21 +103,44 @@ getfacl -p /dev/kvm
       fi
     done
   done
+  if [ "$tested" = false ]; then
+    echo "No ARM64 QEMU found. Check PATH and the vmctl QEMU prefix." >&2
+    exit 1
+  fi
 )
 ```
 
 If you installed vmctl's QEMU under a different prefix, adjust the second
-path above. Check that both QEMU binaries start reliably before continuing.
+path above. Each available binary must pass all ten starts. If both are
+missing, install QEMU or correct the paths and rerun the test.
+
+### Export the stock CNI image and run the lab
 
 From the examples repository root, enter the
 [source workspace](../../docs/source-dependencies.md) with `./source-workspace bash`.
-Export the [stock CNI image](../../deps/vmctl-library/library/nico/lab-arm64/build/cni-image/README.md)
-and run the lab from that shell.
+Run the following commands from that shell.
+
+The default Spark profile requires a native ARM64 host. The command below
+uses the [ARM64 lab exporter](../../deps/vmctl-library/library/nico/lab-arm64/build/cni-image/README.md).
+For an [amd64 control-plane build](../../deps/vmctl-library/library/nico/lab/build/cni-image/README.md),
+use `library/nico/lab/build/cni-image/export-stock.sh` instead. Both exporters
+pull the ARM64 OVS CNI image for the DPU.
+
+Before the first run, make sure the lab user can access a running Docker
+daemon. The exporter uses `docker pull` and requires an empty output directory.
 
 ```sh
-NICO_LOCAL_OVS_CNI_ARTIFACTS=$(mktemp -d)
-export NICO_LOCAL_OVS_CNI_ARTIFACTS
-bash library/nico/lab-arm64/build/cni-image/export-stock.sh "$NICO_LOCAL_OVS_CNI_ARTIFACTS"
+mkdir -p .state/ovs-cni
+bash library/nico/lab-arm64/build/cni-image/export-stock.sh .state/ovs-cni
+```
+
+Run the next two commands each time you start the lab, including after a
+reboot or in a new workspace shell. They reuse the exported files. If the
+pinned CNI image changes or an export was interrupted, export to a fresh
+directory and update the path below.
+
+```sh
+export NICO_LOCAL_OVS_CNI_ARTIFACTS="$PWD/.state/ovs-cni"
 ./examples/nico-local/run.sh
 ```
 
