@@ -13,20 +13,23 @@ build. Remove any old `NICO_LOCAL_BFB_MODE=repository` setting.
 Each DPU uses the stock BlueField-3 BMC board. Set
 `NICO_LOCAL_DPU_BMC_FIRMWARE` to the BF-26.04-8 vendor package or 64 MiB
 flash image. It requires a vmctl runtime with the BlueField BMC board, USB
-RShim and I²C target support, plus Go, `mkfs.jffs2` and `qemu-img` on the build
+RShim and I²C target support, plus Go, `unsquashfs`, `mkfs.jffs2` and `qemu-img` on the build
 host. The stock BMC currently has no modeled power-control connection to the
 DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
 stock BMC to the stock DPU driver’s OS-up firmware call. This path requires
 Arm KVM and the ArmPlatform SDK. Build the installed `vm` from the pinned
 `deps/vmctl` revision for your checkout.
 
-Use a Library revision with the `bluefield-mctp` BIOS port and
-`library/bmc/bluefield3/pldm-bios` (included in `f6dacee`). The example
-builds the BIOS service for the BMC’s ARMv7 CPU and installs it on writable
-flash. It publishes modeled host privilege and CPU mode settings through the
-vendor BIOS manager. A factory reset removes the service. Recreate the
-writable flash before repeating provisioning. The vendor RShim and download
-executables are unchanged.
+Every board uses the [Library BlueField-3 recipe](../../deps/vmctl-library/library/bmc/bluefield3/README.md).
+It verifies the firmware and installs the large-write RShim daemon and
+download helper on writable flash. The helper batches BFB data into 128 KiB
+writes to the virtual USB RShim boot device. Preparation fails if the vendor
+binaries do not match the expected checksums. The BFB stays unchanged.
+
+The same overlay installs the BIOS service that publishes modeled host
+privilege and CPU mode through the vendor BIOS manager. A factory reset
+removes both the service and the transfer adaptations. Restore the prepared
+writable flash before provisioning again.
 
 Obtain the BlueField-3 BF-26.04-8 BMC package (`bf3-bmc-fw.fwpkg`) from
 NVIDIA. The lab does not download it. Verify the input with
