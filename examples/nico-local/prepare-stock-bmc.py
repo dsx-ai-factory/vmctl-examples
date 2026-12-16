@@ -39,6 +39,24 @@ def environment(mac):
     return struct.pack('<I', zlib.crc32(body)) + body
 
 
+def stage_overlay(root, bios, unit):
+    # The writable partition is an overlayfs upper directory under cow/.
+    overlay = root / 'cow'
+    services = overlay / 'etc/systemd/system'
+    wants = services / 'multi-user.target.wants'
+    wants.mkdir(parents=True)
+    (wants / 'rshim.service').symlink_to('/usr/lib/systemd/system/rshim.service')
+    helper = overlay / 'usr/local/libexec/nico-pldm-bios'
+    helper.parent.mkdir(parents=True)
+    shutil.copyfile(bios, helper)
+    helper.chmod(0o755)
+    shutil.copyfile(unit, services / unit.name)
+    (services / unit.name).chmod(0o644)
+    (wants / unit.name).symlink_to('../' + unit.name)
+    for parent, _, _ in os.walk(root):
+        Path(parent).chmod(0o755)
+
+
 def prepare(firmware, output, count):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -47,13 +65,14 @@ def prepare(firmware, output, count):
         temporary = Path(temporary)
         (temporary / 'firmware.mtd').write_bytes(image)
         os.replace(temporary / 'firmware.mtd', output / 'firmware.mtd')
+        source = Path(__file__).resolve().parents[2] / 'library/bmc/bluefield3/pldm-bios'
+        bios = temporary / 'nico-pldm-bios'
+        subprocess.run(['go', 'build', '-buildvcs=false', '-trimpath', '-ldflags=-s -w',
+                        '-o', str(bios), str(source / 'main.go')], check=True,
+                       env=dict(os.environ, GOOS='linux', GOARCH='arm', GOARM='7', CGO_ENABLED='0'))
         for number in range(1, count + 1):
             work = temporary / str(number)
-            wants = work / 'root/etc/systemd/system/multi-user.target.wants'
-            wants.mkdir(parents=True)
-            (wants / 'rshim.service').symlink_to('/usr/lib/systemd/system/rshim.service')
-            for parent, _, _ in os.walk(work / 'root'):
-                Path(parent).chmod(0o755)
+            stage_overlay(work / 'root', bios, source / 'nico-pldm-bios.service')
             jffs = work / 'rw.jffs2'
             subprocess.run(['mkfs.jffs2', '--little-endian', '--faketime', '--squash-uids',
                             '--eraseblock=65536', '--root', str(work / 'root'), '--output', str(jffs)], check=True)

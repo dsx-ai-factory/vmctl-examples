@@ -13,12 +13,20 @@ build. Remove any old `NICO_LOCAL_BFB_MODE=repository` setting.
 Each DPU uses the stock BlueField-3 BMC board. Set
 `NICO_LOCAL_DPU_BMC_FIRMWARE` to the BF-26.04-8 vendor package or 64 MiB
 flash image. It requires a vmctl runtime with the BlueField BMC board, USB
-RShim and I²C target support, plus `mkfs.jffs2` and `qemu-img` on the build
+RShim and I²C target support, plus Go, `mkfs.jffs2` and `qemu-img` on the build
 host. The stock BMC currently has no modeled power-control connection to the
 DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
 stock BMC to the stock DPU driver’s OS-up firmware call. This path requires
 Arm KVM and the ArmPlatform SDK. Build the installed `vm` from the pinned
-`deps/vmctl` revision (`a6b5562e` for this configuration).
+`deps/vmctl` revision for your checkout.
+
+Use a Library revision with the `bluefield-mctp` BIOS port and
+`library/bmc/bluefield3/pldm-bios` (included in `b8ab8212`). The example
+builds the BIOS service for the BMC’s ARMv7 CPU and installs it on writable
+flash. It publishes modeled host privilege and CPU mode settings through the
+vendor BIOS manager. A factory reset removes the service. Recreate the
+writable flash before repeating provisioning. The vendor RShim and download
+executables are unchanged.
 
 Obtain the BlueField-3 BF-26.04-8 BMC package (`bf3-bmc-fw.fwpkg`) from
 NVIDIA. The lab does not download it. Verify the input with

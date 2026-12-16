@@ -3,11 +3,14 @@
 """Attach BlueField inventory and the stock BMC board to a NICo topology."""
 
 from pathlib import Path
+import runpy
 import uuid
 
 
 def apply(stack, count, root, versions):
     root = Path(root)
+    library = root if (root / 'library/bmc/bluefield3/board.py').is_file() else root / 'deps/vmctl-library'
+    board = runpy.run_path(str(library / 'library/bmc/bluefield3/board.py'))['board']
     prefix = 'nico-local-dpf'
     for index in range(1, count + 1):
         bmc_name = f'{prefix}-dpu-bmc-{index}'
@@ -44,16 +47,10 @@ def apply(stack, count, root, versions):
                 'uefi_version': versions['uefi'],
             },
         }
-        dpu['devices']['mctp-boot'] = {'source': mctp_name, 'port': 'boot'}
-        network = f'{prefix}-tmfifo-{index}'
-        stack['vms'][bmc_name] = {
-            'board': old['board'],
-            'firmware': str(root / 'examples/nico-local' / old['firmware']),
-            'image': {'tag': f'nico-local-dpf/stock-bmc-{index}',
-                      'build': {'path': str(root / f'examples/nico-local/output/stock-bmc/{index}')}},
-            'nics': old['nics'], 'allow_egress': False,
-            'devices': {'rshim': {'source': rshim_name, 'port': 'host', 'network': network},
-                        'fru': {'source': fru_name, 'port': 'fru'},
-                        'ipmb': {'source': fru_name, 'port': 'ipmb'},
-                        'mctp': {'source': mctp_name, 'port': 'ncsi'}},
-        }
+        flash = (root / 'examples/nico-local' / old['firmware']).parent
+        bmc, attachments = board(
+            flash, index, f'{prefix}/stock-bmc-{index}', old['nics'],
+            f'{prefix}-tmfifo-{index}', rshim_name, fru_name, mctp_name,
+        )
+        stack['vms'][bmc_name] = bmc
+        dpu['devices'].update(attachments)

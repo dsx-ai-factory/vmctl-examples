@@ -39,6 +39,7 @@ class StockBMCTest(unittest.TestCase):
             mctp = stack['devices'][f'nico-mctp-{index}']['parameters']
             identifiers.add(mctp['uuid'])
             self.assertEqual(mctp['uefi_version'], inventory['uefi_version'])
+            self.assertEqual(bmc['devices']['bios-settings'], {'source': f'nico-mctp-{index}', 'port': 'bios'})
             self.assertEqual(bmc['devices']['mctp'], {'source': f'nico-mctp-{index}', 'port': 'ncsi'})
             self.assertEqual(dpu['devices']['mctp-boot'], {'source': f'nico-mctp-{index}', 'port': 'boot'})
             self.assertNotIn('power_target', bmc)
@@ -55,6 +56,23 @@ class StockBMCTest(unittest.TestCase):
                                         text=True, capture_output=True)
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn('requires ' + missing, result.stderr)
+
+    def test_bios_service_is_enabled_without_replacing_vendor_tools(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            helper = base / 'helper'
+            helper.write_bytes(b'fixture')
+            unit = base / 'nico-pldm-bios.service'
+            unit.write_text('fixture')
+            load('flash', 'prepare-stock-bmc.py').stage_overlay(base / 'root', helper, unit)
+            overlay = base / 'root/cow'
+            service = overlay / 'etc/systemd/system/multi-user.target.wants' / unit.name
+            self.assertEqual(service.read_text(), 'fixture')
+            installed = overlay / 'usr/local/libexec/nico-pldm-bios'
+            self.assertEqual(installed.read_bytes(), b'fixture')
+            self.assertTrue(os.access(installed, os.X_OK))
+            self.assertFalse((overlay / 'usr/sbin/rshim').exists())
+            self.assertFalse((overlay / 'usr/bin/http-download').exists())
 
     def test_boot_environment_crc_and_mac(self):
         data = load('flash', 'prepare-stock-bmc.py').environment('02:00:00:01:00:01')
