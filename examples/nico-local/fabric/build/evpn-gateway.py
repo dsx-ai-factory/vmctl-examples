@@ -67,23 +67,28 @@ def discover(rib):
                 # A tenant-specific RT prevents importing every tenant sharing
                 # NICo's global :50200 service-return policy community.
                 specific = [rt for rt in targets if rt not in roles and int(rt.split(':')[1]) == vni]
-                if roles[0].endswith(':50200') and not specific:
-                    raise ValueError(f'tenant VNI {vni} lacks an unambiguous VNI-specific route target')
+                if not specific:
+                    raise ValueError(f'VNI {vni} lacks an unambiguous VNI-specific route target')
                 # RT communities are an unordered set. Different peers may
                 # add auto-derived RTs while sharing the explicit VNI target.
-                candidates = set(specific or [roles[0]])
+                candidates = set(specific)
                 key = str(vni)
-                service_rt = roles[0].split(':')[0] + ':50100'
-                entry = result.setdefault(key, {'service_rt': service_rt, 'prefixes': []})
+                role = roles[0]
+                entry = result.setdefault(key, {'role': role, 'prefixes': []})
                 common = import_candidates.setdefault(key, candidates.copy())
                 common.intersection_update(candidates)
-                if not common or entry['service_rt'] != service_rt:
+                if not common or entry['role'] != role:
                     raise ValueError(f'inconsistent route targets for VNI {vni}')
                 entry['prefixes'].append(str(network))
     if len(result) > 64:
         raise ValueError('more than 64 service-connected VNIs in this lab')
     for key, entry in result.items():
-        entry['import_rt'] = min(import_candidates[key])
+        # HBN imports its own VNI target in both admin and tenant VRFs.
+        # The shared :50100 would let a new tenant replace the admin path.
+        explicit = entry.pop('role').split(':')[0] + ':' + key
+        targets = import_candidates[key]
+        entry['import_rt'] = explicit if explicit in targets else min(targets)
+        entry['service_rt'] = entry['import_rt']
         entry['prefixes'] = sorted(set(entry['prefixes']), key=ipaddress.ip_network)
     validate_prefixes(result)
     return result

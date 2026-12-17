@@ -102,8 +102,7 @@ test ! -e "$example_dir/dpu/build/nico-local-dpf-dpu-agent.conf"
 test ! -e "$example_dir/dpu/build/nico-local-qemu-dpuagent.patch"
 test ! -e "$control_plane/defer-dpf-site-activation.patch"
 
-grep -Fq 'drive("ConfigCd", "Configuration Virtual CD")' \
-  "$repo_root/library/bmc/adapter/src/main.rs"
+test -s "$repo_root/library/bmc/adapter/Cargo.toml"
 if grep -Fq 'BMC_MOCK_IMAGE:' "$stack"; then
   echo 'NICo BMCs must inherit the library application instead of pulling from the controller' >&2
   exit 1
@@ -116,11 +115,11 @@ if find "$repo_root/library/nico" "$example_dir" -type f -name '*.patch' \
   exit 1
 fi
 
-(cd "$repo_root" && go test ./examples/nico-local/src/... ./library/dpu/build/cmd/... ./internal/installermedia)
+(cd "$repo_root" && go test ./examples/nico-local/src/... ./internal/installermedia)
 
-# VMaaS hosts use 32 GiB; native MFT and DPF services need 12 GiB per DPU.
+# The base topology assigns 32 GiB per VMaaS host and 16 GiB per DPU.
 test "$(grep -c 'memory_mib: 32768' "$example_dir/vm.yaml")" -eq 2
-test "$(grep -c 'memory_mib: 12288' "$example_dir/vm.yaml")" -eq 2
+test "$(grep -c 'memory_mib: 16384' "$example_dir/vm.yaml")" -eq 2
 # DPF API rollouts need room for the old and replacement API pods. Keep the
 # library builder, its runtime defaults and the example's final image aligned.
 for dpf_image in control-plane control-plane-dpf-arm64; do
@@ -134,13 +133,6 @@ grep -Fq 'NICO_DPF_HELM_REPOSITORY=oci://192.168.49.250:32443/nico' \
 
 grep -Fq '/usr/local/libexec/nico-local-configure-dpf-bfb' "$lab_dir/finalize.sh"
 grep -Fq '[dpf.deployments.bf3]' "$lab_dir/configure-dpf-bfb.sh"
-grep -Fq '/Actions/Oem/VM.BootOnce' "$example_dir/src/bmc-proxy/main.go"
-grep -Fq 'Oem.VM.MediaId' "$example_dir/src/bmc-proxy/main.go"
-if rg -n 'systemResetPath|BootSourceOverride|BFB-URL:' "$example_dir/src/bmc-proxy/main.go"; then
-  echo 'BMC proxy retained the legacy PXE/reset installation trigger' >&2
-  exit 1
-fi
-grep -Fq 'mediaAddress:' "$example_dir/src/bmc-proxy/main.go"
 grep -Fq 'install -m 0644 /tmp/nico-local-dhcp-relay-dpf.yaml' \
   "$lab_dir/provision.sh"
 grep -Fq '/usr/share/nico-local/k8s/dhcp-relay.yaml' "$lab_dir/provision.sh"
@@ -152,19 +144,6 @@ if rg -n 'python|relay.py|ConfigMap|NICO_LOCAL_REGISTRY' \
   exit 1
 fi
 
-# Explanatory comments may name the independent firmware consumer; only
-# executable source is relevant to this private-boundary check.
-if sed '/^[[:space:]]*\/\//d' "$example_dir/src/bmc-proxy/main.go" |
-    rg -n 'firmware-media|mlxprivhost|nico-hardware-shim|/run/nico|localhost'; then
-  echo 'BMC proxy calls an example-private firmware boundary' >&2
-  exit 1
-fi
-grep -Fq 'VirtualMedia/ConfigCd/Actions/VirtualMedia.InsertMedia' \
-  "$example_dir/src/bmc-proxy/main.go"
-grep -Fq 'UpdateService/Actions/UpdateService.SimpleUpdate' \
-  "$example_dir/src/bmc-proxy/main.go"
-grep -Fq 'https://127.0.0.1:8443' \
-  "$example_dir/src/bmc-proxy/main.go"
 
 grep -Fq 'openssl req -x509 -newkey rsa:2048 -nodes -days 30' \
   "$lab_dir/prepare-registry-tls.sh"
@@ -194,7 +173,7 @@ fi
 grep -Fq 'get dpuflavors' "$lab_dir/configure-static-dpf.sh"
 grep -Fq 'rawConfigScript' "$lab_dir/configure-static-dpf.sh"
 grep -Fq 'native_spec=' "$lab_dir/configure-static-dpf.sh"
-grep -Fq native-v1 "$example_dir/dpu/build/Image.pkr.hcl"
+grep -Fq stock-bfb.py "$example_dir/prepare.sh"
 if rg -n 'resourceType[=:].*veth|DPUServiceNAD.*veth' \
     "$example_dir/provision-dpf.sh" "$lab_dir"; then
   echo 'example rewrites a DPF service resource type' >&2

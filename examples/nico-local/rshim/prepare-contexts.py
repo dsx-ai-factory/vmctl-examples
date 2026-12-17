@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: MIT
 """Stage self-contained stock-BFB variants of the pinned lab/BMC recipes."""
-import json
 import importlib.util
+import json
 from pathlib import Path
 import re
 import shutil
@@ -58,13 +58,22 @@ def prepare_nico_images(repo, source):
     return destination
 
 
+def omit_block(text, start, end):
+    """Remove one pinned recipe block, keeping the following command."""
+    if text.count(start) != 1:
+        raise ValueError(f'pinned recipe changed at {start!r}')
+    before, rest = text.split(start)
+    if end not in rest:
+        raise ValueError(f'pinned recipe changed before {end!r}')
+    return before + rest[rest.index(end):]
+
+
 def prepare(repo, lab):
     example = repo / 'examples/nico-local'
     profile = example / 'rshim'
     pin = repo / 'examples/rshim/stock-bfb.json'
     # The stock BFB disables physical firmware flashing on the virtual board.
-    # Model its declared UEFI/BSP contract in this profile's BMC image only;
-    # the repository-built DPU image retains its original firmware defaults.
+    # Model its declared UEFI/BSP contract in the BMC image.
     versions = json.loads(pin.read_text())['versions']
     for component in ('uefi', 'bsp'):
         version = versions.get(component)
@@ -83,19 +92,11 @@ def prepare(repo, lab):
   provisioner "shell" {
     inline = ["sudo install -D -m 0644 /tmp/stock-bfb.json /usr/share/nico-local/rshim/stock-bfb.json", "sudo install -D -m 0755 /tmp/configure-bmc-time.py /usr/share/nico-local/rshim/configure-bmc-time.py"]
   }''')
-    lab_recipe = replace_once(lab_recipe, '    script          = "provision.sh"', '''    inline = ["sudo python3 /tmp/rshim-access/authorize-flavor.py /tmp/nico-local-native-doca-spec.json /tmp/vm-public-key /tmp/rshim-access/vsock-ssh.py", "sudo env BUILDX_GIT_INFO=false BUILDX_GIT_LABELS=false BUILDX_GIT_CHECK_DIRTY=false GOFLAGS=-buildvcs=false bash /tmp/rshim-provision.sh"]''')
+    lab_recipe = replace_once(lab_recipe, '    script          = "provision.sh"', '''    inline = ["sudo env BUILDX_GIT_INFO=false BUILDX_GIT_LABELS=false BUILDX_GIT_CHECK_DIRTY=false GOFLAGS=-buildvcs=false bash /tmp/rshim-provision.sh"]''')
     # Stage all inputs before the main provisioning shell runs.
     anchor = '  provisioner "shell" {\n    execute_command = '
     position = lab_recipe.index(anchor)
     lab_recipe = lab_recipe[:position] + '''  provisioner "file" {
-    content = var.vm_ssh_authorized_key
-    destination = "/tmp/vm-public-key"
-  }
-  provisioner "file" {
-    source = "rshim-access"
-    destination = "/tmp/rshim-access"
-  }
-  provisioner "file" {
     source = "provision.sh"
     destination = "/tmp/rshim-provision.sh"
   }
@@ -162,7 +163,46 @@ for input in branding.h general.h settings.h embed.ipxe \\
 done
 cp -a "$vendor_source/pxe/ipxe" "$work_dir/ipxe"
 ''')
+    # The shared PXE recipe also builds a custom DPU imager. Only the
+    # host imager and Scout are consumed when RShim installs the stock BFB.
+    pxe_builder = omit_block(pxe_builder, '  "$work_dir/qcow-dpu-extra/opt/forge"',
+                             '  "$work_dir/scout-output"')
+    pxe_builder = omit_block(pxe_builder, 'install -m 0755 "$asset_root/disk-imaging.sh"',
+                             'if [[ "$build_host_installer" == true ]]; then')
+    pxe_builder = omit_block(pxe_builder, '    if [ -x /work/qcow-dpu-extra/',
+                             '    if [ -x /work/qcow-host-extra/')
+    pxe_builder = omit_block(pxe_builder, 'if [[ "$build_host_installer" == true ]]; then\n  install -m 0644',
+                             'install -m 0644 "$work_dir/ipxe/')
+    pxe_builder = replace_once(pxe_builder, 'install -m 0644 "$work_dir/ipxe/',
+                               'install -m 0644 "$work_dir/host-qcow-output/qcow-imager.efi" '
+                               '"$context_dir/aarch64/qcow-imager.efi"\ninstall -m 0644 "$work_dir/ipxe/')
+    pxe_builder = omit_block(pxe_builder, '  "$asset_root/disk-imaging.sh"', '  "$asset_root/host-disk-imaging.sh"')
+    lab_recipe = omit_block(lab_recipe, '  provisioner "file" {\n    source      = "boot-artifacts/disk-imaging.sh"',
+                            '  provisioner "file" {\n    source      = "boot-artifacts/host-disk-imaging.sh"')
+    tools = replace_once((lab / 'build-go-tools.sh').read_text(),
+                         'registry-proxy installer-media;', 'registry-proxy;')
+    tools = omit_block(tools, 'build arm64 /tmp/nico-local-firmware-installer ',
+                       'build "$arch" /usr/share/nico-local/boot-artifacts/nico-local-tftpd')
+    provision = omit_block((lab / 'provision.sh').read_text(), 'test -s /tmp/nico-local-firmware-installer',
+                           'test -s /tmp/nico-local-host-firmware-installer')
+    provision = omit_block(provision, 'install -m 0755 /tmp/nico-local-pxe-disk-imaging',
+                           'install -m 0755 /tmp/nico-local-pxe-host-disk-imaging')
+    inputs = json.loads((lab / 'build-inputs.json').read_text())
+    packages = inputs['nico_local_go_source']['packages']
+    packages.remove('library/dpu/build/cmd/firmware-installer')
+    packages.remove('examples/nico-local/src/installer-media')
+    # The init container consumes the same artifacts as the staged builder.
+    patch_path = 'k8s/pxe-dpf-patch.json'
+    patch = json.loads((lab / patch_path).read_text())
+    containers = patch['spec']['template']['spec']['initContainers']
+    init, = (c for c in containers if c['name'] == 'nico-local-pxe-artifacts')
+    command = init['command']
+    command[-1] = replace_once(command[-1], ' dpu-qcow-imager.efi ', ' ')
     refresh(lab, example / 'output/control-plane-rshim/build', {
+        patch_path: json.dumps(patch, indent=2) + '\n',
+        'build-go-tools.sh': tools,
+        'build-inputs.json': json.dumps(inputs, indent=2) + '\n',
+        'provision.sh': provision,
         'Image.pkr.hcl': lab_recipe,
         'finalize.sh': finalize,
         'start-site-agent.sh': site_agent,
@@ -174,8 +214,6 @@ cp -a "$vendor_source/pxe/ipxe" "$work_dir/ipxe"
         'build-pxe-artifacts.sh': pxe_builder,
         'rshim/stock-bfb.json': pin,
         'publish-dpu-image.sh': profile / 'publish-stock-bfb.py',
-        'rshim-access/authorize-flavor.py': profile / 'authorize-flavor.py',
-        'rshim-access/vsock-ssh.py': profile / 'vsock-ssh.py',
     })
     bmc = example / 'bmc/build'
     bmc_recipe = (bmc / 'Image.pkr.hcl').read_text()
@@ -193,22 +231,8 @@ cp -a "$vendor_source/pxe/ipxe" "$work_dir/ipxe"
   provisioner "shell" {
     inline = ["sudo bash /tmp/rshim-install/install-bmc-rshim.sh"]
   }''')
-    for source in ('installer', 'build-installer-template.sh'):
-        pattern = r'  provisioner "file" \{[^}]*source\s*=\s*"' + re.escape(source) + r'"[^}]*\}\n'
-        bmc_recipe, count = re.subn(pattern, '', bmc_recipe)
-        if count != 1:
-            raise ValueError(f'pinned BMC recipe changed: missing {source} provisioner')
-    bmc_recipe = '\n'.join(line for line in bmc_recipe.splitlines()
-                           if 'sudo rm ' in line or not any(s in line for s in ('dpu-installer-template.img', 'nico-local-firmware-installer'))) + '\n'
-    build_tools = (bmc / 'build-go-tools.sh').read_text()
-    build_tools = '\n'.join(line for line in build_tools.splitlines()
-                            if 'firmware-installer' not in line and 'installer-media' not in line) + '\n'
-    inputs = json.loads((bmc / 'build-inputs.json').read_text())
-    inputs['nico_local_go_source']['packages'] = ['examples/nico-local/src/bmc-proxy']
     refresh(bmc, example / 'output/bmc-rshim/build', {
         'Image.pkr.hcl': bmc_recipe,
-        'build-go-tools.sh': build_tools,
-        'build-inputs.json': json.dumps(inputs, indent=2) + '\n',
         'rshim/install-bmc-rshim.sh': profile / 'install-bmc-rshim.sh',
         'rshim/stock-bfb.json': pin,
     })

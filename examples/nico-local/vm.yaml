@@ -355,7 +355,7 @@ vms:
     depends_on: [nico-local-dpf-nico, nico-local-dpf-tor]
     arch: aarch64
     cpus: 8
-    memory_mib: 12288
+    memory_mib: 16384
     smbios:
       manufacturer: Nvidia
       product: BlueField-3 DPU
@@ -423,6 +423,9 @@ vms:
     env:
       BMC_HARDWARE_PROFILE:
         value: hpe_proliant_dl380a_gen11
+      # UEFI cannot handle a graceful shutdown when NICo retries network boot.
+      BMC_HPE_ILO5_LEGACY_GRACEFUL_RESTART:
+        value: "true"
       BMC_DPU_COUNT:
         value: "1"
 
@@ -487,7 +490,7 @@ vms:
     depends_on: [nico-local-dpf-nico, nico-local-dpf-tor]
     arch: aarch64
     cpus: 8
-    memory_mib: 12288
+    memory_mib: 16384
     smbios:
       manufacturer: Nvidia
       product: BlueField-3 DPU
@@ -555,6 +558,9 @@ vms:
     env:
       BMC_HARDWARE_PROFILE:
         value: hpe_proliant_dl380a_gen11
+      # UEFI cannot handle a graceful shutdown when NICo retries network boot.
+      BMC_HPE_ILO5_LEGACY_GRACEFUL_RESTART:
+        value: "true"
       BMC_DPU_COUNT:
         value: "1"
 

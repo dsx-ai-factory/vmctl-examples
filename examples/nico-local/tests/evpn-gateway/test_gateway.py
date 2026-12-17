@@ -47,6 +47,26 @@ class GatewayTest(unittest.TestCase):
         self.assertNotIn('route-target import 4266030000:50200', config)
         self.assertIn('advertise ipv4 unicast route-map NICO-EVPN-SERVICES', config)
 
+    def test_tenant_arrival_keeps_service_routes_in_their_own_vni(self):
+        rib = fixture(61325, '192.168.49.0', 50400)
+        rib['tenant'] = next(iter(fixture(62011).values()))
+        for rd in rib.values():
+            for route in rd.values():
+                if isinstance(route, dict):
+                    for path in G.paths(route['paths']):
+                        path['extendedCommunity']['string'] += f" RT:4266030000:{path['vni']}"
+        contexts = G.discover(rib)
+        for vni in ('61325', '62011'):
+            target = f'4266030000:{vni}'
+            self.assertEqual(contexts[vni]['import_rt'], target)
+            self.assertEqual(contexts[vni]['service_rt'], target)
+            running = (f'router bgp 65000 vrf nvr{vni}\n'
+                       '  route-target export 4266030000:50100\n!\n')
+            candidate = G.config(contexts, running=running)
+            self.assertIn('  no route-target export 4266030000:50100', candidate)
+            self.assertNotIn('\n  route-target export 4266030000:50100', candidate)
+            self.assertIn(f'  route-target export {target}', candidate)
+
     def test_multiple_dynamic_allocations_and_withdrawal(self):
         a = fixture(81111, '10.124.0.0')
         a['another-rd'] = next(iter(fixture(92222, '10.125.0.0').values()))
@@ -161,12 +181,17 @@ class GatewayTest(unittest.TestCase):
         rib['another-rd'] = next(iter(fixture(92222).values()))
         with self.assertRaisesRegex(ValueError, 'overlapping'): G.discover(rib)
         with self.assertRaises(ValueError): G.discover([])
-        rib = fixture()
-        for route in next(iter(rib.values())).values():
-            if isinstance(route, dict):
-                for p in G.paths(route['paths']):
-                    p['extendedCommunity']['string'] = 'RT:4266030000:50200'
-        with self.assertRaisesRegex(ValueError, 'VNI-specific'): G.discover(rib)
+
+    def test_role_alone_cannot_isolate_service_routes(self):
+        for role in (50400, 50200):
+            with self.subTest(role=role):
+                rib = fixture(role=role)
+                for route in next(iter(rib.values())).values():
+                    if isinstance(route, dict):
+                        for path in G.paths(route['paths']):
+                            path['extendedCommunity']['string'] = f'RT:4266030000:{role}'
+                with self.assertRaisesRegex(ValueError, 'VNI-specific'):
+                    G.discover(rib)
 
     def test_route_target_order_and_extra_auto_targets_do_not_conflict(self):
         for role in (50400, 50200):
@@ -198,10 +223,10 @@ class GatewayTest(unittest.TestCase):
         running = ('router bgp 65000 vrf nvr62004\n'
                    ' address-family l2vpn evpn\n'
                    '  route-target import 11414:62004\n'
-                   '  route-target export 4266030000:50100\n'
+                   '  route-target export 11414:62004\n'
                    ' exit-address-family\n!\n')
         self.assertNotIn('route-target ', G.config(contexts, running=running))
-        changed = running.replace('11414:62004', '0:62004')
+        changed = running.replace('import 11414:62004', 'import 0:62004')
         candidate = G.config(contexts, running=changed)
         self.assertIn('no route-target import 0:62004', candidate)
         self.assertIn('  route-target import 11414:62004', candidate)

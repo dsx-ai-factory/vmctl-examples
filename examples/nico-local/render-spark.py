@@ -13,7 +13,7 @@ EXAMPLE = Path(__file__).resolve().parent
 
 def render():
     count = int(os.environ.get('NICO_LOCAL_HOST_COUNT', '3'))
-    stack = runpy.run_path(str(EXAMPLE / 'render-stack.py'))['render'](count, native_arm=True)
+    stack = runpy.run_path(str(EXAMPLE / 'render-stack.py'))['render'](count)
     control = stack['vms']['nico-local-dpf-nico']
     control.update(cpus=16, memory_mib=32768)
     for number in range(1, count + 1):
@@ -24,7 +24,7 @@ def render():
         host.pop('machine_type', None)
         host['depends_on'].append(f'nico-local-dpf-dpu-{number}')
         dpu = stack['vms'][f'nico-local-dpf-dpu-{number}']
-        dpu.update(cpus=8, memory_mib=16384 if 'rshim' in dpu['devices'] else 12288,
+        dpu.update(cpus=8, memory_mib=16384,
                    accelerator='kvm', cpu_model='host')
     return stack
 

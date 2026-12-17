@@ -4,14 +4,29 @@ import json
 import os
 from pathlib import Path
 import shutil
+import runpy
 import subprocess
 import tempfile
 import unittest
+
+import yaml
 
 EXAMPLE = Path(__file__).resolve().parents[2]
 
 
 class AllocationWrapper(unittest.TestCase):
+    def test_stack_key_survives_retries_and_rotates_without_removing_other_keys(self):
+        authorize = runpy.run_path(str(EXAMPLE / "configure-tenant-login.py"))["authorize"]
+        data = "#cloud-config\nusers: [default, {name: vm, ssh_authorized_keys: [operator-key]}]\npackages: [curl]\n"
+        first = authorize(data, "ssh-ed25519 first stack")
+        self.assertEqual(authorize(first, "ssh-ed25519 first stack"), first)
+        rotated = yaml.safe_load(authorize(first, "ssh-ed25519 second stack"))
+        self.assertEqual(rotated["packages"], ["curl"])
+        self.assertEqual(rotated["users"], ["default", {"name": "vm", "ssh_authorized_keys":
+                         ["operator-key", "ssh-ed25519 second nico-local-dpf-stack"]}])
+        fresh = yaml.safe_load(authorize("#cloud-config\n{}\n", "ssh-ed25519 first"))
+        self.assertEqual(fresh["users"][1]["name"], "vm")
+
     def test_readiness_precedes_allocation_and_exports_two_host_policy(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -25,7 +40,7 @@ class AllocationWrapper(unittest.TestCase):
                 'stack_file=$example_dir/output/stack.yaml\nNICO_LOCAL_PORT_OFFSET=0\n')
             (example / 'host-platform.sh').write_text('nico_local_select_host_platform() { :; }\n')
             for name in ('configure-service-uplink.py', 'configure-service-bgp.py',
-                         'verify-service-bgp.py', 'verify-admin-routes.py'):
+                         'verify-service-bgp.py', 'verify-admin-routes.py', 'configure-tenant-login.py'):
                 (example / name).write_text(
                     'import os\nfrom pathlib import Path\n'
                     'with open(os.environ["CALL_LOG"], "a") as log: log.write(Path(__file__).name + "\\n")\n'
@@ -45,7 +60,7 @@ class AllocationWrapper(unittest.TestCase):
             base = {k: v for k, v in os.environ.items() if k not in ('NICO_LOCAL_VPC_WAIT_SECONDS', 'FAIL_STAGE')}
             base.update(CALL_LOG=str(root / 'calls'), RESULT=str(root / 'result'))
             expected = ['configure-service-uplink.py', 'configure-service-bgp.py',
-                        'verify-service-bgp.py', 'verify-admin-routes.py', 'allocate']
+                        'verify-service-bgp.py', 'verify-admin-routes.py', 'configure-tenant-login.py', 'allocate']
             for override in (None, '42'):
                 env = dict(base)
                 if override:
@@ -62,7 +77,7 @@ class AllocationWrapper(unittest.TestCase):
             result = subprocess.run(['bash', str(example / 'configure-tenant.sh')],
                 env=dict(base, FAIL_STAGE='verify-admin-routes.py'), capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 9)
-            self.assertEqual((root / 'calls').read_text().splitlines(), expected[:-1])
+            self.assertEqual((root / 'calls').read_text().splitlines(), expected[:-2])
             self.assertFalse((root / 'result').exists())
 
 

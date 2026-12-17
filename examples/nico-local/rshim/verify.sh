@@ -6,6 +6,14 @@ profile=$(cd -- "$(dirname -- "$0")" && pwd)
 example_dir=$(cd -- "$profile/.." && pwd)
 source "$profile/../topology.sh"
 VM_BIN=${VM_BIN:-vm}
+# Publication writes these identities only after the OCI append succeeds.
+expected=$(jq -er '.sha256 | select(test("^[0-9a-f]{64}$"))' "$example_dir/../rshim/stock-bfb.json")
+published=$(timeout --kill-after=5s 30s "$VM_BIN" shell nico-local-dpf-nico -- \
+  cat /usr/share/nico-local/install-images/dpu/{top-hash,layer-sha256})
+if [[ $published != "sha256:$expected"$'\n'"$expected" ]]; then
+  echo 'Published DPU image metadata does not match the pinned stock BFB' >&2
+  exit 1
+fi
 for number in $host_numbers; do
   "$VM_BIN" shell "nico-local-dpf-dpu-bmc-$number" -- sudo python3 - <<'PY'
 import hashlib, json, pathlib
@@ -21,10 +29,7 @@ assert actual == pin['sha256'], (actual, pin['sha256'])
 assert pathlib.Path('/dev/rshim0/console').is_char_device()
 print(f'Installed unchanged vendor BFB: {actual}')
 PY
-  bmc="nico-local-dpf-dpu-bmc-$number"
-  "$VM_BIN" cp "$profile/../../dpf/serial-boot-id.py" "$bmc:/tmp/nico-rshim-serial-boot-id.py"
-  console_boot_id=$("$VM_BIN" shell "$bmc" -- sudo python3 /tmp/nico-rshim-serial-boot-id.py --wait-cloud-init)
-  "$VM_BIN" shell "nico-local-dpf-dpu-$number" -- sudo bash -se -- "$console_boot_id" <<'GUEST'
+  timeout --kill-after=5s 30s "$VM_BIN" shell "nico-local-dpf-dpu-$number" -- sudo bash -se <<'GUEST'
 set -euo pipefail
 source /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]]
@@ -32,7 +37,6 @@ source /etc/os-release
 [[ $(findmnt -n -o SOURCE /) == /dev/vda* ]]
 systemctl is-active --quiet serial-getty@ttyAMA0.service
 systemctl is-active --quiet vm-vsock-ssh.service
-[[ $(cat /proc/sys/kernel/random/boot_id) == "$1" ]]
 printf 'Vendor OS: %s; kernel: %s; boot: %s\n' "$PRETTY_NAME" "$(uname -r)" "$(cat /proc/sys/kernel/random/boot_id)"
 GUEST
 done

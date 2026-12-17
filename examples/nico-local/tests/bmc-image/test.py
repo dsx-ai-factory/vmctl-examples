@@ -42,7 +42,7 @@ class BMCImageTest(unittest.TestCase):
                 put('/etc/vm/nico-local-defaults', '\n'.join(f'{name}=test' for name in (
                     'BMC_HARDWARE_PROFILE', 'BMC_DPU_COUNT', 'BMC_DPU_BMC_FIRMWARE',
                     'BMC_DPU_UEFI_FIRMWARE', 'BMC_DPU_BSP_FIRMWARE', 'BMC_DPU_CEC_FIRMWARE', 'BMC_DPU_NIC_FIRMWARE')))
-                put('/etc/vm/environment', '')
+                put('/etc/vm/environment', 'NICO_LOCAL_BFB_MODE=stock-rshim\n')
                 expected_mac = '02:00:00:03:00:' + ('04' if role == 'Host BMC' else '01')
                 put('/usr/local/libexec/vm-interface-discovery', f'interface_for_mac() {{ [ "$1" = "{expected_mac}" ] && echo eth1; }}\n')
                 put('/usr/local/libexec/vm-library-authorize-key', '#!/bin/sh\nexit 0\n', True)
@@ -50,7 +50,7 @@ class BMCImageTest(unittest.TestCase):
                 put('/sys/class/dmi/id/product_serial', '3')
                 put('/sys/class/net/eth1/address', '02:00:00:03:00:01')
                 (root / 'etc/netplan').mkdir()
-                for command in ('netplan', 'systemctl'):
+                for command in ('netplan', 'systemctl', 'timeout'):
                     put('/bin/' + command, f'#!/bin/sh\nprintf "{command} %s\\n" "$*" >>"$TEST_LOG"\n', True)
                 source = (EXAMPLE / 'bmc/build/first-boot.sh').read_text()
                 for prefix in ('/etc/', '/usr/local/', '/sys/'):
@@ -62,6 +62,7 @@ class BMCImageTest(unittest.TestCase):
                 calls = (root / 'calls').read_text()
                 self.assertIn('systemctl enable --now vm-bmc-mock.service', calls)
                 self.assertEqual('BMC_PORT=8443' in environment, role == 'DPU BMC')
+                self.assertEqual('systemctl enable --now nico-local-rshim.service' in calls, role == 'DPU BMC')
                 self.assertEqual('systemctl enable --now nico-local-bmc-proxy.service' in calls, role == 'DPU BMC')
 
     def test_oob_service_address_survives_proxy_removal(self):
@@ -75,15 +76,10 @@ class BMCImageTest(unittest.TestCase):
         self.assertIn('/etc/systemd/network/05-vm-nico-oob.network.d', script)
         self.assertIn('networkctl reconfigure nico-vm-oob', script)
 
-    def test_status_network_survives_installer_reboot(self):
-        contents = (EXAMPLE / 'dpu/build/Image.pkr.hcl').read_text()
-        self.assertIn('native-v1', contents)
-        self.assertIn('/usr/local/libexec/vm-dpu-first-boot', contents)
-
     def test_proxy_and_assets_belong_to_library_derived_bmc(self):
         recipe = (EXAMPLE / 'bmc/build/Image.pkr.hcl').read_text()
         self.assertIn('"library/bmc-arm64:latest" : "library/bmc-amd64:latest"', recipe)
-        for asset in ('nico-local-bmc-proxy', 'dpu-installer-template.img', 'nico-local-run-bmc-proxy', 'nico-local-bmc-proxy.service'):
+        for asset in ('nico-local-bmc-proxy', 'nico-local-run-bmc-proxy', 'nico-local-bmc-proxy.service'):
             self.assertIn('sudo install', recipe)
             self.assertIn(asset, recipe)
         lab = REPO / 'library/nico/lab/build'

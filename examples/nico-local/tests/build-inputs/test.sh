@@ -8,7 +8,7 @@ fixture=$(mktemp -d /tmp/nico-build-input-test.XXXXXXXX)
 trap 'rm -r -- "$fixture"' EXIT
 mkdir -p "$fixture/bin" "$fixture/shared inputs" "$fixture/tmp"
 for command in bin/go bin/vm scripts/require-library-kvm.sh \
-  library/bmc/build-inputs.sh library/dpu/build-inputs.sh library/nvswitch/arm64/build-inputs.sh \
+  library/bmc/build-inputs.sh library/nico/resolve-revision.sh devices/rshim/bootmedia/loader/build.sh library/nvswitch/arm64/build-inputs.sh \
   devices/mlx5/cmd/mlx5-device-uefi/build-rom.sh; do
   mkdir -p "$fixture/$(dirname "$command")"
   ln -s "$test_dir/command.sh" "$fixture/$command"
@@ -34,23 +34,32 @@ example_dir=$fixture/examples/nico-local
 mkdir -p "$example_dir/flavors"
 cp "$source_example/"{prepare.sh,stage-build-inputs.py} "$example_dir/"
 cp "$source_example/flavors/doca-on-v1.yaml" "$example_dir/flavors/"
-for role in host-os bmc; do
-  mkdir -p "$example_dir/$role/build"
-  cp "$source_example/$role/build/"{Image.pkr.hcl,build-inputs.json} "$example_dir/$role/build/"
-done
-mkdir -p "$example_dir/dpu/build"
-cp "$source_example/dpu/build/Image.pkr.hcl" "$example_dir/dpu/build/"
+mkdir -p "$example_dir/bmc/build"
+cp "$source_example/bmc/build/"{Image.pkr.hcl,build-inputs.json} "$example_dir/bmc/build/"
+mkdir -p "$example_dir/host-os/build"
+cp "$source_example/host-os/build/"{Image.pkr.hcl,build-inputs.json} "$example_dir/host-os/build/"
+mkdir -p "$example_dir/rshim" "$fixture/examples/rshim"
+echo 'print("{}")' >"$example_dir/rshim/prepare-flavor.py"
+echo 'import pathlib, sys; pathlib.Path(sys.argv[2]).mkdir(parents=True, exist_ok=True)' >"$fixture/examples/rshim/prepare-root.py"
+cat >"$fixture/examples/rshim/stock-bfb.py" <<'PYTHON'
+import pathlib, sys
+cache = pathlib.Path(sys.argv[2])
+cache.mkdir(parents=True, exist_ok=True)
+bundle = cache / "pinned.bfb"
+bundle.write_text("stock-bfb")
+print(bundle)
+PYTHON
 # This file belongs to the caller, not the per-build workspace.
 printf 'preserve\n' >"$fixture/shared inputs/keep"
 
-for scenario in amd64 arm64 cache-hit rom-failure source-failure export-failure signal; do
+for scenario in arm64 cache-hit rom-failure source-failure export-failure signal; do
   case "$scenario" in
-    amd64|arm64) arch=$scenario; expected=0 ;;
+    arm64) arch=$scenario; expected=0 ;;
     cache-hit) arch=arm64; expected=0 ;;
-    rom-failure) arch=amd64; expected=45 ;;
-    source-failure) arch=amd64; expected=42 ;;
-    export-failure) arch=amd64; expected=43 ;;
-    signal) arch=amd64; expected=143 ;;
+    rom-failure) arch=arm64; expected=45 ;;
+    source-failure) arch=arm64; expected=42 ;;
+    export-failure) arch=arm64; expected=43 ;;
+    signal) arch=arm64; expected=143 ;;
   esac
   input_parent="$fixture/shared inputs"
   [[ $scenario != arm64 ]] || input_parent=""
@@ -74,9 +83,8 @@ for scenario in amd64 arm64 cache-hit rom-failure source-failure export-failure 
       bmc_build=$repo_root/library/bmc/build
       lab_build=$repo_root/library/nico/lab/build
       example_bmc_build=$example_dir/bmc/build
-      example_bmc_tag=nico-local-dpf/bmc
-      stock_bfb=false
-      source <(sed -n "/^build_native_image() {/,/^}/p; /^build_arm_image() {/,/^}/p; /^build_images() [({]$/,/^[})]$/p" "$example_dir/prepare.sh")
+      example_bmc_tag=nico-local-dpf/bmc-rshim
+      source <(sed -n "/^build_native_image() {/,/^}/p; /^build_images() [({]$/,/^[})]$/p" "$example_dir/prepare.sh")
       export TEST_EXAMPLE_DIR=$example_dir
       build_images
       test -z "${PKR_VAR_nico_local_firmware_installer_binary+x}"
@@ -97,25 +105,21 @@ for scenario in amd64 arm64 cache-hit rom-failure source-failure export-failure 
   test ! -e "$workspace"
   grep -Fqx preserve "$fixture/shared inputs/keep"
   if [[ $expected == 0 ]]; then
-    grep -Fqx archive "$fixture/packaged-dpu-image" || {
+    grep -Fqx stock-bfb "$fixture/packaged-dpu-image" || {
       echo 'Control-plane build reused a stale external DPU image' >&2
       exit 1
     }
     [[ $(grep -c '^rom:built$' "$fixture/log") == 1 ]]
     [[ $(head -1 "$fixture/log") == rom:built ]]
-    # Parents must still be requested explicitly, before their consumers.
-    awk '
-      $0 == "image:library/ubuntu-24.04-arm64:latest" {root=NR}
-      $0 == "image:library/dpu:latest" {if (!root || root>=NR) exit 1; parent=NR}
-      $0 == "image:nico-local-dpf/dpu-os" {if (!parent || parent>=NR) exit 1; dpu=NR}
-      $0 == "image:nico-local-dpf/control-plane:latest" {if (!dpu || dpu>=NR) exit 1; checked=1}
-      END {if (!checked) exit 1}
-    ' "$fixture/log"
+    grep -Fqx 'image:nico-local-dpf/dpu-target' "$fixture/log"
+    if grep -Eq '^image:(library/dpu|nico-local-dpf/dpu-os|library/ubuntu-24.04-arm64)' "$fixture/log"; then
+      echo 'Unexpected custom DPU build' >&2
+      exit 1
+    fi
     ! grep -q 'nvlink\|nvswitch' "$fixture/log"
-    # DPU payloads come from the library hook, not a second example build.
     ! grep -q '^go:arm64:firmware-media$' "$fixture/log"
     ! grep -q "^go:" "$fixture/log"
   fi
   : >"$fixture/log"
 done
-echo 'Build inputs preserve architectures, parent order, absent export targets, and cleanup on success/failure/signals'
+echo 'Build inputs preserve the stock BFB, absent export targets, and cleanup on success/failure/signals'

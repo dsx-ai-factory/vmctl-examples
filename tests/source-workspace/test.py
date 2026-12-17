@@ -38,7 +38,7 @@ class WorkspacePinTest(unittest.TestCase):
         put(core / 'devices/rshim/main.go', 'stale core RShim')
         put(core / 'pkg/device/device.go', 'direct core SDK')
         put(core / 'devices/mlx5/main.go', 'stale core mlx5')
-        put(library / 'library/dpu/build/Image.pkr.hcl', 'library recipe')
+        put(library / 'library/dpu/build/native-ovs.sh', 'library recipe')
         put(library / 'devices/mlx5/main.go', 'library mlx5')
         put(library / 'devices/rshim/main.go', 'library RShim')
         put(library / 'deps/vmctl/pkg/device/device.go', 'wrong transitive core')
@@ -80,7 +80,7 @@ class WorkspacePinTest(unittest.TestCase):
 
     def test_preflight_rejects_incomplete_sources_before_running_child(self):
         for relative in ('deps/vmctl/go.mod', 'deps/vmctl-library/devices/rshim/main.go',
-                         'deps/vmctl-library/library/dpu/build/Image.pkr.hcl'):
+                         'deps/vmctl-library/library/dpu/build/native-ovs.sh'):
             with self.subTest(path=relative):
                 path = self.root / relative
                 original = path.read_text()

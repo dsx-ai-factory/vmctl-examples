@@ -20,24 +20,31 @@ def executable(path, contents):
 
 class LabLifecycle(unittest.TestCase):
     def test_e2e_retains_lab_after_success_and_failure(self):
-        for status in (0, 1):
-            with self.subTest(status=status), tempfile.TemporaryDirectory() as temporary:
+        for status, bmc in ((0, None), (0, "stock"), (1, None)):
+            with self.subTest(status=status, bmc=bmc), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 shutil.copy2(EXAMPLE / 'test.sh', root)
                 shutil.copy2(EXAMPLE / 'progress.sh', root)
                 executable(root / 'run.sh', f'#!/bin/sh\nexit {status}\n')
+                (root / 'rshim').mkdir()
+                executable(root / 'rshim/verify.sh', '#!/bin/sh\ntouch "$DPU_CHECK"\n')
                 for name in ('verify.sh', 'verify-firmware.sh', 'verify-dpf.sh',
                              'verify-flint.sh',
-                             'verify-power-control.sh', 'verify-tenant.sh',
+                             'verify-tenant.sh',
                              'verify-control-plane-restart.sh'):
                     executable(root / name, '#!/bin/sh\nexit 0\n')
                 executable(root / 'down.sh', '#!/bin/sh\ntouch "$(dirname "$0")/removed"\n')
                 executable(root / 'vm', '#!/bin/sh\necho fixture-image\n')
                 env = dict(os.environ, VM_BIN=str(root / 'vm'))
                 env.pop('NICO_LOCAL_KEEP', None)
+                env.pop('NICO_LOCAL_DPU_BMC', None)
+                if bmc is not None:
+                    env['NICO_LOCAL_DPU_BMC'] = bmc
+                env['DPU_CHECK'] = str(root / 'dpu-check')
                 result = subprocess.run(['sh', str(root / 'test.sh')], env=env,
                                         capture_output=True, text=True, timeout=10)
                 self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual((root / 'dpu-check').exists(), status == 0)
                 self.assertFalse((root / 'removed').exists(), 'E2E removed the lab')
 
     def test_restart_probe_cannot_block_past_deadline(self):
