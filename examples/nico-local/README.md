@@ -10,9 +10,7 @@ NVIDIA BlueField bundle. Preparation fetches the bundle or verifies a cached
 copy. It creates a blank target disk for each DPU and skips the custom DPU OS
 build. Remove any old `NICO_LOCAL_BFB_MODE=repository` setting.
 
-Each DPU uses the stock BlueField-3 BMC board. Set
-`NICO_LOCAL_DPU_BMC_FIRMWARE` to the BF-26.04-8 vendor package or 64 MiB
-flash image. It requires a vmctl runtime with the BlueField BMC board, USB
+Each DPU uses the stock BlueField-3 BMC board. It requires a vmctl runtime with the BlueField BMC board, USB
 RShim and I²C target support, plus Go, `unsquashfs`, `mkfs.jffs2` and `qemu-img` on the build
 host. The stock BMC currently has no modeled power-control connection to the
 DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
@@ -31,9 +29,12 @@ privilege and CPU mode through the vendor BIOS manager. A factory reset
 removes both the service and the transfer adaptations. Restore the prepared
 writable flash before provisioning again.
 
-Obtain the BlueField-3 BF-26.04-8 BMC package (`bf3-bmc-fw.fwpkg`) from
-NVIDIA. The lab does not download it. Verify the input with
-`sha256sum "$NICO_LOCAL_DPU_BMC_FIRMWARE"` before preparation.
+Preparation fetches NVIDIA's [signed BF3 BMC package](https://linux.mellanox.com/public/repo/doca/3.4.0/ubuntu24.04/arm64/bf3-bmc-fw-signed_4.15.0_all.deb)
+with `curl` and extracts BF-26.04-8 using `dpkg-deb` and `tar`. It verifies
+the SHA-256 of the archive and firmware before caching the firmware under
+`output/bmc-cache/`. Later runs verify the cached file and reuse it offline.
+To skip the download, set `NICO_LOCAL_DPU_BMC_FIRMWARE` to a local
+`bf3-bmc-fw.fwpkg` or 64 MiB boot flash. The library verifies either input.
 
 | Input | Expected SHA-256 |
 | --- | --- |
@@ -80,7 +81,6 @@ Install missing build dependencies with `sudo vm host deps --install --build-too
 Export the [stock CNI image](../../library/nico/lab/build/cni-image/README.md), then from the repository root:
 
 ```sh
-export NICO_LOCAL_DPU_BMC_FIRMWARE=/absolute/path/to/verified-bmc-firmware
 export NICO_LOCAL_OVS_CNI_ARTIFACTS=/absolute/path/to/cni-build-output
 ./examples/nico-local/run.sh
 ```
@@ -457,7 +457,6 @@ On Spark, export the stock CNI, then use the normal build and provisioning flow:
 ```sh
 output=$(mktemp -d /tmp/nico-stock-cni.XXXXXXXX)
 bash library/nico/lab/build/cni-image/export-stock.sh "$output"
-export NICO_LOCAL_DPU_BMC_FIRMWARE=/absolute/path/to/verified-bmc-firmware
 export NICO_LOCAL_OVS_CNI_ARTIFACTS="$output"
 export NICO_LOCAL_PROFILE=spark
 export NICO_LOCAL_HOST_COUNT=3

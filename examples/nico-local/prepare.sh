@@ -23,7 +23,6 @@ if [ "${NICO_LOCAL_DPU_BMC:-stock}" != stock ]; then
   echo 'Only the stock DPU BMC is supported' >&2
   exit 2
 fi
-: "${NICO_LOCAL_DPU_BMC_FIRMWARE:?Set the path to the BF-26.04-8 firmware package or flash}"
 for tool in mkfs.jffs2 qemu-img unsquashfs; do
   command -v "$tool" >/dev/null || {
     echo "Stock DPU BMC preparation requires $tool" >&2
@@ -143,7 +142,8 @@ fi
 VM_BIN="$VM_BIN" bash "$example_dir/check-native-stack.sh" true
 
 install -d -m 0755 "$example_dir/output"
-python3 "$repo_root/library/bmc/bluefield3/prepare-stock-bmc.py" "$NICO_LOCAL_DPU_BMC_FIRMWARE" \
+bmc_firmware=$(bash "$example_dir/fetch-bmc-firmware.sh" "$example_dir/output/bmc-cache")
+python3 "$repo_root/library/bmc/bluefield3/prepare-stock-bmc.py" "$bmc_firmware" \
   "$example_dir/output/stock-bmc" "$NICO_LOCAL_HOST_COUNT"
 renderer=render-spark.py
 case ${NICO_LOCAL_PROFILE:-spark} in

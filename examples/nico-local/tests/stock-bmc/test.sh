@@ -3,4 +3,5 @@
 # SPDX-License-Identifier: MIT
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+bash "$here/test-firmware.sh"
 python3 "$here/test.py"
