@@ -430,19 +430,27 @@ vms:
         value: "1"
 
   nico-local-dpf-dpu-bmc-1:
-    board:
-      type: bluefield3-bmc
-      options:
-        fmc-model: mx66u51235f
     image:
-      tag: nico-local-dpf/stock-bmc-1
+      tag: nico-local-dpf/bmc
       build:
-        path: output/stock-bmc/1
-    firmware: output/stock-bmc/firmware.mtd
+        path: bmc/build
+        args:
+          nico_bmc_arch: aarch64
+    firmware: host/build/output/host-firmware.fd
+    smbios:
+      manufacturer: NICo Local
+      product: DPU BMC
+      serial: "1"
+    power_target: nico-local-dpf-dpu-1
     nics:
       - network: nico-local-dpf-oob-underlay
         mac: "02:00:00:01:00:01"
-    allow_egress: false
+    allow_egress: true
+    env:
+      BMC_HARDWARE_PROFILE:
+        value: hpe_proliant_dl380a_gen11
+      BMC_DPU_COUNT:
+        value: "1"
 
   nico-local-dpf-host-2:
     image:
@@ -557,16 +565,24 @@ vms:
         value: "1"
 
   nico-local-dpf-dpu-bmc-2:
-    board:
-      type: bluefield3-bmc
-      options:
-        fmc-model: mx66u51235f
     image:
-      tag: nico-local-dpf/stock-bmc-2
+      tag: nico-local-dpf/bmc
       build:
-        path: output/stock-bmc/2
-    firmware: output/stock-bmc/firmware.mtd
+        path: bmc/build
+        args:
+          nico_bmc_arch: aarch64
+    firmware: host/build/output/host-firmware.fd
+    smbios:
+      manufacturer: NICo Local
+      product: DPU BMC
+      serial: "2"
+    power_target: nico-local-dpf-dpu-2
     nics:
       - network: nico-local-dpf-oob-underlay
         mac: "02:00:00:02:00:01"
-    allow_egress: false
+    allow_egress: true
+    env:
+      BMC_HARDWARE_PROFILE:
+        value: hpe_proliant_dl380a_gen11
+      BMC_DPU_COUNT:
+        value: "1"

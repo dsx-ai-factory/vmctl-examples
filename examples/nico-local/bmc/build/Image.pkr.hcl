@@ -16,6 +16,7 @@ locals {
   vm_from        = local.bmc_is_aarch64 ? "library/bmc-arm64:latest" : "library/bmc-amd64:latest"
 }
 
+
 variable "nico_bmc_arch" {
   type    = string
   default = "x86_64"
@@ -130,6 +131,15 @@ build {
   sources = ["source.qemu.bmc"]
 
   provisioner "file" {
+    source      = "inputs/go-source"
+    destination = "/tmp/"
+  }
+  provisioner "file" {
+    source      = "build-go-tools.sh"
+    destination = "/tmp/build-go-tools.sh"
+  }
+
+  provisioner "file" {
     destination = "/tmp/nico-local-defaults"
     content     = <<-ENVIRONMENT
       BMC_HARDWARE_PROFILE='hpe_proliant_dl380a_gen11'
@@ -149,13 +159,29 @@ build {
     source      = "interface-discovery.sh"
     destination = "/tmp/vm-interface-discovery"
   }
+  provisioner "file" {
+    source = "run-proxy.sh"
+    destination = "/tmp/nico-local-run-bmc-proxy"
+  }
+  provisioner "file" {
+    source = "nico-local-bmc-proxy.service"
+    destination = "/tmp/nico-local-bmc-proxy.service"
+  }
   provisioner "shell" {
     inline = [
       "sudo cloud-init status --wait",
+      "sudo bash /tmp/build-go-tools.sh",
       "sudo install -d -m 0755 /etc/vm",
       "sudo install -m 0644 /tmp/nico-local-defaults /etc/vm/nico-local-defaults",
       "sudo install -m 0644 /tmp/vm-interface-discovery /usr/local/libexec/vm-interface-discovery",
       "sudo install -m 0755 /tmp/vm-first-boot /usr/local/libexec/vm-first-boot",
+      "sudo test -s /tmp/nico-local-bmc-proxy",
+      "sudo install -d -m 0755 /usr/share/nico-local/boot-artifacts",
+      "sudo install -m 0755 /tmp/nico-local-bmc-proxy /usr/local/libexec/nico-local-bmc-proxy",
+      "sudo install -m 0755 /tmp/nico-local-run-bmc-proxy /usr/local/libexec/nico-local-run-bmc-proxy",
+      "sudo install -m 0644 /tmp/nico-local-bmc-proxy.service /etc/systemd/system/nico-local-bmc-proxy.service",
+      "sudo rm -f /tmp/nico-local-bmc-proxy /tmp/nico-local-run-bmc-proxy /tmp/nico-local-bmc-proxy.service",
+      "sudo rm -rf /tmp/go-source /tmp/vmctl-go-cache /tmp/build-go-tools.sh /tmp/rshim-install",
       "sudo cloud-init clean --logs",
       "sudo rm -f /var/lib/dbus/machine-id",
       "sudo truncate -s 0 /etc/machine-id"

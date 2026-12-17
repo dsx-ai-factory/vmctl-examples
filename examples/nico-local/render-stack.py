@@ -3,10 +3,8 @@
 # SPDX-License-Identifier: MIT
 """Expand the checked-in two-host topology without changing the stack schema."""
 import copy
-import json
 import os
 from pathlib import Path
-import runpy
 import sys
 
 import yaml
@@ -21,8 +19,8 @@ def render(count):
     stack = yaml.safe_load((EXAMPLE / "vm.yaml").read_text())
     if os.environ.get('NICO_LOCAL_BFB_MODE', 'stock-rshim') != 'stock-rshim':
         raise ValueError('nico-local requires the stock RShim BFB')
-    if os.environ.get('NICO_LOCAL_DPU_BMC', 'stock') != 'stock':
-        raise ValueError('Only the stock DPU BMC is supported')
+    if os.environ.get('NICO_LOCAL_DPU_BMC', 'simulated') != 'simulated':
+        raise ValueError('nico-local requires the simulated DPU BMC')
     templates = {role: stack["vms"][f"{PREFIX}-{role}-1"]
                  for role in ("host", "dpu", "host-bmc", "dpu-bmc")}
     device_template = stack["devices"]["mlx5nic-1"]
@@ -52,11 +50,10 @@ def render(count):
         stack["devices"][f"board-power-{number}"] = copy.deepcopy(power_template)
         for role, template in templates.items():
             vm = copy.deepcopy(template)
-            if role != "dpu-bmc":
-                vm["smbios"]["serial"] = {
-                    "host": f"020000{number:02x}0004", "dpu": f"MT020000{number:02x}0003",
-                    "host-bmc": str(number),
-                }[role]
+            vm["smbios"]["serial"] = {
+                "host": f"020000{number:02x}0004", "dpu": f"MT020000{number:02x}0003",
+                "host-bmc": str(number), "dpu-bmc": str(number),
+            }[role]
             if "power_target" in vm:
                 vm["power_target"] = f"{PREFIX}-{role.removesuffix('-bmc')}-{number}"
             for nic in vm["nics"]:
@@ -85,16 +82,22 @@ def render(count):
         network = f'{PREFIX}-tmfifo-{number}'
         stack['devices'][source] = {'build': '../../devices/rshim'}
         stack['networks'][network] = {'mtu': 1500}
+        bmc = stack['vms'][f'{PREFIX}-dpu-bmc-{number}']
+        bmc.setdefault('devices', {})['rshim'] = {
+            'source': source, 'port': 'host',
+            'pci_address': '0000:08:00.0', 'network': network,
+        }
+        bmc['env']['NICO_LOCAL_BFB_MODE'] = {'value': 'stock-rshim'}
+        bmc['memory_mib'] = 2048
+        bmc['machine_type'] = 'virt,iommu=smmuv3'
         dpu = stack['vms'][f'{PREFIX}-dpu-{number}']
         dpu['devices']['rshim'] = {'source': source, 'port': 'chip'}
         dpu['nics'].append({'network': network, 'mac': '02:00:00:00:00:01'})
         dpu['memory_mib'] = max(dpu.get('memory_mib', 0), 16384)
-        image = stack['vms'][f'{PREFIX}-host-bmc-{number}']['image']
-        image['tag'] = 'nico-local-dpf/host-bmc'
-        image['build']['path'] = 'output/host-bmc/build'
-    root = EXAMPLE.parents[1]
-    versions = json.loads((root / 'examples/rshim/stock-bfb.json').read_text())['versions']
-    runpy.run_path(str(EXAMPLE / 'stock-bmc-topology.py'))['apply'](stack, count, root, versions)
+        for role in ('host-bmc', 'dpu-bmc'):
+            image = stack['vms'][f'{PREFIX}-{role}-{number}']['image']
+            image['tag'] = 'nico-local-dpf/bmc-rshim'
+            image['build']['path'] = 'output/bmc-rshim/build'
     for suffix, offset in (("", 0), ("b", 16)):
         for number in range(1, 17):
             stack["networks"][f"{PREFIX}-uplink-{number}{suffix}"] = {"mtu": 9216}

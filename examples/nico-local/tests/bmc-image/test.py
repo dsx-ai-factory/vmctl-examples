@@ -42,7 +42,7 @@ class BMCImageTest(unittest.TestCase):
                 put('/etc/vm/nico-local-defaults', '\n'.join(f'{name}=test' for name in (
                     'BMC_HARDWARE_PROFILE', 'BMC_DPU_COUNT', 'BMC_DPU_BMC_FIRMWARE',
                     'BMC_DPU_UEFI_FIRMWARE', 'BMC_DPU_BSP_FIRMWARE', 'BMC_DPU_CEC_FIRMWARE', 'BMC_DPU_NIC_FIRMWARE')))
-                put('/etc/vm/environment', '')
+                put('/etc/vm/environment', 'NICO_LOCAL_BFB_MODE=stock-rshim\n')
                 expected_mac = '02:00:00:03:00:' + ('04' if role == 'Host BMC' else '01')
                 put('/usr/local/libexec/vm-interface-discovery', f'interface_for_mac() {{ [ "$1" = "{expected_mac}" ] && echo eth1; }}\n')
                 put('/usr/local/libexec/vm-library-authorize-key', '#!/bin/sh\nexit 0\n', True)
@@ -57,17 +57,13 @@ class BMCImageTest(unittest.TestCase):
                     source = source.replace(prefix, str(root) + prefix)
                 result = subprocess.run(['sh', '-eu'], input=source, text=True, capture_output=True,
                     env={**os.environ, 'PATH': str(root / 'bin') + ':' + os.environ['PATH'], 'TEST_LOG': str(root / 'calls')})
-                if role == 'DPU BMC':
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertIn('must identify a Host BMC', result.stderr)
-                    continue
                 self.assertEqual(result.returncode, 0, result.stderr)
                 environment = (root / 'etc/vm/environment').read_text()
                 calls = (root / 'calls').read_text()
                 self.assertIn('systemctl enable --now vm-bmc-mock.service', calls)
-                self.assertNotIn('BMC_PORT=8443', environment)
-                self.assertNotIn('nico-local-rshim', calls)
-                self.assertNotIn('nico-local-bmc-proxy', calls)
+                self.assertEqual('BMC_PORT=8443' in environment, role == 'DPU BMC')
+                self.assertEqual('systemctl enable --now nico-local-rshim.service' in calls, role == 'DPU BMC')
+                self.assertEqual('systemctl enable --now nico-local-bmc-proxy.service' in calls, role == 'DPU BMC')
 
     def test_oob_service_address_survives_proxy_removal(self):
         spec = importlib.util.spec_from_file_location('service_uplink', EXAMPLE / 'configure-service-uplink.py')
@@ -80,12 +76,12 @@ class BMCImageTest(unittest.TestCase):
         self.assertIn('/etc/systemd/network/05-vm-nico-oob.network.d', script)
         self.assertIn('networkctl reconfigure nico-vm-oob', script)
 
-    def test_host_bmc_omits_dpu_proxy(self):
+    def test_proxy_and_assets_belong_to_library_derived_bmc(self):
         recipe = (EXAMPLE / 'bmc/build/Image.pkr.hcl').read_text()
         self.assertIn('"library/bmc-arm64:latest" : "library/bmc-amd64:latest"', recipe)
         for asset in ('nico-local-bmc-proxy', 'nico-local-run-bmc-proxy', 'nico-local-bmc-proxy.service'):
             self.assertIn('sudo install', recipe)
-            self.assertNotIn(asset, recipe)
+            self.assertIn(asset, recipe)
         lab = REPO / 'library/nico/lab/build'
         for name in ('Image.pkr.hcl', 'provision.sh', 'provision-lab.sh'):
             contents = (lab / name).read_text()

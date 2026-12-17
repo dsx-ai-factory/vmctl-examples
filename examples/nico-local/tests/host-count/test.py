@@ -116,7 +116,7 @@ class HostCountTest(unittest.TestCase):
                 for number in range(1, count + 1):
                     self.assertEqual(stack["vms"][f"{PREFIX}-host-bmc-{number}"]["power_target"],
                                      f"{PREFIX}-host-{number}")
-                    self.assertNotIn("power_target", stack["vms"][f"{PREFIX}-dpu-bmc-{number}"])
+                    self.assertEqual(stack["vms"][f"{PREFIX}-dpu-bmc-{number}"]["power_target"], f"{PREFIX}-dpu-{number}")
                     self.assertEqual(leases[number - 1], f"02:00:00:{number:02x}:00:02=192.168.49.{number + 4}")
                 state = {"machines": [{"name": name, "nics": [
                     {"slot": slot, "network_name": nic["network"]}

@@ -19,16 +19,10 @@ repo_root=$(cd -- "$example_dir/../.." && pwd)
   echo 'nico-local requires the stock RShim BFB. Unset NICO_LOCAL_BFB_MODE.' >&2
   exit 2
 }
-if [ "${NICO_LOCAL_DPU_BMC:-stock}" != stock ]; then
-  echo 'Only the stock DPU BMC is supported' >&2
+if [ "${NICO_LOCAL_DPU_BMC:-simulated}" != simulated ]; then
+  echo 'nico-local requires the simulated DPU BMC' >&2
   exit 2
 fi
-for tool in mkfs.jffs2 qemu-img unsquashfs; do
-  command -v "$tool" >/dev/null || {
-    echo "Stock DPU BMC preparation requires $tool" >&2
-    exit 1
-  }
-done
 : "${NICO_LOCAL_OVS_CNI_ARTIFACTS:?Set the directory produced by cni-image/export-stock.sh}"
 for file in cni-image.tar.gz cni-image.id cni-image.ref; do
   [[ -s $NICO_LOCAL_OVS_CNI_ARTIFACTS/$file ]] || {
@@ -64,8 +58,8 @@ bmc_build=$repo_root/library/bmc/arm64/build
 python3 "$example_dir/rshim/prepare-contexts.py" "$lab_build" "$nico_images_build"
 lab_build=$example_dir/output/control-plane-rshim/build
 nico_images_build=$example_dir/output/nico-images-rshim/build
-example_bmc_build=$example_dir/output/host-bmc/build
-example_bmc_tag=nico-local-dpf/host-bmc
+example_bmc_build=$example_dir/output/bmc-rshim/build
+example_bmc_tag=nico-local-dpf/bmc-rshim
 
 build_native_image() {
   python3 "$example_dir/stage-build-inputs.py" "${@: -1}" || return
@@ -142,9 +136,6 @@ fi
 VM_BIN="$VM_BIN" bash "$example_dir/check-native-stack.sh" true
 
 install -d -m 0755 "$example_dir/output"
-bmc_firmware=$(bash "$example_dir/fetch-bmc-firmware.sh" "$example_dir/output/bmc-cache")
-python3 "$repo_root/library/bmc/bluefield3/prepare-stock-bmc.py" "$bmc_firmware" \
-  "$example_dir/output/stock-bmc" "$NICO_LOCAL_HOST_COUNT"
 renderer=render-spark.py
 case ${NICO_LOCAL_PROFILE:-spark} in
   spark) ;;

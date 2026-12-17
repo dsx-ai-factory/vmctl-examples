@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: MIT
 """Stage self-contained stock-BFB variants of the pinned lab/BMC recipes."""
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -222,7 +223,23 @@ cp -a "$vendor_source/pxe/ipxe" "$work_dir/ipxe"
         bmc_recipe, count = re.subn(pattern, lambda match: match[1] + json.dumps(versions[component]), bmc_recipe)
         if count != 1:
             raise ValueError(f'pinned BMC recipe changed: missing {component} firmware default')
-    refresh(bmc, example / 'output/host-bmc/build', {'Image.pkr.hcl': bmc_recipe})
+    bmc_recipe = replace_once(bmc_recipe, '  sources = ["source.qemu.bmc"]', '''  sources = ["source.qemu.bmc"]
+  provisioner "file" {
+    source = "rshim"
+    destination = "/tmp/rshim-install"
+  }
+  provisioner "shell" {
+    inline = ["sudo bash /tmp/rshim-install/install-bmc-rshim.sh"]
+  }''')
+    refresh(bmc, example / 'output/bmc-rshim/build', {
+        'Image.pkr.hcl': bmc_recipe,
+        'rshim/install-bmc-rshim.sh': profile / 'install-bmc-rshim.sh',
+        'rshim/stock-bfb.json': pin,
+    })
+    spec = importlib.util.spec_from_file_location('stage_daemon', repo / 'examples/rshim/stage-daemon.py')
+    daemon = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(daemon)
+    daemon.stage(repo / 'devices/rshim/guest', example / 'output/bmc-rshim/build/rshim/guest')
 
 
 if __name__ == '__main__':

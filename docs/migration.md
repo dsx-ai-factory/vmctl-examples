@@ -5,19 +5,14 @@ SPDX-License-Identifier: MIT
 
 # Migration plan
 
-## NICo local stock BFB and BMC
+## NICo local stock BFB and BMC Mock
 
-Remove `NICO_LOCAL_BFB_MODE=repository` and `NICO_LOCAL_DPU_BMC=simulated`.
-Follow the [firmware and host prerequisites](../examples/nico-local/README.md)
-before rebuilding. Existing `nico-local-dpf/bmc-rshim` images are unused.
-Keep them if older labs still depend on them.
-
-The stock DPU BMC has no outbound network access or modeled DPU power
-connection. A Redfish reset does not prove that the DPU restarted. Full
-provisioning and forced restarts still need validation on this board.
-The host BMC continues to use the mock. Consumers that vendor
-`examples/nico-local/src/bmc-proxy` can retain their copy from `8090c355`
-until they migrate to the stock board and its firmware requirements.
+Remove `NICO_LOCAL_BFB_MODE=repository`, `NICO_LOCAL_DPU_BMC=stock` and
+`NICO_LOCAL_DPU_BMC_FIRMWARE` from older environments. Recreate the lab
+with the [NICo local workflow](../examples/nico-local/README.md). The DPU
+BMC now uses the shared mock image and PCI RShim. Existing AST2600 flash
+disks are incompatible with the ARM64 mock VM. The DPU still boots the
+pinned NVIDIA BFB installed through Redfish.
 
 ## Constraint
 

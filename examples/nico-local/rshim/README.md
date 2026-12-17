@@ -23,9 +23,12 @@ PostgreSQL instance used by Temporal and limits it to two CPUs and 1 GiB.
 This increases its previous 500m CPU limit after observed sustained quota
 throttling; the revised sizing still requires live validation.
 
-Each stock BlueField-3 BMC connects to its paired DPU over USB RShim.
-Preparation verifies the BF-26.04-8 firmware and creates a separate writable
-flash image for each board. The host BMC uses the library mock service.
+Each DPU BMC runs BMC Mock with a PCI RShim host function and a private
+tmfifo link to the paired DPU. The proxy accepts DPF Redfish SimpleUpdate
+requests, checks the pinned bundle and starts `bfb-install`. The DPU BMC
+records installation results in `/var/lib/nico-local/rshim`. Inspect
+`journalctl -u nico-local-rshim.service` on the BMC for DMA negotiation
+and fallback to FIFO transfers.
 
 The vendor BFB is stored unchanged in the existing NICo artifact service. The
 separate DPUFlavor supplies virtio disk support and virtual-board configuration,
@@ -46,7 +49,6 @@ NICo workflow:
 git submodule update --init --recursive
 ./source-workspace bash
 bash library/nico/lab/build/cni-image/export-stock.sh /absolute/path/cni-artifacts
-export NICO_LOCAL_DPU_BMC_FIRMWARE=/absolute/path/to/verified-bmc-firmware
 export NICO_LOCAL_OVS_CNI_ARTIFACTS=/absolute/path/cni-artifacts
 bash examples/nico-local/test.sh
 ```
@@ -64,9 +66,7 @@ DPU's initial configuration drive, so a host reset cannot restart the DPU
 during that operation. The installed BFB then owns the DPF cloud-init seed.
 
 The acceptance workflow uses `rshim/verify.sh` to compare the control plane’s
-published BFB digest with the repository pin. This checks publication only.
-It then connects to each installed DPU
-to check Ubuntu 24.04, 64 KiB pages, the virtio root disk, serial getty and
-vsock SSH. The vendor BMC has no vmctl guest shell or proxy job journal.
-DPU power cycling is outside the current board model. End-to-end validation
-of provisioning, tenant traffic and restart recovery remains pending.
+published BFB digest with the repository pin. It checks the installation
+journal and hashes the downloaded bundle on each DPU BMC. It then connects
+to each installed DPU to check Ubuntu 24.04, 64 KiB pages, the virtio root
+disk, serial getty and vsock SSH.

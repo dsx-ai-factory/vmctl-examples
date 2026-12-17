@@ -37,15 +37,17 @@ append_environment() {
 
 case $(cat /sys/class/dmi/id/product_name) in
   "Host BMC") BMC_MACHINE_ROLE=host ;;
-  *) echo "SMBIOS product must identify a Host BMC" >&2; exit 1 ;;
+  "DPU BMC") BMC_MACHINE_ROLE=dpu ;;
+  *) echo "SMBIOS product must identify a Host BMC or DPU BMC" >&2; exit 1 ;;
 esac
 BMC_INSTANCE_INDEX=$(cat /sys/class/dmi/id/product_serial)
 case "$BMC_INSTANCE_INDEX" in
   *[!0-9]*|'') echo "SMBIOS serial must be the numeric BMC instance index" >&2; exit 1 ;;
 esac
 
+case "$BMC_MACHINE_ROLE" in host) bmc_mac_suffix=04 ;; dpu) bmc_mac_suffix=01 ;; esac
 case "$BMC_INSTANCE_INDEX" in [1-8]) ;; *) echo 'BMC instance index must be 1 through 8' >&2; exit 1 ;; esac
-expected_mac=$(printf '02:00:00:%02x:00:04' "$BMC_INSTANCE_INDEX")
+expected_mac=$(printf '02:00:00:%02x:00:%s' "$BMC_INSTANCE_INDEX" "$bmc_mac_suffix")
 interface=$(interface_for_mac "$expected_mac") || {
   echo "BMC admin interface was not found for MAC $expected_mac" >&2
   exit 1
@@ -63,6 +65,13 @@ network:
       dhcp-identifier: mac
 EOF
 chmod 0600 /etc/netplan/90-vm-nico-bmc.yaml
+if [ "$BMC_MACHINE_ROLE" = dpu ]; then
+  install -d -m 0755 "/etc/systemd/network/10-netplan-$interface.network.d"
+  cat >"/etc/systemd/network/10-netplan-$interface.network.d/10-nico-bmc.conf" <<'EOF'
+[DHCPv4]
+VendorClassIdentifier=NVIDIA/BF/BMC
+EOF
+fi
 
 append_environment \
   BMC_MAC "$BMC_MAC" \
@@ -77,5 +86,15 @@ append_environment \
   BMC_MACHINE_ROLE "$BMC_MACHINE_ROLE" \
   BMC_INSTANCE_INDEX "$BMC_INSTANCE_INDEX"
 
+if [ "$BMC_MACHINE_ROLE" = dpu ]; then
+  append_environment BMC_PORT 8443
+fi
 netplan apply
 systemctl enable --now vm-bmc-mock.service
+if [ "$BMC_MACHINE_ROLE" = dpu ]; then
+  if [ "${NICO_LOCAL_BFB_MODE:-}" = stock-rshim ]; then
+    systemctl enable --now nico-local-rshim.service
+    timeout 30s sh -c 'until test -c /dev/rshim0/boot; do sleep 1; done'
+  fi
+  systemctl enable --now nico-local-bmc-proxy.service
+fi

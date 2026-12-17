@@ -10,41 +10,16 @@ NVIDIA BlueField bundle. Preparation fetches the bundle or verifies a cached
 copy. It creates a blank target disk for each DPU and skips the custom DPU OS
 build. Remove any old `NICO_LOCAL_BFB_MODE=repository` setting.
 
-Each DPU uses the stock BlueField-3 BMC board. It requires a vmctl runtime with the BlueField BMC board, USB
-RShim and I²C target support, plus Go, `unsquashfs`, `mkfs.jffs2` and `qemu-img` on the build
-host. The stock BMC currently has no modeled power-control connection to the
-DPU. An experimental [BlueField MCTP responder](../../deps/vmctl-library/devices/bluefield-mctp/README.md) connects each
-stock BMC to the stock DPU driver’s OS-up firmware call. This path requires
-Arm KVM and the ArmPlatform SDK. Build the installed `vm` from the pinned
-`deps/vmctl` revision for your checkout.
+The host and DPU management VMs use the library's BMC Mock. Each DPU BMC
+controls its own DPU and exposes a BlueField-3 Redfish endpoint. The BMC
+runs the NVIDIA RShim daemon on a virtual PCI function. DPF sends its
+installation request to the DPU BMC, which verifies the bundle and passes
+it and the DPF-generated configuration to `bfb-install`. The installed DPU
+runs the stock Ubuntu BFB. Firmware inventory is modeled.
 
-Every board uses the [Library BlueField-3 recipe](../../deps/vmctl-library/library/bmc/bluefield3/README.md).
-It verifies the firmware and installs the large-write RShim daemon and
-download helper on writable flash. The helper batches BFB data into 128 KiB
-writes to the virtual USB RShim boot device. Preparation fails if the vendor
-binaries do not match the expected checksums. The BFB stays unchanged.
-
-The same overlay installs the BIOS service that publishes modeled host
-privilege and CPU mode through the vendor BIOS manager. A factory reset
-removes both the service and the transfer adaptations. Restore the prepared
-writable flash before provisioning again.
-
-Preparation fetches NVIDIA's [signed BF3 BMC package](https://linux.mellanox.com/public/repo/doca/3.4.0/ubuntu24.04/arm64/bf3-bmc-fw-signed_4.15.0_all.deb)
-with `curl` and extracts BF-26.04-8 using `dpkg-deb` and `tar`. It verifies
-the SHA-256 of the archive and firmware before caching the firmware under
-`output/bmc-cache/`. Later runs verify the cached file and reuse it offline.
-To skip the download, set `NICO_LOCAL_DPU_BMC_FIRMWARE` to a local
-`bf3-bmc-fw.fwpkg` or 64 MiB boot flash. The library verifies either input.
-
-| Input | Expected SHA-256 |
-| --- | --- |
-| Vendor package | `b6f4c7009afd049614ab8ac041ea9bdc8fa046117b2ab507b77b655dd6149bee` |
-| 64 MiB flash | `1bb372d9f5b58ec260abaabd5f5d4cb4630392e30fb955429b24402b1be5c01e` |
-
-Firmware inventory includes modeled
-values. Preparation verifies the firmware checksum. Remove any old
-`NICO_LOCAL_DPU_BMC=simulated` setting. An explicit `stock` is still accepted.
-Full provisioning and acceptance with vendor firmware remain unverified.
+Unset `NICO_LOCAL_DPU_BMC=stock` and `NICO_LOCAL_DPU_BMC_FIRMWARE` from
+older configurations. No BlueField BMC firmware package is needed.
+Use the pinned vmctl runtime with native ARM64 KVM.
 
 A prepared NICo/DPF control plane, an FRR ToR, and three modeled systems on
 Spark: each has a tenant host, an ARM64 DPU, and two BMCs. Hosts and DPUs start
@@ -124,14 +99,13 @@ This applies to both DPF and PXE provisioning and does not change the NICo pin.
 NICo/DPF run pinned upstream software. Go shims under [src/](src/) model only
 missing hardware/firmware or protocol-preserving reachability. No fabricated
 joins, controller status, installer fallbacks or private shim-to-shim APIs.
-The host BMC image builds the unpatched upstream application with the
+The shared BMC image builds the unpatched upstream application with the
 [MIT-licensed VM adapter](../../library/bmc/adapter/).
 
 Host firmware chainloads NICo's unchanged ARM iPXE NBP; its embedded script
 calls NICo's boot API to select Scout, imager or tenant boot. DPF's Redfish
-update selects the pinned BFB and installation configuration. The vendor
-DPU BMC authenticates the request, installs the bundle over RShim and reports
-progress through the Redfish task. The installed OS consumes DPF's seed.
+update selects the pinned BFB and installation configuration. The DPU BMC proxy forwards authentication to BMC Mock on port 8443,
+installs the bundle over RShim and reports progress through the Redfish task. The installed OS consumes DPF's seed.
 Host BMCs retain the library service on port 443.
 
 Native HBN/NVUE/FRR own routing; DPF/SFC own service chains and Argo owns their

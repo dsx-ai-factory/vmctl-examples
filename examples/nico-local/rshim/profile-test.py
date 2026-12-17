@@ -80,6 +80,7 @@ if [ "$2" = nico-local-dpf-nico ]; then
     exit 0
 fi
 echo "$*"
+if [ "$2" = nico-local-dpf-dpu-bmc-1 ]; then exit 0; fi
 exit 42
 """)
             fake_vm.chmod(0o755)
@@ -96,6 +97,7 @@ exit 42
             # Reach the managed guest operation and propagate its deliberate
             # failure, instead of failing on a missing caller shell variable.
             self.assertEqual(result.returncode, 42, result.stderr)
+            self.assertIn('shell nico-local-dpf-dpu-bmc-1 -- sudo python3 -', result.stdout)
             self.assertIn('shell nico-local-dpf-dpu-1 -- sudo bash -se', result.stdout)
 
     def run_platform_hook(self, hook, root):
@@ -140,13 +142,16 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             prefix = f'nico-local-dpf-'
             bmc = stock['vms'][f'{prefix}dpu-bmc-{n}']
             dpu = stock['vms'][f'{prefix}dpu-{n}']
-            self.assertNotIn('power_target', bmc)
+            self.assertEqual(bmc['power_target'], f'{prefix}dpu-{n}')
             self.assertEqual(bmc['devices']['rshim']['source'], dpu['devices']['rshim']['source'])
             self.assertEqual(bmc['devices']['rshim']['port'], 'host')
-            self.assertEqual(bmc['board']['type'], 'bluefield3-bmc')
+            self.assertNotIn('board', bmc)
+            self.assertEqual(bmc['machine_type'], 'virt,iommu=smmuv3')
+            self.assertEqual(bmc['devices']['rshim']['pci_address'], '0000:08:00.0')
+            self.assertFalse(any(k.startswith(('bluefield-fru-', 'nico-mctp-')) for k in stock['devices']))
             self.assertNotIn('machine_type', stock['vms'][f'{prefix}host-bmc-{n}'])
             self.assertEqual(dpu['devices']['rshim']['port'], 'chip')
-            self.assertTrue(bmc['image']['build']['path'].endswith(f'/output/stock-bmc/{n}'))
+            self.assertTrue(bmc['image']['build']['path'].endswith('/output/bmc-rshim/build'))
             self.assertNotIn('rshim', stock['vms'][f'{prefix}host-{n}']['devices'])
             self.assertIn('board_power', dpu['devices'])
 
@@ -158,8 +163,9 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             shutil.copytree(HERE.parent / 'bmc/build', example / 'bmc/build', ignore=shutil.ignore_patterns('output', 'inputs'))
             shutil.copytree(HERE, example / 'rshim', ignore=shutil.ignore_patterns('__pycache__'))
             shutil.copytree(REPO / 'examples/rshim', repo / 'examples/rshim', ignore=shutil.ignore_patterns('__pycache__'))
+            shutil.copytree(REPO / 'devices/rshim/guest', repo / 'devices/rshim/guest', dirs_exist_ok=True)
             module.prepare(repo, REPO / 'library/nico/lab-arm64/build')
-            bmc = example / 'output/host-bmc/build'
+            bmc = example / 'output/bmc-rshim/build'
             finalize = (example / 'output/control-plane-rshim/build/finalize.sh').read_text()
             self.assertIn('"livenessProbe":{"timeoutSeconds":5}', finalize)
             self.assertIn('"readinessProbe":{"timeoutSeconds":5}', finalize)
@@ -226,7 +232,9 @@ test "$1 $2 $3" = 'systemctl enable rshim-platform-network.service'
             recipe = (bmc / 'Image.pkr.hcl').read_text()
             self.assertNotIn('source = "installer"', recipe)
             self.assertNotIn('sudo install -m 0644 /tmp/dpu-installer-template.img', recipe)
-            self.assertNotIn('bmc-proxy', recipe)
+            self.assertIn('bmc-proxy', recipe)
+            self.assertIn('install-bmc-rshim.sh', recipe)
+            self.assertTrue((bmc / 'rshim/guest/prepare-source.py').is_file())
             pin = json.loads((repo / 'examples/rshim/stock-bfb.json').read_text())
             original = (example / 'bmc/build/Image.pkr.hcl').read_text()
             for component, legacy in [('uefi', '4.13.2-12-g943a91640d'), ('bsp', '4.13.2')]:
