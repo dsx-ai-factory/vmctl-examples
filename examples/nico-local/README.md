@@ -44,19 +44,95 @@ recipe with the stock bundle and tags it as `nico-local-dpf/control-plane:latest
 
 ## Run
 
-Use the installed `vm` from PATH, its matching user daemon, and working KVM.
-Confirm the client/daemon paths match before VM operations:
+Install `vm` from the [pinned core](../../deps/vmctl) or a version that includes
+[vmctl #394](https://github.com/dsx-ai-factory/vmctl/pull/394). Updating the
+submodule alone leaves the installed client and host rules unchanged. Run
+setup from the lab user's account, including after an upgrade.
 
 ```sh
+sudo vm host setup --apply --build-tools --device-builds
+vm setup
+vm doctor
 command -v vm
 systemctl --user show vm-daemon.service -p MainPID -p ExecStart
 ```
 
-Install missing build dependencies with `sudo vm host deps --install --build-tools`.
-Export the [stock CNI image](../../library/nico/lab/build/cni-image/README.md), then from the repository root:
+Confirm that `vm doctor` reports working KVM and the client and daemon paths
+match before starting VMs.
+
+### Check KVM access on ARM64
+
+Host setup installs udev rules that preserve the user's `/dev/kvm` ACL during
+VM creation and teardown. Without them, QEMU on ARM64 can fail to reopen
+`/dev/kvm` and report a scratch VCPU or host CPU feature error even when
+`vm doctor` sees KVM. No change to device mode or group membership is needed.
+
+On systemd 255 (Ubuntu 24.04), extra udev tags on `/dev/kvm` beyond `seat` and
+`uaccess` can still trigger the race on the first VM event after a rules reload.
+
+Run this smoke test as the unprivileged lab user. Each iteration starts a
+paused VM with KVM and immediately quits. For an ACL-only check,
+use an account outside the device's group and confirm that its named ACL
+grants read and write access. Membership in the device's group can hide
+the regression. Leave existing group memberships and permissions intact.
 
 ```sh
-export NICO_LOCAL_OVS_CNI_ARTIFACTS=/absolute/path/to/cni-build-output
+id -nG
+getfacl -p /dev/kvm
+(
+  tested=false
+  for qemu in qemu-system-aarch64 /usr/local/lib/vm/qemu/current/bin/qemu-system-aarch64; do
+    if ! command -v "$qemu" >/dev/null 2>&1; then
+      echo "Skipping unavailable QEMU: $qemu" >&2
+      continue
+    fi
+    tested=true
+    for i in $(seq 1 10); do
+      if ! printf 'quit\n' | timeout 15s "$qemu" -machine virt,accel=kvm \
+        -cpu host -S -nodefaults -display none -monitor stdio >/dev/null; then
+        echo "$qemu failed on attempt $i" >&2
+        exit 1
+      fi
+    done
+  done
+  if [ "$tested" = false ]; then
+    echo "No ARM64 QEMU found. Check PATH and the vmctl QEMU prefix." >&2
+    exit 1
+  fi
+)
+```
+
+If you installed vmctl's QEMU under a different prefix, adjust the second
+path above. Each available binary must pass all ten starts. If both are
+missing, install QEMU or correct the paths and rerun the test.
+
+### Export the stock CNI image and run the lab
+
+From the examples repository root, enter the
+[source workspace](../../docs/source-dependencies.md) with `./source-workspace bash`.
+Run the following commands from that shell.
+
+The default Spark profile requires a native ARM64 host. The command below
+uses the [ARM64 lab exporter](../../deps/vmctl-library/library/nico/lab-arm64/build/cni-image/README.md).
+For an [amd64 control-plane build](../../deps/vmctl-library/library/nico/lab/build/cni-image/README.md),
+use `library/nico/lab/build/cni-image/export-stock.sh` instead. Both exporters
+pull the ARM64 OVS CNI image for the DPU.
+
+Before the first run, make sure the lab user can access a running Docker
+daemon. The exporter uses `docker pull` and requires an empty output directory.
+
+```sh
+mkdir -p .state/ovs-cni
+bash library/nico/lab-arm64/build/cni-image/export-stock.sh .state/ovs-cni
+```
+
+Run the next two commands each time you start the lab, including after a
+reboot or in a new workspace shell. They reuse the exported files. If the
+pinned CNI image changes or an export was interrupted, export to a fresh
+directory and update the path below.
+
+```sh
+export NICO_LOCAL_OVS_CNI_ARTIFACTS="$PWD/.state/ovs-cni"
 ./examples/nico-local/run.sh
 ```
 
@@ -377,6 +453,18 @@ comparisons. Applying changed parameters restarts attached VMs.
 Resolve `nico-api.nico-local.test` to `127.0.0.1`. DPU console/SSH login:
 `vm` / `nico-local`, passwordless sudo, direct root login disabled.
 Use `vm machine console nico-local-dpf-dpu-1`.
+
+The [live PCI check](tests/native-pci/live-test.sh) expects exactly one
+`15b3:a2dc` pair in the guest. Functions 0 and 1 must both use `mlx5_core`.
+Omit `--expected-slot` to detect either layout, or specify `03:00` for NICo
+and `01:00` for the MST fixture. The [live switchdev check](tests/native-switchdev/live-test.sh)
+uses the detected slot for both uplinks. From the source workspace, run
+these checks against a running NICo DPU.
+
+```sh
+bash examples/nico-local/tests/native-pci/live-test.sh --expected-slot 03:00 nico-local-dpf-dpu-1
+bash examples/nico-local/tests/native-switchdev/live-test.sh nico-local-dpf-dpu-1
+```
 
 The [native DOCA checks](tests/native-doca/) have narrower acceptance
 criteria than the full lab.
