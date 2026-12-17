@@ -3,16 +3,17 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 VM_BIN=${VM_BIN:-vm}
+test_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+check_pair=$(<"$test_dir/check-pair.sh")
+expected=auto
+if [[ ${1:-} == --expected-slot ]]; then
+  case ${2:-} in
+    01:00|03:00) expected=$2; shift 2 ;;
+    *) echo "usage: $0 [--expected-slot 01:00|03:00] [GUEST ...]" >&2; exit 2 ;;
+  esac
+fi
 for guest in "${@:-nico-local-dpf-dpu-1}"; do
-  "$VM_BIN" shell "$guest" -- sudo sh -ceu '
-    test "$(findmnt -n -T /sys/bus/pci/devices -o FSTYPE)" = sysfs
-    test ! -e /sys/bus/pci/devices/0000:03:00.0
-    for function in 0 1; do
-      path=/sys/bus/pci/devices/0000:01:00.$function
-      test "$(cat "$path/vendor")" = 0x15b3
-      test "$(cat "$path/device")" = 0xa2dc
-      test "$(basename "$(readlink -f "$path/driver")")" = mlx5_core
-    done
+  "$VM_BIN" shell "$guest" -- sudo sh -ceu "$check_pair"'
     printf "NATIVE_DPU_PCI_PASSED\n"
-  '
+  ' native-pci "$expected"
 done
