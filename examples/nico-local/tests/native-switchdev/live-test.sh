@@ -3,19 +3,23 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 VM_BIN=${VM_BIN:-vm}
+test_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+check_pair=$(<"$test_dir/../native-pci/check-pair.sh")
 for guest in "${@:-nico-local-dpf-dpu-1}"; do
-  "$VM_BIN" shell "$guest" -- sudo sh -ceu '
+  # The guest shell expands the slot and port variables.
+  # shellcheck disable=SC2016
+  "$VM_BIN" shell "$guest" -- sudo sh -ceu "$check_pair"'
     systemctl is-enabled nico-local-native-network.service
     systemctl is-active nico-local-native-network.service
-    test "$(findmnt -n -T /sys/bus/auxiliary/devices -o FSTYPE)" = sysfs
-    test "$(findmnt -n -T /sys/bus/auxiliary/drivers -o FSTYPE)" = sysfs
+    require_sysfs /sys/bus/auxiliary/devices
+    require_sysfs /sys/bus/auxiliary/drivers
     for port in 0 1; do
-      pci=0000:01:00.$port
+      pci=0000:$slot.$port
       test "$(basename "$(readlink -f /sys/class/net/p$port/device)")" = "$pci"
       test "$(basename "$(readlink -f /sys/class/net/p${port}virt/device/driver)")" = virtio_net
-      test "$(findmnt -n -T /sys/class/net/p$port -o FSTYPE)" = sysfs
-      devlink dev eswitch show pci/$pci | grep -q "mode switchdev"
-      devlink port show | grep -q "^pci/$pci/"
+      require_sysfs "/sys/class/net/p$port"
+      devlink dev eswitch show "pci/$pci" | grep -q "mode switchdev"
+      devlink port show | grep -q "^pci/0000:$slot[.]$port/"
     done
     printf "NATIVE_SWITCHDEV_NAMING_PASSED\n"
   '

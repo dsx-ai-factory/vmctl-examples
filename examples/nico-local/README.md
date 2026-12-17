@@ -490,6 +490,18 @@ Resolve `nico-api.nico-local.test` to `127.0.0.1`. DPU console/SSH login:
 `vm` / `nico-local`, passwordless sudo, direct root login disabled.
 Use `vm machine console nico-local-dpf-dpu-1`.
 
+The [live PCI check](tests/native-pci/live-test.sh) expects exactly one
+`15b3:a2dc` pair in the guest. Functions 0 and 1 must both use `mlx5_core`.
+Omit `--expected-slot` to detect either layout, or specify `03:00` for NICo
+and `01:00` for the MST fixture. The [live switchdev check](tests/native-switchdev/live-test.sh)
+uses the detected slot for both uplinks. From the source workspace, run
+these checks against a running NICo DPU.
+
+```sh
+bash examples/nico-local/tests/native-pci/live-test.sh --expected-slot 03:00 nico-local-dpf-dpu-1
+bash examples/nico-local/tests/native-switchdev/live-test.sh nico-local-dpf-dpu-1
+```
+
 The [native DOCA checks](tests/native-doca/) have narrower acceptance
 criteria than the full lab.
 

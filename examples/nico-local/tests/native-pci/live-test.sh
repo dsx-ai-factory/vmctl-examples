@@ -3,28 +3,17 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 VM_BIN=${VM_BIN:-vm}
+test_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+check_pair=$(<"$test_dir/check-pair.sh")
+expected=auto
+if [[ ${1:-} == --expected-slot ]]; then
+  case ${2:-} in
+    01:00|03:00) expected=$2; shift 2 ;;
+    *) echo "usage: $0 [--expected-slot 01:00|03:00] [GUEST ...]" >&2; exit 2 ;;
+  esac
+fi
 for guest in "${@:-nico-local-dpf-dpu-1}"; do
-  "$VM_BIN" shell "$guest" -- sudo sh -ceu '
-    test "$(findmnt -n -T /sys/bus/pci/devices -o FSTYPE)" = sysfs
-    # The MST fixture places the pair at 01:00, while NICo uses 03:00.
-    # A different device (such as a virtio disk) can occupy the other slot.
-    set --
-    for path in /sys/bus/pci/devices/0000:0[13]:00.[01]; do
-      test -d "$path" || continue
-      test "$(cat "$path/vendor")" = 0x15b3 || continue
-      test "$(cat "$path/device")" = 0xa2dc || continue
-      if test "$(basename "$(readlink -f "$path/driver")")" != mlx5_core; then
-        echo "$path is not bound to mlx5_core" >&2
-        exit 1
-      fi
-      set -- "$@" "${path##*/}"
-    done
-    case "$*" in
-      "0000:01:00.0 0000:01:00.1"|"0000:03:00.0 0000:03:00.1") ;;
-      *)
-        echo "Expected one 15b3:a2dc pair at 01:00 or 03:00, found: $*" >&2
-        exit 1 ;;
-    esac
+  "$VM_BIN" shell "$guest" -- sudo sh -ceu "$check_pair"'
     printf "NATIVE_DPU_PCI_PASSED\n"
-  '
+  ' native-pci "$expected"
 done
