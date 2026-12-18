@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -209,7 +210,11 @@ func TestBMCCertificateTruststoreFailureDoesNotChangePolicy(t *testing.T) {
 func certificateTestProxy(t *testing.T) *proxy {
 	t.Helper()
 	store, _, _ := testCertificateStore(t)
-	return &proxy{security: store, client: &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+	accounts := filepath.Join(store.root, "accounts.json")
+	if err := os.WriteFile(accounts, []byte(`{"accounts":[{"username":"root","password":"fixture-password","role_id":"Administrator"}]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return &proxy{security: store, accountsPath: accounts, client: &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		status, body := 200, `{}`
 		headers := http.Header{}
 		switch request.Method + " " + request.URL.Path {
@@ -290,6 +295,9 @@ func TestBMCCertificateAPIAuthenticationAndPublicResponses(t *testing.T) {
 	response = certificateRequest(t, p, "POST", replaceCertificatePath, map[string]any{"CertificateString": issued, "CertificateType": "PEM", "CertificateUri": map[string]string{"@odata.id": "/redfish/v1/Managers/BMC/NetworkProtocol/HTTPS/Certificates/1"}}, true)
 	if response.Code != 200 {
 		t.Fatal(response.Code, response.Body.String())
+	}
+	if response.Header().Get("Location") != "/redfish/v1/Managers/BMC/NetworkProtocol/HTTPS/Certificates/1" {
+		t.Fatal("missing certificate location")
 	}
 	response = certificateRequest(t, p, "GET", "/redfish/v1/Managers/BMC/NetworkProtocol/HTTPS/Certificates/1", nil, true)
 	if response.Code != 200 || strings.Contains(response.Body.String(), "PRIVATE KEY") {
@@ -549,6 +557,197 @@ func TestAdministratorPasswordTracksMockRotationAndRole(t *testing.T) {
 		got, err := p.administratorPassword("admin")
 		if err != nil || got != account.want {
 			t.Fatalf("credential lookup for %s/%s did not match the current account", account.user, account.role)
+		}
+	}
+}
+
+func TestChainRotationAndObsoleteCSR(t *testing.T) {
+	s, cert, key := testCertificateStore(t)
+	ca := makeTestCA(t)
+	b, _ := pem.Decode([]byte(ca.pem))
+	b.Headers = map[string]string{"Comment": "test"}
+	id, err := s.installCA(string(pem.EncodeToMemory(b)))
+	if err != nil || s.state.CAs[id] != ca.pem {
+		t.Fatalf("canonical CA: %v", err)
+	}
+	csr, err := s.generateCSR(csrFor("127.0.0.1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(s.root, "pending-csr.pem")
+	pending, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaf := ca.sign(t, csr)
+	if err = os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Mkdir(path, 0700); err != nil {
+		t.Fatal(err)
+	}
+	blocker := filepath.Join(path, "block")
+	if err = os.WriteFile(blocker, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.replaceServer(leaf); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Remove(blocker); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(path, pending, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.replaceServer(leaf + ca.pem); err != nil {
+		t.Fatal(err)
+	}
+	s, err = newCertificateStore(s.root, cert, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.pending != nil || s.certificatePEM != leaf+ca.pem || len(s.active.Certificate) != 2 {
+		t.Fatal("stale CSR or incomplete chain after restart")
+	}
+	if err = s.replaceServer(leaf + makeTestCA(t).pem); err == nil {
+		t.Fatal("accepted unrelated chain")
+	}
+	if _, err = s.generateCSR(csrFor("127.0.0.1")); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.replaceServer(leaf); err != nil {
+		t.Fatal(err)
+	}
+	if s.pending == nil || s.certificatePEM != leaf {
+		t.Fatal("chain update consumed distinct CSR")
+	}
+}
+
+func TestCertificateActionTargetsAndPatch(t *testing.T) {
+	p := certificateTestProxy(t)
+	csr := csrFor("127.0.0.1")
+	collection := csr.CertificateCollection.ODataID
+	for _, tc := range []struct {
+		uri  string
+		code int
+	}{
+		{collection + "/1", 400}, {strings.Replace(collection, "BMC", "missing", 1), 404},
+	} {
+		csr.CertificateCollection.ODataID = tc.uri
+		if got := certificateRequest(t, p, "POST", generateCSRPath, csr, true); got.Code != tc.code || p.security.pending != nil {
+			t.Fatalf("CSR %s: %d", tc.uri, got.Code)
+		}
+	}
+	replace := map[string]any{"CertificateType": "PEM", "CertificateUri": map[string]string{"@odata.id": strings.Replace(collection, "BMC", "missing", 1) + "/1"}}
+	if got := certificateRequest(t, p, "POST", replaceCertificatePath, replace, true); got.Code != 404 {
+		t.Fatalf("replace: %d", got.Code)
+	}
+	for _, tc := range []struct {
+		body string
+		code int
+	}{
+		{strings.Repeat("x", 65537), 413},
+		{`{"Oem":{"OpenBMC":{"AuthMethods":{"TLS":false,"Other":true}}}}`, 400},
+	} {
+		rec := httptest.NewRecorder()
+		p.ServeHTTP(rec, httptest.NewRequest("PATCH", "/redfish/v1/AccountService", strings.NewReader(tc.body)))
+		if rec.Code != tc.code {
+			t.Fatalf("PATCH: %d", rec.Code)
+		}
+	}
+	if err := os.WriteFile(p.accountsPath, []byte(`{"accounts":[{"username":"root","password":"fixture-password","role_id":"Operator"}]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got := certificateRequest(t, p, "GET", certificateService, nil, true); got.Code != 401 {
+		t.Fatalf("accepted operator: %d", got.Code)
+	}
+}
+
+func TestSessionCleanupAfterCancel(t *testing.T) {
+	p := certificateTestProxy(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	backend := p.client.Transport
+	closed := false
+	p.client.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Method == "DELETE" {
+			_, bounded := r.Context().Deadline()
+			closed = bounded && r.Context().Err() == nil
+		}
+		resp, err := backend.RoundTrip(r)
+		if r.Method == "POST" {
+			cancel()
+		}
+		return resp, err
+	})
+	req := httptest.NewRequest("GET", certificateService, nil).WithContext(ctx)
+	req.SetBasicAuth("root", "fixture-password")
+	if ok, err := p.certificateAdministrator(req); !ok || err != nil || !closed {
+		t.Fatalf("cleanup %t: %v", closed, err)
+	}
+}
+
+func TestRegistryTrustPerDownload(t *testing.T) {
+	for _, addr := range []string{"127.0.0.1", "192.0.2.1"} {
+		t.Run(addr, func(t *testing.T) {
+			s, _, _ := testCertificateStore(t)
+			ca := makeTestCA(t)
+			csr, err := s.generateCSR(csrFor(addr))
+			if err != nil {
+				t.Fatal(err)
+			}
+			block, _ := pem.Decode([]byte(ca.sign(t, csr)))
+			srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
+			srv.TLS = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{{Certificate: [][]byte{block.Bytes}, PrivateKey: s.pending}}}
+			srv.StartTLS()
+			defer srv.Close()
+			transport := s.registryTransport(srv.Listener.Addr().String())
+			if _, err := transport.DialTLSContext(context.Background(), "tcp", "wrong.invalid:443"); err == nil || !strings.Contains(err.Error(), "unexpected registry address") {
+				t.Fatal("wrong address")
+			}
+			client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
+			check := func(want bool) {
+				t.Helper()
+				resp, err := client.Get(srv.URL)
+				if resp != nil {
+					resp.Body.Close()
+				}
+				if (err == nil) != want {
+					t.Fatalf("expected success %t: %v", want, err)
+				}
+			}
+			check(false)
+			if _, err = s.installCA(makeTestCA(t).pem); err != nil {
+				t.Fatal(err)
+			}
+			check(false)
+			id, err := s.installCA(ca.pem)
+			if err != nil {
+				t.Fatal(err)
+			}
+			check(addr == "127.0.0.1")
+			s.mu.Lock()
+			delete(s.state.CAs, id)
+			s.mu.Unlock()
+			check(false)
+		})
+	}
+}
+
+func TestTransferProtocolMatchesInstaller(t *testing.T) {
+	for _, tc := range []struct {
+		mode string
+		r    *rshimInstaller
+	}{{"HTTPS", nil}, {"HTTP", &rshimInstaller{}}} {
+		p := &proxy{rshim: tc.r}
+		body := `{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS"],"TransferProtocol":"` + tc.mode + `","ImageURI":"192.168.50.250:30085/bfb/??nico.bfb,bfcfg/node/bf.cfg?/bfb-to-install"}`
+		rec := httptest.NewRecorder()
+		p.ServeHTTP(rec, httptest.NewRequest("POST", simpleUpdatePath, strings.NewReader(body)))
+		if rec.Code != 400 {
+			t.Fatalf("%s: %d", tc.mode, rec.Code)
 		}
 	}
 }

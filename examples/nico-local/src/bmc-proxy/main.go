@@ -129,7 +129,7 @@ func run(args []string) error {
 		return err
 	}
 	handler.registry = &http.Client{
-		Transport:     &http.Transport{DialTLSContext: handler.security.dialRegistry},
+		Transport:     handler.security.registryTransport(dpfBFBRegistry),
 		Timeout:       120 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
@@ -207,18 +207,25 @@ func (p *proxy) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 
 // DPF enrolls its CA through Redfish after the proxy starts. Read the
 // current truststore on each new connection, including after CA rotation.
-func (s *certificateStore) dialRegistry(ctx context.Context, network, addr string) (net.Conn, error) {
-	if addr != dpfBFBRegistry {
-		return nil, fmt.Errorf("unexpected registry address %q", addr)
+func (s *certificateStore) registryTransport(registry string) *http.Transport {
+	// Each download must authenticate against the current CA set, even if
+	// the previous transfer finished just before a CA was removed.
+	return &http.Transport{
+		DisableKeepAlives: true,
+		DialTLSContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			if addr != registry {
+				return nil, fmt.Errorf("unexpected registry address %q", addr)
+			}
+			roots := x509.NewCertPool()
+			s.mu.RLock()
+			for _, cert := range s.state.CAs {
+				roots.AppendCertsFromPEM([]byte(cert))
+			}
+			s.mu.RUnlock()
+			dialer := tls.Dialer{Config: &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots}}
+			return dialer.DialContext(ctx, network, addr)
+		},
 	}
-	roots := x509.NewCertPool()
-	s.mu.RLock()
-	for _, cert := range s.state.CAs {
-		roots.AppendCertsFromPEM([]byte(cert))
-	}
-	s.mu.RUnlock()
-	dialer := tls.Dialer{Config: &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots}}
-	return dialer.DialContext(ctx, network, addr)
 }
 
 // Read the mock's active credential after authenticating the client certificate.
@@ -310,6 +317,15 @@ func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) e
 			return nil
 		}
 		if selected {
+			https := strings.HasPrefix(selection.bfbURL, "https://")
+			if p.rshim != nil && !https {
+				writeJSONError(response, http.StatusBadRequest, "RShim requires HTTPS for firmware and configuration")
+				return nil
+			}
+			if p.rshim == nil && https {
+				writeJSONError(response, http.StatusBadRequest, "HTTPS requires RShim, legacy installer media supports only HTTP")
+				return nil
+			}
 			p.installMu.Lock()
 			defer p.installMu.Unlock()
 			if p.rshim != nil {

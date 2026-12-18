@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -17,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -24,6 +26,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 const certificateService = "/redfish/v1/CertificateService"
@@ -64,7 +67,7 @@ func newCertificateStore(root, certPath, keyPath string) (*certificateStore, err
 		return nil, err
 	}
 	s.active = cert
-	s.certificatePEM = string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Certificate[0]}))
+	s.certificatePEM = publicChain(cert.Certificate)
 	if data, err := os.ReadFile(filepath.Join(root, "certificate-state.json")); err == nil {
 		if err = json.Unmarshal(data, &s.state); err != nil {
 			return nil, err
@@ -72,10 +75,12 @@ func newCertificateStore(root, certPath, keyPath string) (*certificateStore, err
 		if s.state.Version != 1 || s.state.NextID < 1 || s.state.CAs == nil || len(s.state.CAs) > 10 {
 			return nil, errors.New("invalid BMC certificate state")
 		}
-		for _, text := range s.state.CAs {
-			if _, err := parseCACertificate(text); err != nil {
+		for id, text := range s.state.CAs {
+			ca, err := parseCACertificate(text)
+			if err != nil {
 				return nil, err
 			}
+			s.state.CAs[id] = publicChain([][]byte{ca.Raw})
 		}
 	} else if !os.IsNotExist(err) {
 		return nil, err
@@ -106,7 +111,15 @@ func newCertificateStore(root, certPath, keyPath string) (*certificateStore, err
 		if !bytes.Equal(want, got) {
 			return nil, errors.New("saved CSR/key mismatch")
 		}
-		s.pending, s.csr = signer, csr
+		active, err := x509.ParseCertificate(cert.Certificate[0])
+		if err != nil {
+			return nil, err
+		}
+		if bytes.Equal(active.RawSubjectPublicKeyInfo, want) {
+			s.cleanupCSR()
+		} else {
+			s.pending, s.csr = signer, csr
+		}
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
@@ -239,7 +252,7 @@ func (s *certificateStore) installCA(text string) (string, error) {
 	next := s.copyState()
 	id := strconv.Itoa(next.NextID)
 	next.NextID++
-	next.CAs[id] = text
+	next.CAs[id] = publicChain([][]byte{cert.Raw})
 	return id, s.saveState(next)
 }
 
@@ -247,7 +260,13 @@ func (s *certificateStore) generateCSR(body csrParameters) (string, error) {
 	if body.CommonName == "" {
 		return "", errors.New("CommonName is required")
 	}
-	request := &x509.CertificateRequest{Subject: pkix.Name{CommonName: body.CommonName, Country: []string{body.Country}, Locality: []string{body.City}, Province: []string{body.State}, Organization: []string{body.Organization}, OrganizationalUnit: []string{body.OrganizationalUnit}}}
+	optional := func(value string) []string {
+		if value == "" {
+			return nil
+		}
+		return []string{value}
+	}
+	request := &x509.CertificateRequest{Subject: pkix.Name{CommonName: body.CommonName, Country: optional(body.Country), Locality: optional(body.City), Province: optional(body.State), Organization: optional(body.Organization), OrganizationalUnit: optional(body.OrganizationalUnit)}}
 	for _, alt := range body.AlternativeNames {
 		kind, value, ok := strings.Cut(alt, ":")
 		value = strings.TrimSpace(value)
@@ -294,69 +313,79 @@ func (s *certificateStore) generateCSR(body csrParameters) (string, error) {
 	return string(csrPEM), nil
 }
 
+func publicChain(chain [][]byte) string {
+	var out strings.Builder
+	for _, der := range chain {
+		out.Write(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+	}
+	return out.String()
+}
+
+func (s *certificateStore) cleanupCSR() {
+	if err := os.Remove(filepath.Join(s.root, "pending-csr.pem")); err != nil && !os.IsNotExist(err) {
+		log.Printf("BMC certificate installed, could not remove obsolete CSR: %v", err)
+	}
+}
+
 func (s *certificateStore) replaceServer(text string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	block, _ := pem.Decode([]byte(text))
-	if block == nil || block.Type != "CERTIFICATE" {
-		return errors.New("a PEM server certificate is required")
-	}
-	leaf, err := x509.ParseCertificate(block.Bytes)
-	if err != nil {
-		return err
-	}
-	if leaf.IsCA {
-		return errors.New("the HTTPS server certificate must be a leaf certificate")
-	}
-	var certificatePEM []byte
-	remaining := []byte(text)
-	for len(bytes.TrimSpace(remaining)) != 0 {
-		part, rest := pem.Decode(remaining)
-		if part == nil || part.Type != "CERTIFICATE" {
+	var chain [][]byte
+	var leaf, previous *x509.Certificate
+	intermediates := x509.NewCertPool()
+	for rest := bytes.TrimSpace([]byte(text)); len(rest) > 0; {
+		block, tail := pem.Decode(rest)
+		if block == nil || block.Type != "CERTIFICATE" || !bytes.HasPrefix(rest, []byte("-----BEGIN CERTIFICATE-----")) {
 			return errors.New("server certificate input must contain certificates only")
 		}
-		certificatePEM = append(certificatePEM, pem.EncodeToMemory(part)...)
-		remaining = rest
+		cert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return err
+		}
+		if leaf == nil {
+			leaf = cert
+		} else {
+			if err := previous.CheckSignatureFrom(cert); err != nil {
+				return fmt.Errorf("invalid certificate chain: %w", err)
+			}
+			intermediates.AddCert(cert)
+		}
+		previous = cert
+		chain = append(chain, cert.Raw)
+		rest = bytes.TrimSpace(tail)
 	}
-	if bytes.Equal(leaf.Raw, s.active.Certificate[0]) {
+	if leaf == nil || leaf.IsCA {
+		return errors.New("a PEM server leaf certificate is required")
+	}
+	certificatePEM := publicChain(chain)
+	if certificatePEM == s.certificatePEM {
 		return nil
 	}
-	if s.pending == nil || s.csr == nil {
-		return errors.New("generate a CSR before replacing the server certificate")
-	}
-	expected, _ := x509.MarshalPKIXPublicKey(s.pending.Public())
-	actual, _ := x509.MarshalPKIXPublicKey(leaf.PublicKey)
-	if !bytes.Equal(expected, actual) {
-		return errors.New("certificate does not match the pending BMC key")
+	sameLeaf := bytes.Equal(leaf.Raw, s.active.Certificate[0])
+	var key crypto.PrivateKey
+	var name string
+	if sameLeaf {
+		// The active leaf already passed identity checks. Preserve any unrelated pending CSR.
+		key = s.active.PrivateKey
+	} else {
+		if s.pending == nil || s.csr == nil {
+			return errors.New("generate a CSR before replacing the server certificate")
+		}
+		key = s.pending
+		name = s.csr.Subject.CommonName
 	}
 	roots := x509.NewCertPool()
 	for _, ca := range s.state.CAs {
 		roots.AppendCertsFromPEM([]byte(ca))
 	}
-	intermediates := x509.NewCertPool()
-	rest := []byte(text)
-	for {
-		b, r := pem.Decode(rest)
-		if b == nil {
-			break
-		}
-		rest = r
-		if b.Type == "CERTIFICATE" && !bytes.Equal(b.Bytes, leaf.Raw) {
-			c, e := x509.ParseCertificate(b.Bytes)
-			if e != nil {
-				return e
-			}
-			intermediates.AddCert(c)
-		}
-	}
-	if _, err = leaf.Verify(x509.VerifyOptions{Roots: roots, Intermediates: intermediates, DNSName: s.csr.Subject.CommonName, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}); err != nil {
+	if _, err := leaf.Verify(x509.VerifyOptions{Roots: roots, Intermediates: intermediates, DNSName: name, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}); err != nil {
 		return fmt.Errorf("verify issued BMC certificate: %w", err)
 	}
-	keyDER, err := x509.MarshalPKCS8PrivateKey(s.pending)
+	keyDER, err := x509.MarshalPKCS8PrivateKey(key)
 	if err != nil {
 		return err
 	}
-	bundle := append(bytes.Clone(certificatePEM), pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER})...)
+	bundle := append([]byte(certificatePEM), pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER})...)
 	active, err := tls.X509KeyPair(bundle, bundle)
 	if err != nil {
 		return err
@@ -365,12 +394,11 @@ func (s *certificateStore) replaceServer(text string) error {
 		return err
 	}
 	s.active = active
-	s.certificatePEM = string(certificatePEM)
-	s.pending = nil
-	s.csr = nil
-	// Leaving an obsolete pending file cannot invalidate the atomic active bundle.
-	if err = os.Remove(filepath.Join(s.root, "pending-csr.pem")); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("remove obsolete CSR key: %w", err)
+	s.certificatePEM = certificatePEM
+	if !sameLeaf {
+		s.pending = nil
+		s.csr = nil
+		s.cleanupCSR()
 	}
 	return nil
 }
@@ -419,11 +447,13 @@ func (p *proxy) certificateAdministrator(request *http.Request) (bool, error) {
 	if token == "" || !strings.HasPrefix(location, "/redfish/v1/SessionService/Sessions/") {
 		return false, errors.New("BMC did not return a usable authenticated session")
 	}
-	target, err = p.upstreamURL(request.Context(), location)
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(request.Context()), 5*time.Second)
+	defer cancel()
+	target, err = p.upstreamURL(cleanup, location)
 	if err != nil {
 		return false, err
 	}
-	deleted, err := p.do(request.Context(), http.MethodDelete, target, http.Header{"X-Auth-Token": []string{token}}, nil)
+	deleted, err := p.do(cleanup, http.MethodDelete, target, http.Header{"X-Auth-Token": []string{token}}, nil)
 	if err != nil {
 		return false, err
 	}
@@ -431,12 +461,13 @@ func (p *proxy) certificateAdministrator(request *http.Request) (bool, error) {
 	if deleted.StatusCode != http.StatusOK && deleted.StatusCode != http.StatusNoContent {
 		return false, errors.New("could not close BMC credential-check session")
 	}
-	return true, nil
+	credential, err := p.administratorPassword(user)
+	return credential != "", err
 }
 
 func certificateManagerPath(path string) (string, string, bool) {
 	parts := strings.Split(strings.Trim(path, "/"), "/")
-	if len(parts) < 6 || parts[0] != "redfish" || parts[1] != "v1" || parts[2] != "Managers" || parts[3] == "" {
+	if len(parts) < 6 || parts[0] != "redfish" || parts[1] != "v1" || parts[2] != "Managers" || parts[3] == "" || parts[3] == "." || parts[3] == ".." || strings.ContainsAny(parts[3], "?#%") {
 		return "", "", false
 	}
 	if parts[4] == "Truststore" && parts[5] == "Certificates" && (len(parts) == 6 || len(parts) == 7) {
@@ -459,14 +490,32 @@ func (p *proxy) serveCertificates(response http.ResponseWriter, request *http.Re
 		if err != nil {
 			return true, err
 		}
-		request.Body = io.NopCloser(bytes.NewReader(raw))
-		var body struct {
-			Oem struct {
-				OpenBMC struct{ AuthMethods map[string]bool }
-			}
+		if len(raw) > 64*1024 {
+			writeJSONError(response, http.StatusRequestEntityTooLarge, "AccountService PATCH exceeds 64 KiB")
+			return true, nil
 		}
-		if len(raw) <= 64*1024 && json.Unmarshal(raw, &body) == nil {
-			_, accountTLS = body.Oem.OpenBMC.AuthMethods["TLS"]
+		request.Body = struct {
+			io.Reader
+			io.Closer
+		}{bytes.NewReader(raw), request.Body}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(raw, &fields) == nil {
+			mixed := false
+			for _, key := range []string{"Oem", "OpenBMC", "AuthMethods"} {
+				mixed = mixed || len(fields) > 1
+				child := fields[key]
+				fields = nil
+				if json.Unmarshal(child, &fields) != nil {
+					break
+				}
+			}
+			if value, ok := fields["TLS"]; ok {
+				if mixed || len(fields) != 1 || (string(value) != "true" && string(value) != "false") {
+					writeJSONError(response, http.StatusBadRequest, "send the TLS boolean as a separate PATCH")
+					return true, nil
+				}
+				accountTLS = true
+			}
 		}
 	}
 	if !managerPath && path != certificateService && path != generateCSRPath && path != replaceCertificatePath && !accountTLS {
@@ -480,19 +529,25 @@ func (p *proxy) serveCertificates(response http.ResponseWriter, request *http.Re
 		writeJSONError(response, http.StatusUnauthorized, "BMC administrator authentication required")
 		return true, nil
 	}
-	if managerPath {
+	checkManager := func(manager string) (bool, error) {
 		target, err := p.upstreamURL(request.Context(), "/redfish/v1/Managers/"+manager)
 		if err != nil {
-			return true, err
+			return false, err
 		}
 		checked, err := p.do(request.Context(), http.MethodGet, target, request.Header, nil)
 		if err != nil {
-			return true, err
+			return false, err
 		}
 		checked.Body.Close()
 		if checked.StatusCode != http.StatusOK {
 			http.NotFound(response, request)
-			return true, nil
+			return false, nil
+		}
+		return true, nil
+	}
+	if managerPath {
+		if ok, err := checkManager(manager); !ok {
+			return true, err
 		}
 	}
 	s := p.security
@@ -524,9 +579,14 @@ func (p *proxy) serveCertificates(response http.ResponseWriter, request *http.Re
 		if !decodeCertificateBody(response, request, &body) {
 			return true, nil
 		}
-		if _, kind, ok := certificateManagerPath(body.CertificateCollection.ODataID); !ok || kind != "NetworkProtocol/HTTPS/Certificates" {
+		uri := body.CertificateCollection.ODataID
+		manager, kind, ok := certificateManagerPath(uri)
+		if !ok || kind != "NetworkProtocol/HTTPS/Certificates" || uri != "/redfish/v1/Managers/"+manager+"/"+kind {
 			writeJSONError(response, http.StatusBadRequest, "CSR requires a BMC HTTPS certificate collection")
 			return true, nil
+		}
+		if ok, err := checkManager(manager); !ok {
+			return true, err
 		}
 		text, err := s.generateCSR(body)
 		if err != nil {
@@ -546,15 +606,19 @@ func (p *proxy) serveCertificates(response http.ResponseWriter, request *http.Re
 		if !decodeCertificateBody(response, request, &body) {
 			return true, nil
 		}
-		_, kind, ok := certificateManagerPath(body.CertificateUri.ODataID)
-		if body.CertificateType != "PEM" || !ok || kind != "NetworkProtocol/HTTPS/Certificates" || !strings.HasSuffix(body.CertificateUri.ODataID, "/1") {
+		manager, kind, ok := certificateManagerPath(body.CertificateUri.ODataID)
+		if body.CertificateType != "PEM" || !ok || kind != "NetworkProtocol/HTTPS/Certificates" || body.CertificateUri.ODataID != "/redfish/v1/Managers/"+manager+"/"+kind+"/1" {
 			writeJSONError(response, http.StatusBadRequest, "replace requires a PEM BMC HTTPS server certificate")
 			return true, nil
+		}
+		if ok, err := checkManager(manager); !ok {
+			return true, err
 		}
 		if err = s.replaceServer(body.CertificateString); err != nil {
 			writeJSONError(response, http.StatusBadRequest, err.Error())
 			return true, nil
 		}
+		response.Header().Set("Location", body.CertificateUri.ODataID)
 		return true, writeJSON(response, http.StatusOK, map[string]any{})
 	}
 	if managerPath {

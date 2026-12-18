@@ -110,6 +110,7 @@ def prepare(repo, lab):
 # periods at 500m CPU during registration. Give it room to execute while
 # retaining a finite limit appropriate for the single-node lab.
 if /snap/bin/microk8s kubectl get statefulset nico-pg-cluster -n postgres >/dev/null 2>&1; then
+  /snap/bin/microk8s kubectl wait --for=create pod/nico-pg-cluster-0 -n postgres --timeout=300s
   /snap/bin/microk8s kubectl wait --for=condition=Ready pod/nico-pg-cluster-0 -n postgres --timeout=300s
 else
 /snap/bin/microk8s kubectl patch statefulset postgres -n postgres --type=strategic \\

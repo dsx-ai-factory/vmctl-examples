@@ -210,7 +210,15 @@ DPF v30 installs the plugin through its CNI installer. The readiness check
 accepts the v30.0.0 installer or the selected standalone OVS image.
 Preparation points DPU CoreDNS at the site resolver. Each simulated BMC
 uses the CA certificates enrolled by DPF through Redfish to verify the HTTPS
-registry when downloading firmware and configuration.
+registry when downloading firmware and configuration. RShim requires HTTPS.
+Only the legacy installer media path accepts HTTP because its guest format
+requires HTTP URLs. Its configuration transfer is unencrypted and unauthenticated.
+
+The simulated BMC shares one truststore for the registry, HTTPS certificate
+replacement, and client authentication. With TLS login enabled, a trusted CA
+can issue an `admin` or `root` client certificate for an existing administrator
+account. The proxy uses that account's credential to contact the backend.
+Only enroll CAs trusted for all three purposes.
 
 SFC and
 SR-IOV device discovery use upstream DPF charts without additional sysfs or
