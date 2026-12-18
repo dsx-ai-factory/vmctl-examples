@@ -84,7 +84,8 @@
     {
       "path": "examples/dpf/VALIDATION.md",
       "sha256": "21f2b798c360bb115f3dc8f08f1e57c2d68a834fd6932f5b33552dd177b6f213",
-      "executable": false
+      "executable": false,
+      "current_status": "removed after import"
     },
     {
       "path": "examples/dpf/bootstrap.sh",
