@@ -46,7 +46,7 @@ settings are supplied outside the vendor BFB.
 RShim is the main DPF workflow under `examples/dpf/`. Its provisioning,
 external reboot, cloud-init and serial-login checks passed on both DPUs under
 the former nested layout. The relocated entrypoints and optional upstream
-acceptance cases have not been rerun; see the [DPF validation record](../dpf/VALIDATION.md).
+acceptance cases have not been rerun.
 
 NICo's October 26 rerun cleared the modeled UEFI/BSP mismatch and DevX
 completion-queue failure across all three DPUs, with native OVS initialization

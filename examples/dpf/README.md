@@ -32,9 +32,7 @@ native device SDK. Library is pinned to
 `8e5871f139f1bb8dfe6bc1430c0d3f3759021d26`, including the shared `docaflow`
 module, inline TTL SET support, compiled rewrite transactions and counter-capacity
 fix. Its 65,536 counters allow the kernel's existing 128 counters and DOCA's
-minimum 32,768-counter pool to coexist. See the
-[routed qualification](VALIDATION.md#routed-qualification-after-fixes) for the
-measured execution paths and software controls.
+minimum 32,768-counter pool to coexist.
 The initializer reserves at least 1 GiB of hugepages using the running kernel's
 actual hugepage size; CT offload is disabled and the OVS flow limit is 128 for
 this emulator qualification. These are test settings, not production sizing.
@@ -141,17 +139,14 @@ disposable-lab credentials with sudo access. Detach with Ctrl-A, D. The DPU
 needs neither SSH nor working networking. Close other readers of its serial
 console first. Host 2 reaches DPU 2 in the same way.
 
-See `VALIDATION.md` for the DOCA provisioning and forwarding results and the
-historical kernel OVS comparison. `doca-init=true` alone is
+`doca-init=true` alone is
 not proof of offload: require native ports with positive ofports and no errors,
 and matching `offloaded:yes, dp:doca` flows with advancing packet counters during
 traffic. The passthrough commands below exercise output-only offload and do **not**
 exercise the shared `docaflow` rewrite executor. To qualify that code, route
 between separate host subnets with MAC replacement and TTL decrement on both
 DPUs. Require matching TCP rewrite flows, advancing `rewrite_transactions`
-counters, and correct received headers/checksums. The
-[routed qualification](VALIDATION.md#routed-qualification-after-fixes) records
-this test and its software controls.
+counters, and correct received headers/checksums.
 
 After provisioning, `iperf.yaml` creates DPF's passthrough service chain between
 each DPU's host representor (`pf0hpf`) and uplink (`p0`). Apply it from the
@@ -176,10 +171,6 @@ vm shell dpf-doca-host-1 -- iperf3 -c 192.0.2.2 -B 192.0.2.1 -t 20
 
 Add `-R` to the client command to reverse traffic. Stop the server with Ctrl-C
 when finished. During traffic, run `sudo ovs-appctl dpctl/dump-flows -m` on
-each DPU and compare successive TCP flow counters. The historical kernel OVS
-baseline is recorded in [initial validation](VALIDATION.md#historical-kernel-ovs-comparison);
-those passthrough results are single runs in the emulator. The later routed comparison uses three runs in
-each direction and checks the execution path for every run.
+each DPU and compare successive TCP flow counters.
 
-See [validation](VALIDATION.md) for the scope of the live results and local checks,
-and [upstream tests](test-configs/README.md) for runner and image preparation.
+See [upstream tests](test-configs/README.md) for runner and image preparation.

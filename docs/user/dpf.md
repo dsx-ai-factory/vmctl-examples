@@ -62,6 +62,4 @@ On Spark5, both DPUs passed provisioning, external reboot and serial-login
 checks. DOCA forwarding checks verified advancing offload counters, routed
 MAC/TTL rewrites and packet checksums, including MTU 9000. The source directory
 consolidation was checked locally; the live results predate that consolidation.
-The optional upstream acceptance cases remain unqualified. See the
-[validation record](../../examples/dpf/VALIDATION.md) for the tested scope,
-measured throughput and historical kernel OVS baseline.
+The optional upstream acceptance cases remain unqualified.
