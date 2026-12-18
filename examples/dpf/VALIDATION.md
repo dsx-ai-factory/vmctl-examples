@@ -92,9 +92,8 @@ addresses/neighbors/routes and iperf servers were removed. Both endpoint MTUs
 were restored to 1500; DOCA offload is enabled on `dpf-doca`, while `dpf-stock`
 retains software OVS. Vis is responding and both stacks remain running.
 
-Evidence is retained on Spark5 under
-`/home/dt-admin/dpf-doca-artifacts/profile/mtu9000-20261105-postreboot/`
-and locally under `examples/dpf-doca/output/perf-mtu9000-20261105/evidence/`.
+Evidence for this run is mirrored locally under
+`examples/dpf-doca/output/perf-mtu9000-20261105/evidence/`.
 The `doca-on`, `doca-off`, `stock-off` and `restored-on` directories contain
 qualified results, raw iperf output, flow snapshots, packet proofs, device
 counters and process CPU accounting. `summary.json` contains the aggregates;
@@ -262,8 +261,7 @@ markers recovered readiness after OVS restarted. MTUs are 1500. Device
 statistics remain enabled on `dpf-doca` for inspection; no CPU, allocation,
 mutex or block sampling is active. Vis lists both stacks as running.
 
-Evidence is retained under `/home/dt-admin/dpf-doca-artifacts/profile/` and
-mirrored locally in `output/perf-20261105/`. Qualified series are
+Evidence is mirrored locally in `output/perf-20261105/`. Qualified series are
 `routing-fix/repeated-on`, `routing-fix/software-valid-off`, and
 `routing-stock/repeated-off`; each has a `results.json` and adjacent per-run
 folders with `iperf.json`, flow snapshots and applicable device counters.
@@ -326,15 +324,15 @@ confirmed advancing DOCA counters on both DPUs. The temporary iperf server
 was stopped after testing; the stack, service chain and host PF addresses remain
 in place for further tests.
 
-Spark5 uses `/home/dt-admin/dpf-doca-state`, selected by the host-local
-`/home/dt-admin/dpf-doca/.vm.cfg`. Enter that checkout before invoking `vm`, or
-pass `--state-dir /home/dt-admin/dpf-doca-state`. The original three
-`mlx5-doca-*` demo VMs are stopped to avoid competing with performance tests.
-Build and deployment evidence is under `/home/dt-admin/dpf-doca-artifacts/`.
+The lab uses a dedicated state directory selected by the checkout's `.vm.cfg`.
+Enter that checkout before invoking `vm`, or pass its state directory through
+`--state-dir`. The original three `mlx5-doca-*` demo VMs are stopped to avoid
+competing with performance tests. Build and deployment evidence is retained
+with the run artifacts.
 Results are `iperf-doca-forward.json` and `iperf-doca-reverse.json`; the reverse
 run's flow snapshots are `iperf-doca-reverse-flows-192.168.50.{21,22}.log`.
 
-Vis was restarted with `VM_STATE_DIR=/home/dt-admin/dpf-doca-state` and the
+Vis was restarted with `VM_STATE_DIR` set to the same state directory and the
 matching installed `/usr/local/bin/vm`. At the end of the DOCA run its snapshot
 reported the stack running,
 all six VMs running, all four devices ready and no warnings. Open
@@ -530,9 +528,8 @@ The full model suite passed both locally and natively on Spark5; the standalone
 benchmarks and investigation documentation were added for this phase; the
 optimization proposals and inline-command fix are not implemented.
 
-Evidence is under `/home/dt-admin/dpf-doca-artifacts/profile/` on Spark5, with a
-local copy in `output/perf-20261105/`. Important files include each run's
-`iperf.json`, flow dumps and counter snapshots, `perf-forward/perf.data`,
+Evidence has a local copy in `output/perf-20261105/`. Important files include
+each run's `iperf.json`, flow dumps and counter snapshots, `perf-forward/perf.data`,
 `rewrite-bench-steady.txt`, `adapter-bench.pprof`, and
 `ttl-set/rejected-stc-summary.json` plus the corresponding command binaries.
 Initial startup failures and preliminary rules removed by DPF are retained as
@@ -610,8 +607,8 @@ After recovery, all 22 pods in the DPU cluster passed their Ready checks.
 The temporary iperf server was stopped after testing. The chain and host test
 addresses remain configured.
 
-Evidence is in `/home/dt-admin/dpf-stock-artifacts/`, including
-`matched-vm-inputs.json`, `iperf-kernel-{forward,reverse}.json`, flow dumps and
-`comparison.json`. Commands run from `/home/dt-admin/dpf-doca` select the shared
-lab state `/home/dt-admin/dpf-doca-state` through its `.vm.cfg`.
+Evidence includes `matched-vm-inputs.json`,
+`iperf-kernel-{forward,reverse}.json`, flow dumps and `comparison.json`.
+Commands run from the lab checkout select the shared lab state through its
+`.vm.cfg`.
 Open [dpf-stock in Vis](http://spark5-shared:8787/?editor=&stack=fa34f7c9d9e47278).
