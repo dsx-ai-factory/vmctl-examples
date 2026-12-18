@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -78,12 +79,15 @@ func instanceFor(value string) (instance, error) {
 type statusResolver func(string, string) (string, error)
 
 type proxy struct {
-	instance  instance
-	client    *http.Client
-	resolve   statusResolver
-	media     *mediaStore
-	rshim     *rshimInstaller
-	installMu sync.Mutex
+	registry     *http.Client
+	security     *certificateStore
+	accountsPath string
+	instance     instance
+	client       *http.Client
+	resolve      statusResolver
+	media        *mediaStore
+	rshim        *rshimInstaller
+	installMu    sync.Mutex
 }
 
 type dpfSelection struct {
@@ -119,6 +123,16 @@ func run(args []string) error {
 		resolve:  statusAddress,
 		media:    &mediaStore{root: filepath.Join("/var/lib/nico-local/dpf-media", args[0]), template: "/usr/share/nico-local/boot-artifacts/dpu-installer-template.img"},
 	}
+	handler.accountsPath = "/var/lib/vm-bmc-mock/accounts.json"
+	handler.security, err = newCertificateStore(filepath.Dir(args[2]), args[2], args[3])
+	if err != nil {
+		return err
+	}
+	handler.registry = &http.Client{
+		Transport:     &http.Transport{DialTLSContext: handler.security.dialRegistry},
+		Timeout:       120 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 	if _, err := handler.media.accepted(); err != nil {
 		return err
 	}
@@ -130,7 +144,7 @@ func run(args []string) error {
 		if err != nil {
 			return fmt.Errorf("read stock BFB pin: %w", err)
 		}
-		handler.rshim, err = newRshimInstaller(filepath.Join("/var/lib/nico-local/rshim", args[0]), pin, handler.client)
+		handler.rshim, err = newRshimInstaller(filepath.Join("/var/lib/nico-local/rshim", args[0]), pin, handler.registry)
 		if err != nil {
 			return err
 		}
@@ -143,7 +157,7 @@ func run(args []string) error {
 		ReadTimeout:       130 * time.Second,
 		WriteTimeout:      130 * time.Second,
 		IdleTimeout:       30 * time.Second,
-		TLSConfig:         &tls.Config{MinVersion: tls.VersionTLS12},
+		TLSConfig:         &tls.Config{MinVersion: tls.VersionTLS12, GetConfigForClient: handler.security.tlsConfig},
 	}
 	mediaServer := &http.Server{
 		Addr:              selected.mediaAddress,
@@ -191,7 +205,71 @@ func (p *proxy) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	}
 }
 
+// DPF enrolls its CA through Redfish after the proxy starts. Read the
+// current truststore on each new connection, including after CA rotation.
+func (s *certificateStore) dialRegistry(ctx context.Context, network, addr string) (net.Conn, error) {
+	if addr != dpfBFBRegistry {
+		return nil, fmt.Errorf("unexpected registry address %q", addr)
+	}
+	roots := x509.NewCertPool()
+	s.mu.RLock()
+	for _, cert := range s.state.CAs {
+		roots.AppendCertsFromPEM([]byte(cert))
+	}
+	s.mu.RUnlock()
+	dialer := tls.Dialer{Config: &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots}}
+	return dialer.DialContext(ctx, network, addr)
+}
+
+// Read the mock's active credential after authenticating the client certificate.
+func (p *proxy) administratorPassword(user string) (string, error) {
+	data, err := os.ReadFile(p.accountsPath)
+	if err != nil {
+		return "", err
+	}
+	var db struct {
+		Accounts []struct {
+			Username string
+			Password string
+			RoleID   string `json:"role_id"`
+		}
+	}
+	if err := json.Unmarshal(data, &db); err != nil {
+		return "", errors.New("invalid BMC accounts database")
+	}
+	for _, account := range db.Accounts {
+		if account.Username == user && account.RoleID == "Administrator" {
+			return account.Password, nil
+		}
+	}
+	return "", nil
+}
+
 func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) error {
+	if p.security != nil {
+		if request.TLS != nil && len(request.TLS.PeerCertificates) > 0 {
+			user, err := p.security.administratorIdentity(request.TLS)
+			if err != nil {
+				log.Printf("bmc-proxy: rejected client identity: %v", err)
+				writeJSONError(response, http.StatusUnauthorized, "BMC administrator authentication required")
+				return nil
+			}
+			request = request.Clone(request.Context())
+			request.Header.Del("X-Auth-Token")
+			password, err := p.administratorPassword(user)
+			if err != nil {
+				return err
+			}
+			if password == "" {
+				writeJSONError(response, http.StatusUnauthorized, "BMC administrator account unavailable")
+				return nil
+			}
+			request.SetBasicAuth(user, password)
+		}
+		if handled, err := p.serveCertificates(response, request); handled || err != nil {
+			return err
+		}
+	}
 	requestPath := request.URL.Path
 	if request.Method == http.MethodGet && requestPath == installTaskPath {
 		status, err := p.installStatus(request.Context())
@@ -290,6 +368,10 @@ func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) e
 	if err != nil {
 		return fmt.Errorf("read virtual BMC response: %w", err)
 	}
+	if request.Method == http.MethodGet && requestPath == "/redfish/v1/Managers/Bluefield_BMC/Oem/Nvidia" && upstreamResponse.StatusCode == http.StatusMethodNotAllowed && p.rshim != nil && request.TLS != nil && len(request.TLS.VerifiedChains) > 0 {
+		_, statErr := os.Stat("/dev/rshim0/boot")
+		return writeJSON(response, http.StatusOK, map[string]any{"BmcRShim": map[string]bool{"BmcRShimEnabled": statErr == nil}})
+	}
 	if request.Method == http.MethodGet && requestPath == systemPath && upstreamResponse.StatusCode == http.StatusOK {
 		var system map[string]any
 		if err := json.Unmarshal(body, &system); err != nil {
@@ -359,7 +441,11 @@ func (p *proxy) fetchProvisioningConfig(ctx context.Context, selection dpfSelect
 	if err != nil {
 		return nil, fmt.Errorf("create bf.cfg request: %w", err)
 	}
-	response, err := p.client.Do(request)
+	client := p.registry
+	if client == nil {
+		client = p.client
+	}
+	response, err := client.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("fetch DPF bf.cfg: %w", err)
 	}
@@ -602,21 +688,24 @@ func dpfProvisioningSelection(body []byte) (dpfSelection, bool, error) {
 	if len(normalized) != 1 || normalized[0] != dpfOSTarget {
 		return dpfSelection{}, false, errors.New("DPU OS SimpleUpdate must have exactly one DPU_OS target")
 	}
-	if !strings.EqualFold(request.TransferProtocol, "HTTP") {
-		return dpfSelection{}, false, errors.New("DPU OS SimpleUpdate TransferProtocol must be HTTP")
+	scheme := "http"
+	if strings.EqualFold(request.TransferProtocol, "HTTPS") {
+		scheme = "https"
+	} else if !strings.EqualFold(request.TransferProtocol, "HTTP") {
+		return dpfSelection{}, false, errors.New("DPU OS SimpleUpdate TransferProtocol must be HTTP or HTTPS")
 	}
 	if request.ImageURI == "" {
 		return dpfSelection{}, false, errors.New("DPU OS SimpleUpdate ImageURI must be a non-empty string")
 	}
 	imageURI := request.ImageURI
 	if !strings.Contains(imageURI, "://") {
-		imageURI = "http://" + imageURI
+		imageURI = scheme + "://" + imageURI
 	}
 	parsed, err := url.Parse(imageURI)
 	if err != nil {
 		return dpfSelection{}, false, fmt.Errorf("parse DPU OS SimpleUpdate ImageURI: %w", err)
 	}
-	if parsed.Scheme != "http" || parsed.Host != dpfBFBRegistry || parsed.User != nil ||
+	if parsed.Scheme != scheme || parsed.Host != dpfBFBRegistry || parsed.User != nil ||
 		parsed.Fragment != "" || parsed.Path != "/bfb/" {
 		return dpfSelection{}, false, errors.New("DPU OS SimpleUpdate ImageURI is outside the DPF BFB registry")
 	}
@@ -638,8 +727,8 @@ func dpfProvisioningSelection(body []byte) (dpfSelection, bool, error) {
 		}
 	}
 	return dpfSelection{
-		bfbURL:    "http://" + dpfBFBRegistry + "/bfb/" + entries[0],
-		configURL: "http://" + dpfBFBRegistry + "/bfb/" + entries[1],
+		bfbURL:    scheme + "://" + dpfBFBRegistry + "/bfb/" + entries[0],
+		configURL: scheme + "://" + dpfBFBRegistry + "/bfb/" + entries[1],
 	}, true, nil
 }
 

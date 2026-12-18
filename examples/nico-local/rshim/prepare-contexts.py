@@ -109,9 +109,13 @@ def prepare(repo, lab):
 # The standalone database serving Temporal was throttled in 88% of quota
 # periods at 500m CPU during registration. Give it room to execute while
 # retaining a finite limit appropriate for the single-node lab.
+if /snap/bin/microk8s kubectl get statefulset nico-pg-cluster -n postgres >/dev/null 2>&1; then
+  /snap/bin/microk8s kubectl wait --for=condition=Ready pod/nico-pg-cluster-0 -n postgres --timeout=300s
+else
 /snap/bin/microk8s kubectl patch statefulset postgres -n postgres --type=strategic \\
   -p '{"spec":{"template":{"spec":{"containers":[{"name":"postgres","resources":{"requests":{"cpu":"1","memory":"512Mi"},"limits":{"cpu":"2","memory":"1Gi"}},"livenessProbe":{"timeoutSeconds":5},"readinessProbe":{"timeoutSeconds":5}}]}}}}' >/dev/null
 /snap/bin/microk8s kubectl rollout status statefulset/postgres -n postgres --timeout=300s
+fi
 ''')
     # Stock-BFB image finalization restarts three site agents serially. The
     # five-minute default expired with two already updated on the Spark build.
@@ -125,17 +129,13 @@ def prepare(repo, lab):
   if [[ "$method" = POST && "$path" = /operating-system ]]; then request_timeout=120; fi
   arguments=(--config - --fail-with-body --silent --show-error --max-time "$request_timeout" --request "$method")
 ''')
-    dpf_endpoints = replace_once((lab / 'configure-dpf-endpoints.sh').read_text(),
-        'bfb_registry_address="https://192.168.50.250:$bfb_registry_node_port"',
-        'bfb_registry_address="http://192.168.50.250:$bfb_registry_node_port"')
+    dpf_endpoints = (lab / "configure-dpf-endpoints.sh").read_text()
     # The stock BMC streams a large BFB through emulated USB before the guest
     # can install it. Allow time for both transfer and installation.
     dpf_endpoints = replace_once(dpf_endpoints,
         'provisioningController:{registry:{loadBalancerAddress:$address}}',
         'provisioningController:{registry:{loadBalancerAddress:$address},osInstallTimeout:"3h"}')
     dpf_registry = (lab / 'k8s/dpf-bfb-registry-service.yaml').read_text()
-    dpf_registry = replace_once(dpf_registry, '    - name: https\n      port: 8443\n      targetPort: 8443\n',
-                                '    - name: http\n      port: 8082\n      targetPort: 8082\n')
     attach = replace_once((lab / 'attach-nico.sh').read_text(),
         '  -f "$example_dir/k8s/networks.yaml"\n',
         '  -f "$example_dir/k8s/networks.yaml"\n'

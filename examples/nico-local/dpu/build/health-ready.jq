@@ -8,7 +8,7 @@ def all_current:
 .[0].items as $dpus | .[1].items as $nodes | .[3].items as $devices |
 
 [.[2].items[] | select(.metadata.deletionTimestamp == null) |
-  select(any(.spec.template.spec.containers[]?; .image == $image))] as $ovs |
+  select(any(.spec.template.spec.containers[]?; .image == $image or .image == "nvcr.io/nvidia/doca/dpf-cni-installer:v30.0.0"))] as $ovs |
 ($expected | length > 0 and all(.[];
   . as $serial |
   [$devices[] | select(.metadata.deletionTimestamp == null and .spec.serialNumber == $serial)] as $matches |

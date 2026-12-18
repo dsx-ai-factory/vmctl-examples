@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 
 # NICo DPF bare-hardware lab
 
-The lab provisions DPUs over [RShim](rshim/README.md) using the checksum-pinned
+The default NICo v2.4.3 release selects DPF v30.0.0. The lab provisions DPUs over [RShim](rshim/README.md) using the checksum-pinned
 NVIDIA BlueField bundle. Preparation fetches the bundle or verifies a cached
 copy. It creates a blank target disk for each DPU and skips the custom DPU OS
 build. Remove any old `NICO_LOCAL_BFB_MODE=repository` setting.
@@ -205,7 +205,14 @@ that parent and then the NICo BMC child to adopt this behavior. NICo adds role,
 firmware metadata, identity, and network configuration; it no longer supplies a
 registry image override or downloads the BMC application at first boot.
 
-The control-plane image mirrors/selects the unchanged vendor CNI. SFC and
+The control-plane image mirrors the vendor OVS CNI for compatibility.
+DPF v30 installs the plugin through its CNI installer. The readiness check
+accepts the v30.0.0 installer or the selected standalone OVS image.
+Preparation points DPU CoreDNS at the site resolver. Each simulated BMC
+uses the CA certificates enrolled by DPF through Redfish to verify the HTTPS
+registry when downloading firmware and configuration.
+
+SFC and
 SR-IOV device discovery use upstream DPF charts without additional sysfs or
 socket mounts. Provisioning validates the agent's chart-owned networking and
 fails on legacy overrides instead of patching generated workloads. Multus CRD
@@ -213,7 +220,7 @@ installation is owned by the upstream Application; provisioning only waits.
 The DPU OS configures exclusive RDMA namespaces before kubelet starts, retaining
 the upstream CNI chain. This does not establish RDMA traffic support.
 
-Refactor follow-up: Spark5's healthy deployment depended on live local-cache
+An earlier lab deployment depended on live local-cache
 overrides for HBN, telemetry, and DPF networking charts after pod TLS failures.
 Qualify upstream chart pulls with vmctl's managed passt before treating that
 deployment as evidence for this refactor. The E2E also exposed a validator

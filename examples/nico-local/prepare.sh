@@ -195,7 +195,7 @@ build_images() (
     -t "library/nico-deps-${NICO_LOCAL_IMAGE_ARCH}:latest" "$nico_deps_build"
   PKR_VAR_nico_version="$nico_revision" \
     build_native_image \
-      -t "library/nico-images-${NICO_LOCAL_IMAGE_ARCH}:latest" "$nico_images_build"
+      --arg "nico_version=$nico_revision" -t "library/nico-images-${NICO_LOCAL_IMAGE_ARCH}:latest" "$nico_images_build"
   build_native_image \
     -t "library/nico-dpf-${NICO_LOCAL_IMAGE_ARCH}:latest" \
     "$nico_control_plane_build"
@@ -258,5 +258,13 @@ VM_BIN="$VM_BIN" "$example_dir/get-token.sh" |
 # rollout.
 timeout --kill-after=5s 300s "$VM_BIN" shell nico-local-dpf-nico -- sudo env \
   /usr/share/nico-local/publish-site-root.sh --pxe-only
+
+# DPF v30 runs CoreDNS on the control plane. Forward to this site's
+# DNS service so the DPU agents can resolve the NICo API before enrollment.
+dns_ip=$(VM_BIN="$VM_BIN" "$example_dir/guest-kubectl.sh" get service unbound-external-udp -n nico-system -o json |
+  jq -er '.status.loadBalancer.ingress[0].ip | select(type == "string" and length > 0)')
+dns_patch=$(jq -nc --arg ip "$dns_ip" '{spec:{coreDNS:{upstreamNameservers:$ip}}}')
+VM_BIN="$VM_BIN" "$example_dir/guest-kubectl.sh" patch dpfoperatorconfig dpfoperatorconfig \
+  -n dpf-operator-system --type=merge -p "$dns_patch"
 
 printf 'NICo control plane and bare target machines are running with active discovery.\n'

@@ -123,6 +123,22 @@ func TestDPFProvisioningSelection(t *testing.T) {
 	}
 }
 
+func TestDPFProvisioningSelectionHTTPS(t *testing.T) {
+	t.Parallel()
+	valid := `{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS"],"TransferProtocol":"HTTPS","ImageURI":"192.168.50.250:30085/bfb/??nico.bfb,bfcfg/node/bf.cfg?/bfb-to-install"}`
+	want := dpfSelection{
+		bfbURL:    "https://192.168.50.250:30085/bfb/nico.bfb",
+		configURL: "https://192.168.50.250:30085/bfb/bfcfg/node/bf.cfg",
+	}
+	got, selected, err := dpfProvisioningSelection([]byte(valid))
+	if err != nil {
+		t.Fatalf("dpfProvisioningSelection() error = %v", err)
+	}
+	if !selected || got != want {
+		t.Fatalf("dpfProvisioningSelection() = %#v, %t; want %#v, true", got, selected, want)
+	}
+}
+
 func TestDPFProvisioningSelectionIgnoresOtherFirmware(t *testing.T) {
 	t.Parallel()
 	body := `{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/BMC"],"TransferProtocol":"HTTPS","ImageURI":"example.test/fw"}`
@@ -139,7 +155,7 @@ func TestDPFProvisioningSelectionRejectsInvalidRequests(t *testing.T) {
 	t.Parallel()
 	tests := []string{
 		`{}`,
-		`{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS"],"TransferProtocol":"HTTPS","ImageURI":"192.168.50.250:30085/bfb/??nico.bfb,bfcfg/node/bf.cfg?/bfb-to-install"}`,
+		`{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS"],"TransferProtocol":"HTTPS","ImageURI":"192.168.50.250:31101/bfb/??nico.bfb,bfcfg/node/bf.cfg?/bfb-to-install"}`,
 		`{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS"],"TransferProtocol":"HTTP","ImageURI":"evil.test/bfb/??nico.bfb,bfcfg/node/bf.cfg?/bfb-to-install"}`,
 		`{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS"],"TransferProtocol":"HTTP","ImageURI":"192.168.50.250:30085/bfb/??nico.bfb,bfcfg/../bf.cfg?/bfb-to-install"}`,
 		`{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS","/redfish/v1/UpdateService/FirmwareInventory/BMC"],"TransferProtocol":"HTTP","ImageURI":"192.168.50.250:30085/bfb/??nico.bfb,bfcfg/node/bf.cfg?/bfb-to-install"}`,
