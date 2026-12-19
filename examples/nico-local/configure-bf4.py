@@ -84,12 +84,7 @@ def main():
     owner = 'dpudeployment/nico-bf4-generic'
     for resource in (template, owner):
         kube(*dpf, 'wait', resource, '--for=create', '--timeout=5m')
-    source_chart = json.loads(kube(*dpf, 'get', 'dpuservicetemplate/dts', '-o', 'json'))
-    version = source_chart['spec']['helmChart']['source']['version']
-    kube(*dpf, 'patch', template, '--type=merge', '--patch-file=/dev/stdin',
-         data={'spec': {'helmChart': {'source': {'version': version}}}})
-    kube(*dpf, 'patch', owner, '--type=merge', '--patch-file=/dev/stdin',
-         data={'spec': {'dpus': {'flavor': name}}})
+    subprocess.run(['bash', str(HERE / 'install-bf4-reconcile.sh'), dpf[1], name], check=True)
     target = 'dpuset/nico-bf4-generic-default'
     kube(*dpf, 'wait', target, '--for=create', '--timeout=5m')
     kube(*dpf, 'wait', target, '--for=jsonpath={.spec.dpuTemplate.spec.dpuFlavor}=' + name, '--timeout=5m')

@@ -141,10 +141,20 @@ and skips the agent's unsupported NVConfig reset. Both boards use the native
 OVS flow limit of 128. Mixed hardware requires a BF4 device build that
 rejects combined outer-header and hash-bucket matches on paired uplinks.
 Earlier builds can lose cached tunnel traffic on the second uplink.
-A clean mixed run with automatic firmware activation passed the standard
-end-to-end checks, including control-plane restart recovery. The first BF4
-uplink repeatedly lost its BGP session while the second remained established.
-The tenant connectivity check does not verify stability on both uplinks.
+The mixed profile installs a control-plane systemd timer
+(`nico-local-bf4.timer`) that checks the BF4 deployment every 30 seconds.
+NICo can reapply its defaults on API startup. The service restores the
+lab flavor, selects the telemetry chart version used by BF3 and sets
+`serviceMTU` to 9000 for the two physical HBN uplinks only. The BF4
+DOCA 3.3 software forwarding path enforces the representor MTU. The
+default of 1500 drops large BGP updates even though the peer interfaces
+advertise jumbo frames. Other service chains retain their configured MTUs.
+
+Mixed verification checks the current deployment and telemetry template
+generations and requires both switch peers to exchange routes and remain
+established for at least 60 seconds. These checks run again after control-plane
+restart. Inspect `journalctl -u nico-local-bf4.service` in the control-plane
+guest if settings fail to converge.
 
 ### Export the stock CNI image and run the lab
 

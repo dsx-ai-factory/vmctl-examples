@@ -6,6 +6,7 @@ example=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 python3 "$example/rshim/profile-test.py"
 python3 "$example/rshim/prepare-targets-test.py"
 python3 "$example/rshim/bf4-firmware-test.py"
+python3 "$example/bf4-reconcile-test.py"
 python3 "$example/../rshim/stock-bfb-test.py"
 python3 "$example/../rshim/cloud-config-test.py"
 python3 "$example/../rshim/prepare-root-test.py"
