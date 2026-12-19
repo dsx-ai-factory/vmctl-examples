@@ -68,6 +68,13 @@ check_inventory() {
 
 for number in $host_numbers; do
   bmc="nico-local-dpf-host-bmc-$number"
+  if [ "$NICO_LOCAL_HARDWARE" = mixed ] && [ "$number" = 1 ]; then
+    check_inventory "$bmc" BMC_Firmware BF4-26.04-5
+    check_inventory "$bmc" DPU_UEFI 26050405
+    check_inventory "$bmc" Bluefield_FW_ERoT 02.00.0040.0000_n05
+    check_inventory "$bmc" DPU_NIC 82.48.1628
+    continue
+  fi
   check_inventory "$bmc" BMC_Firmware BF-25.10-20
   check_inventory "$bmc" DPU_UEFI "$expected_uefi"
   check_inventory "$bmc" DPU_BSP "$expected_bsp"
@@ -75,4 +82,6 @@ for number in $host_numbers; do
   check_inventory "$bmc" DPU_NIC 32.47.2682
 done
 
-echo "all host BMC views report the stock-rshim modeled BlueField firmware tuple"
+profile=stock-rshim
+[ "$NICO_LOCAL_HARDWARE" != mixed ] || profile=mixed
+echo "all host BMC views report the $profile modeled BlueField firmware tuple"

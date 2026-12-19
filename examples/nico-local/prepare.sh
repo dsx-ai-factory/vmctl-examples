@@ -14,6 +14,9 @@ if [[ ${NICO_LOCAL_PROFILE:-spark} == spark ]]; then
   export NICO_LOCAL_HOST_COUNT=${NICO_LOCAL_HOST_COUNT:-3}
 fi
 . "$example_dir/topology.sh"
+if [[ $NICO_LOCAL_HARDWARE == mixed ]]; then
+  python3 "$example_dir/configure-bf4.py" --check
+fi
 repo_root=$(cd -- "$example_dir/../.." && pwd)
 [[ ${NICO_LOCAL_BFB_MODE:-stock-rshim} == stock-rshim ]] || {
   echo 'nico-local requires the stock RShim BFB. Unset NICO_LOCAL_BFB_MODE.' >&2
@@ -168,6 +171,11 @@ build_images() (
   # mlx5-direct embeds this generated boot ROM. Prepare it before expensive
   # image builds so a clean checkout can describe and build the device.
   bash "$repo_root/devices/mlx5/cmd/mlx5-device-uefi/build-rom.sh"
+  if [[ ${NICO_LOCAL_HARDWARE:-bf3} == mixed ]]; then
+    bash "$repo_root/devices/mlx5/cmd/mlx5-device-uefi/build-rom.sh" 15b3a2df
+    python3 "$repo_root/devices/mlx5/shared/dpalibrary/prepare.py"
+    bash "$example_dir/stage-bf4.sh" "$repo_root"
+  fi
   bash "$repo_root/devices/rshim/bootmedia/loader/build.sh"
   "$VM_BIN" devices build "$repo_root/devices/rshim"
 

@@ -5,12 +5,12 @@ SPDX-License-Identifier: MIT
 
 # NICo DPF bare-hardware lab
 
-The default NICo v2.4.3 release selects DPF v30.0.0. The lab provisions DPUs over [RShim](rshim/README.md) using the checksum-pinned
+The default NICo v2.4.3 release selects DPF v30.0.0. By default the lab provisions BF3 DPUs over [RShim](rshim/README.md) using the checksum-pinned
 NVIDIA BlueField bundle. Preparation fetches the bundle or verifies a cached
 copy. It creates a blank target disk for each DPU and skips the custom DPU OS
 build. Remove any old `NICO_LOCAL_BFB_MODE=repository` setting.
 
-The host and DPU management VMs use the library's BMC Mock. Each DPU BMC
+The host and DPU management VMs use the library's BMC Mock. In the default profile each DPU BMC
 controls its own DPU and exposes a BlueField-3 Redfish endpoint. The BMC
 runs the NVIDIA RShim daemon on a virtual PCI function. DPF sends its
 installation request to the DPU BMC, which verifies the bundle and passes
@@ -105,6 +105,46 @@ getfacl -p /dev/kvm
 If you installed vmctl's QEMU under a different prefix, adjust the second
 path above. Each available binary must pass all ten starts. If both are
 missing, install QEMU or correct the paths and rerun the test.
+
+### Experimental mixed BF4 and BF3 hardware
+
+Set these variables before the normal CNI and lab workflow below. Start with
+a fresh stack. The three-host profile assigns BF4 to host 1 and BF3 to hosts
+2 and 3. The tenant traffic test spans hosts 1 and 2. Mixed mode requires
+at least two hosts. Unset `NICO_LOCAL_HARDWARE` for the all-BF3 default.
+
+```sh
+export NICO_LOCAL_HARDWARE=mixed
+export NICO_LOCAL_BF4_OS_ISO=https://artifacts.example.org/bf4-os.iso
+export NICO_LOCAL_BF4_FW_BUNDLE=https://artifacts.example.org/bf4.fwpkg
+```
+
+Replace the example URLs with a BF4 Ubuntu 24.04 64K DOCA installer ISO
+and its signed PLDM firmware package for PSID `MT_0000001875`. Both URLs
+must be accessible to the lab without credentials. Use the signed
+`BF4-DPU_0001_260614.10594610.0` package. The control plane must be able
+to download it before enrollment. Rebuild the BMC image on first use.
+
+While host 1 and its DPU are stopped, preparation checks the board PSID
+and flash state. For an empty board it checks the package and NIC component
+against the SHA-256 pins in `rshim/bf4_firmware.py`, stages the component
+through the BMC and activates version `82.48.1628`. It resumes a matching
+pending selection, reuses a matching active selection and rejects conflicts.
+The BMC must report the expected active image before the DPU starts.
+
+Before enrollment the example adds a zero-trust BF4 flavor and the
+`bf4_generic` deployment to the lab site configuration, restarts the NICo
+API when the configuration changes, and waits for the BF4 DPUSet.
+The BF4 BMC uses Redfish virtual media for the OS and configuration ISOs.
+BF3 boards retain the stock RShim path. The virtual BF4 uses the modeled NIC settings
+and skips the agent's unsupported NVConfig reset. Both boards use the native
+OVS flow limit of 128. Mixed hardware requires a BF4 device build that
+rejects combined outer-header and hash-bucket matches on paired uplinks.
+Earlier builds can lose cached tunnel traffic on the second uplink.
+A clean mixed run with automatic firmware activation passed the standard
+end-to-end checks, including control-plane restart recovery. The first BF4
+uplink repeatedly lost its BGP session while the second remained established.
+The tenant connectivity check does not verify stability on both uplinks.
 
 ### Export the stock CNI image and run the lab
 

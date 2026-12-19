@@ -19,6 +19,10 @@ VM_BIN=${VM_BIN:-$(command -v vm || true)}
 }
 
 
+if [[ $NICO_LOCAL_HARDWARE == mixed ]]; then
+  VM_BIN="$VM_BIN" python3 "$example_dir/configure-bf4.py"
+fi
+
 VM_BIN="$VM_BIN" "$example_dir/get-token.sh" |
   NICO_REST_TOKEN_FILE=- \
   NICO_REST_URL=http://127.0.0.1:$((18388 + NICO_LOCAL_PORT_OFFSET))/v2/org/ncx/nico \
