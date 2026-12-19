@@ -2,6 +2,17 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+# ISO provisioning skips the bf.cfg hook. AppArmor is already running when
+# cloud-init installs this script, so load the HBN rules before DPF starts.
+if [[ -r /sys/module/apparmor/parameters/enabled ]] && grep -q '^Y' /sys/module/apparmor/parameters/enabled; then
+  /usr/local/libexec/nico-local-configure-hbn-apparmor
+  for profile in usr.sbin.rsyslogd bgpd staticd bfdd; do
+    path=/etc/apparmor.d/$profile
+    if [[ -f $path && ! -e /etc/apparmor.d/disable/$profile ]]; then
+      apparmor_parser -r -K "$path"
+    fi
+  done
+fi
 if [[ ! -e /dev/mst/mt41695_pciconf0 ]]; then mst start; fi
 for pf in 0 1; do
   device=pci/0000:03:00.$pf

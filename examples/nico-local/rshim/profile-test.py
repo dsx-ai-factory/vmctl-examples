@@ -62,6 +62,20 @@ class StockProfileTest(unittest.TestCase):
         self.assertNotRegex(ovs, r'flow-limit=1\b')
         self.assertFalse(any('rshim' in f['path'] for f in flavor['configFiles']))
 
+    def test_bf4_hbn_policy_before_agent_start(self):
+        spec = load(HERE / 'prepare-flavor.py').prepare(REPO, bf4=True)
+        files = {entry['path']: entry['raw'] for entry in spec['configFiles']}
+        helper = '/usr/local/libexec/nico-local-configure-hbn-apparmor'
+        switch = '/usr/local/libexec/nico-local-bf4-switch'
+        unit = files['/etc/systemd/system/dpu-agent.service.d/10-virtual-board.conf']
+        self.assertIn('ExecStartPre=' + switch, unit)
+        self.assertIn('rotate_now rix,', files[helper])
+        script = files[switch]
+        self.assertIn(helper, script)
+        self.assertIn('usr.sbin.rsyslogd', script)
+        self.assertLess(script.index(helper), script.index('apparmor_parser -r'))
+        self.assertLess(script.index('apparmor_parser -r'), script.index('devlink dev'))
+
     def test_mixed_site_preserves_bf3(self):
         module = load(HERE.parent / 'configure-bf4.py')
         source = '[dpf.deployments.bf3]\nflavor_name = "old"\n'
