@@ -398,7 +398,7 @@ func TestRshimSimpleUpdateUsesVendorInstallerAndBMCAuthentication(t *testing.T) 
 				return &http.Response{StatusCode: code, Status: fmt.Sprint(code), Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}, nil
 			})}
 			r.client = p.client
-			body := `{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS"],"TransferProtocol":"HTTP","ImageURI":"192.168.50.250:30085/bfb/??nico.bfb,bfcfg/node/bf.cfg?/bfb-to-install"}`
+			body := `{"Targets":["/redfish/v1/UpdateService/FirmwareInventory/DPU_OS"],"TransferProtocol":"HTTPS","ImageURI":"192.168.50.250:30085/bfb/??nico.bfb,bfcfg/node/bf.cfg?/bfb-to-install"}`
 			req := httptest.NewRequest(http.MethodPost, simpleUpdatePath, strings.NewReader(body))
 			req.Header.Set("Authorization", "Basic example")
 			response := httptest.NewRecorder()

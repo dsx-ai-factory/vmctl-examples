@@ -37,6 +37,12 @@ check() {
     jq -se --arg image "$NICO_LOCAL_OVS_CNI_IMAGE" --argjson expected "$expected" -f "$example_dir/dpu/build/health-ready.jq" >/dev/null
 }
 check "$dpus" "$nodes" "$daemonsets"
+installer=$(jq '.items[0] |= (.metadata.name = "carbide-dpf-cluster-cni-installer" |
+  .spec.template.spec.containers[0].image = "nvcr.io/nvidia/doca/dpf-cni-installer:v30.0.0")' <<<"$daemonsets")
+check "$dpus" "$nodes" "$installer"
+if check "$dpus" "$nodes" "$(jq '.items[0].status.numberReady = 1' <<<"$installer")"; then
+  echo 'accepted incomplete CNI installer rollout' >&2; exit 1
+fi
 # Readiness follows each workload's desired state, not a lab pod count.
 check "$dpus" "$nodes" "$(jq '.items += [.items[0] | .metadata.name = "ovs-extra"]' <<<"$daemonsets")"
 # A missing expected member cannot pass just because the remaining members are healthy.
