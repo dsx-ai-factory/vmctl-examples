@@ -160,6 +160,10 @@ ExecStart=/bin/bash -c '/opt/dpf/dpuagent $(cat /opt/dpf/dpuagent.conf) --skip-r
     # native-ovs reserves 512 pages through nr_hugepages, which uses the
     # default pool. Select the same 2 MiB pool requested by NICo's flavor.
     flavor['grub']['kernelParameters'].append('default_hugepagesz=2M')
+    # On the eight-vCPU BF3 guest, OVS polls on CPU 7. Let irqbalance
+    # place the mlx5 subfunction control interrupt on another CPU.
+    add('/etc/systemd/system/irqbalance.service.d/90-nico-local-pmd.conf',
+        '[Service]\nEnvironment=IRQBALANCE_BANNED_CPULIST=7\n')
     module = load(platform / 'platform-config.py')
     flavor['bfcfgParameters'].append(compact_install_hook(module.install_hook(files)))
     # The platform files must exist before first boot; the hook installs them
