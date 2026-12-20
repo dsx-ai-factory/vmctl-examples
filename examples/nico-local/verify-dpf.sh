@@ -24,6 +24,9 @@ dpu_kube() {
 VM_BIN="$VM_BIN" timeout --kill-after=5s "$((wait_seconds + 5))s" "$example_dir/guest-kubectl.sh" rollout status deployment/dpuservice-controller-manager \
   -n "$namespace" --timeout="${wait_seconds}s"
 wait_for_dpf_health
+if [ "$NICO_LOCAL_HARDWARE" = mixed ]; then
+  VM_BIN="$VM_BIN" python3 "$example_dir/verify-bf4.py"
+fi
 
 agent_pods=$(dpu_kube get pods -n "$namespace" \
   -l app.kubernetes.io/name=nico-dpu-agent -o json)

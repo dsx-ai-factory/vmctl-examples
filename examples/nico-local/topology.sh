@@ -27,6 +27,16 @@ if [ -f "$example_dir/output/stack.yaml" ] && [ "$NICO_LOCAL_HOST_COUNT" != "$co
   return 2
 fi
 export NICO_LOCAL_HOST_COUNT
+if [ -f "$example_dir/output/stack.yaml" ]; then
+  configured_hardware=bf3
+  if grep -q 'NICO_LOCAL_BF4_PSID:' "$stack_file"; then configured_hardware=mixed; fi
+  if [ "${NICO_LOCAL_HARDWARE:-$configured_hardware}" != "$configured_hardware" ]; then
+    echo 'Hardware selection differs from the rendered stack' >&2
+    return 2
+  fi
+  NICO_LOCAL_HARDWARE=$configured_hardware
+fi
+export NICO_LOCAL_HARDWARE=${NICO_LOCAL_HARDWARE:-bf3}
 # Shifts the control plane's published host ports (18443, 18388, 18082,
 # 18088) when another service already uses them.
 NICO_LOCAL_PORT_OFFSET=${NICO_LOCAL_PORT_OFFSET:-0}

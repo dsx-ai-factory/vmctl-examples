@@ -35,6 +35,75 @@ def load(path):
 
 
 class StockProfileTest(unittest.TestCase):
+    def test_mixed_boards(self):
+        render = load(HERE.parent / 'render-stack.py').render
+        with patch.dict(os.environ, NICO_LOCAL_HARDWARE='bf3'):
+            original = render(3)
+        with patch.dict(os.environ, NICO_LOCAL_HARDWARE='mixed'):
+            with self.assertRaises(ValueError):
+                render(1)
+            stack = render(3)
+            flavor = load(HERE / 'prepare-flavor.py').prepare(REPO, bf4=True)
+        self.assertEqual(len(stack['vms']), 14)
+        for group in ('devices', 'vms'):
+            for name, value in original[group].items():
+                if name.endswith(('-2', '-3')):
+                    self.assertEqual(stack[group][name], value)
+        bmc = stack['vms']['nico-local-dpf-dpu-bmc-1']
+        self.assertNotIn('rshim', bmc['devices'])
+        self.assertNotIn('NICO_LOCAL_BFB_MODE', bmc['env'])
+        device = stack['devices']['mlx5nic-1']
+        self.assertTrue(device['build'].endswith('/bf4/cmd/bf4'))
+        self.assertEqual(device['parameters']['firmware_psid'], bmc['env']['NICO_LOCAL_BF4_PSID']['value'])
+        self.assertIn('PF_SF_BAR_SIZE=14', flavor['nvconfig'][0]['parameters'])
+        self.assertEqual(flavor['dpuMode'], 'zero-trust')
+        ovs = next(f['raw'] for f in flavor['configFiles'] if f['path'].endswith('/nico-local-native-ovs'))
+        self.assertIn('flow-limit=128', ovs)
+        self.assertNotRegex(ovs, r'flow-limit=1\b')
+        self.assertFalse(any('rshim' in f['path'] for f in flavor['configFiles']))
+
+    def test_hbn_rotation_in_both_installers(self):
+        prepare = load(HERE / 'prepare-flavor.py').prepare
+        files = {f['path']: f['raw'] for f in prepare(REPO, bf4=True)['configFiles']}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.install_platform(prepare(REPO), root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for path in ('/usr/local/libexec/nico-local-hbn-logrotate',
+                         '/etc/systemd/system/nico-local-hbn-logrotate.service',
+                         '/etc/systemd/system/nico-local-hbn-logrotate.timer',
+                         '/etc/systemd/system/kubelet.service.d/20-nico-local.conf'):
+                self.assertEqual((root / path[1:]).read_text(), files[path])
+        self.assertIn('Wants=nico-local-hbn-logrotate.timer',
+                      files['/etc/systemd/system/kubelet.service.d/20-nico-local.conf'])
+
+    def test_bf4_hbn_policy_before_agent_start(self):
+        spec = load(HERE / 'prepare-flavor.py').prepare(REPO, bf4=True)
+        files = {entry['path']: entry['raw'] for entry in spec['configFiles']}
+        helper = '/usr/local/libexec/nico-local-configure-hbn-apparmor'
+        switch = '/usr/local/libexec/nico-local-bf4-switch'
+        unit = files['/etc/systemd/system/dpu-agent.service.d/10-virtual-board.conf']
+        self.assertIn('ExecStartPre=' + switch, unit)
+        self.assertIn('rotate_now rix,', files[helper])
+        script = files[switch]
+        self.assertIn(helper, script)
+        self.assertIn('usr.sbin.rsyslogd', script)
+        self.assertLess(script.index(helper), script.index('apparmor_parser -r'))
+        self.assertLess(script.index('apparmor_parser -r'), script.index('devlink dev'))
+
+    def test_mixed_site_preserves_bf3(self):
+        module = load(HERE.parent / 'configure-bf4.py')
+        source = '[dpf.deployments.bf3]\nflavor_name = "old"\n'
+        args = ('new', 'https://media/os.iso', 'https://media/fw.fwpkg')
+        result = module.configure(source, *args)
+        self.assertEqual(result, module.configure(result, *args))
+        deployments = tomllib.loads(result)['dpf']['deployments']
+        self.assertEqual(deployments['bf3']['flavor_name'], 'old')
+        software = deployments['bf4_generic']['bluefield_software']
+        self.assertEqual(software['pldm_fw_bundle'][module.PSID], args[2])
+        with self.assertRaises(ValueError):
+            module.configure(result, 'changed', *args[1:])
+
     def test_bmc_time_site_config_is_root_scoped_and_idempotent(self):
         module = load(HERE / 'configure-bmc-time.py')
         for source in ('sitename = "lab"\n[section]\nvalue = 1\n',

@@ -5,12 +5,12 @@ SPDX-License-Identifier: MIT
 
 # NICo DPF bare-hardware lab
 
-The default NICo v2.4.3 release selects DPF v30.0.0. The lab provisions DPUs over [RShim](rshim/README.md) using the checksum-pinned
+The default NICo v2.4.3 release selects DPF v30.0.0. By default the lab provisions BF3 DPUs over [RShim](rshim/README.md) using the checksum-pinned
 NVIDIA BlueField bundle. Preparation fetches the bundle or verifies a cached
 copy. It creates a blank target disk for each DPU and skips the custom DPU OS
 build. Remove any old `NICO_LOCAL_BFB_MODE=repository` setting.
 
-The host and DPU management VMs use the library's BMC Mock. Each DPU BMC
+The host and DPU management VMs use the library's BMC Mock. In the default profile each DPU BMC
 controls its own DPU and exposes a BlueField-3 Redfish endpoint. The BMC
 runs the NVIDIA RShim daemon on a virtual PCI function. DPF sends its
 installation request to the DPU BMC, which verifies the bundle and passes
@@ -26,6 +26,13 @@ Spark: each has a tenant host, an ARM64 DPU, and two BMCs. Hosts and DPUs start
 with empty disks and use native discovery, provisioning, and tenant allocation.
 The supported deployment is native ARM64/KVM with the unified mlx5 device,
 vendor DOCA OVS, stock HBN 3.4.0, and the unchanged vendor OVS CNI.
+
+The HBN 3.4.0 image calls `killall` after rotating NVUE logs but lacks the
+executable. On both board types, kubelet starts a timer that checks for new
+HBN containers every 30 seconds. When `killall` is missing, the lab adapts
+the three NVUE post-rotation hooks in the container's writable layer. They
+verify the PID file against the running process name and send SIGHUP only
+to that rsyslog daemon. The image and AppArmor confinement stay intact.
 
 Before tenant allocation, the example adds the current stack public key to
 the `vm` user's cloud-init configuration on the NICo tenant OS definition.
@@ -105,6 +112,56 @@ getfacl -p /dev/kvm
 If you installed vmctl's QEMU under a different prefix, adjust the second
 path above. Each available binary must pass all ten starts. If both are
 missing, install QEMU or correct the paths and rerun the test.
+
+### Experimental mixed BF4 and BF3 hardware
+
+Set these variables before the normal CNI and lab workflow below. Start with
+a fresh stack. The three-host profile assigns BF4 to host 1 and BF3 to hosts
+2 and 3. The tenant traffic test spans hosts 1 and 2. Mixed mode requires
+at least two hosts. Unset `NICO_LOCAL_HARDWARE` for the all-BF3 default.
+
+```sh
+export NICO_LOCAL_HARDWARE=mixed
+export NICO_LOCAL_BF4_OS_ISO=https://artifacts.example.org/bf4-os.iso
+export NICO_LOCAL_BF4_FW_BUNDLE=https://artifacts.example.org/bf4.fwpkg
+```
+
+Replace the example URLs with a BF4 Ubuntu 24.04 64K DOCA installer ISO
+and its signed PLDM firmware package for PSID `MT_0000001875`. Both URLs
+must be accessible to the lab without credentials. Use the signed
+`BF4-DPU_0001_260614.10594610.0` package. The control plane must be able
+to download it before enrollment. Rebuild the BMC image on first use.
+
+While host 1 and its DPU are stopped, preparation checks the board PSID
+and flash state. For an empty board it checks the package and NIC component
+against the SHA-256 pins in `rshim/bf4_firmware.py`, stages the component
+through the BMC and activates version `82.48.1628`. It resumes a matching
+pending selection, reuses a matching active selection and rejects conflicts.
+The BMC must report the expected active image before the DPU starts.
+
+Before enrollment the example adds a zero-trust BF4 flavor and the
+`bf4_generic` deployment to the lab site configuration, restarts the NICo
+API when the configuration changes, and waits for the BF4 DPUSet.
+The BF4 BMC uses Redfish virtual media for the OS and configuration ISOs.
+BF3 boards retain the stock RShim path. The virtual BF4 uses the modeled NIC settings
+and skips the agent's unsupported NVConfig reset. Both boards use the native
+OVS flow limit of 128. Mixed hardware requires a BF4 device build that
+rejects combined outer-header and hash-bucket matches on paired uplinks.
+Earlier builds can lose cached tunnel traffic on the second uplink.
+The mixed profile installs a control-plane systemd timer
+(`nico-local-bf4.timer`) that checks the BF4 deployment every 30 seconds.
+NICo can reapply its defaults on API startup. The service restores the
+lab flavor, selects the telemetry chart version used by BF3 and sets
+`serviceMTU` to 9000 for the two physical HBN uplinks only. The BF4
+DOCA 3.3 software forwarding path enforces the representor MTU. The
+default of 1500 drops large BGP updates even though the peer interfaces
+advertise jumbo frames. Other service chains retain their configured MTUs.
+
+Mixed verification checks the current deployment and telemetry template
+generations and requires both switch peers to exchange routes and remain
+established for at least 60 seconds. These checks run again after control-plane
+restart. Inspect `journalctl -u nico-local-bf4.service` in the control-plane
+guest if settings fail to converge.
 
 ### Export the stock CNI image and run the lab
 

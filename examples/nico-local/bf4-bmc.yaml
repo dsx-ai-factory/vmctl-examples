@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-License-Identifier: MIT
+
+# Board 1 overrides for the mixed-generation NICo topology.
+devices:
+  mlx5nic-1:
+    build: ../../build/bf4/cmd/bf4
+    parameters:
+      sf_bar_size: "14"
+      max_flow_tables: "512"
+      max_ingress_metadata: "128"
+      privilege_mode: zero-trust
+      firmware_psid: MT_0000001875
+      firmware_inventory: '[{"psid":"MT_0000001875","version":"82.48.1628","release_date":"2026-06-14"}]'
+vms:
+  nico-local-dpf-dpu-1:
+    smbios:
+      product: BlueField-4 DPU
+  nico-local-dpf-dpu-bmc-1:
+    env:
+      NICO_LOCAL_BF4_PSID:
+        value: MT_0000001875
+      BMC_HARDWARE_PROFILE:
+        value: dell_poweredge_r760_bf4
+      BMC_DPU_BMC_FIRMWARE:
+        value: BF4-26.04-5
+      BMC_DPU_CEC_FIRMWARE:
+        value: 02.00.0040.0000_n05
+      BMC_DPU_UEFI_FIRMWARE:
+        value: "26050405"
+      BMC_DPU_NIC_FIRMWARE:
+        value: "82.48.1628"

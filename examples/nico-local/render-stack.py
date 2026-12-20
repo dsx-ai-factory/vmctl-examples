@@ -11,7 +11,20 @@ import yaml
 
 EXAMPLE = Path(__file__).resolve().parent
 PREFIX = "nico-local-dpf"
+def merge_profile(target, overrides):
+    for key, value in overrides.items():
+        if isinstance(value, dict) and isinstance(target.get(key), dict):
+            merge_profile(target[key], value)
+        else:
+            target[key] = value
+
+
 def render(count):
+    hardware = os.environ.get('NICO_LOCAL_HARDWARE', 'bf3')
+    if hardware not in ('bf3', 'mixed'):
+        raise ValueError('NICO_LOCAL_HARDWARE must be bf3 or mixed')
+    if hardware == 'mixed' and count < 2:
+        raise ValueError('mixed hardware requires at least two hosts')
     if os.environ.get("NICO_LOCAL_GPU_HOSTS") or os.environ.get("NICO_LOCAL_NVLINK", "false") != "false":
         raise ValueError("simulated GPU discovery and NVLink rack mode are no longer supported")
     if not 1 <= count <= 7:
@@ -98,6 +111,18 @@ def render(count):
             image = stack['vms'][f'{PREFIX}-{role}-{number}']['image']
             image['tag'] = 'nico-local-dpf/bmc-rshim'
             image['build']['path'] = 'output/bmc-rshim/build'
+    if hardware == 'mixed':
+        merge_profile(stack, yaml.safe_load((EXAMPLE / 'bf4-bmc.yaml').read_text()))
+        bmc = stack['vms'][f'{PREFIX}-dpu-bmc-1']
+        host_env = stack["vms"][f"{PREFIX}-host-bmc-1"]["env"]
+        for key, value in bmc["env"].items():
+            if key.startswith("BMC_DPU_") and key.endswith("_FIRMWARE"):
+                host_env[key] = copy.deepcopy(value)
+        del bmc['env']['NICO_LOCAL_BFB_MODE']
+        del bmc['devices']['rshim']
+        stack['devices']['rshim-1']['parameters'] = {'usb_only': 'true', 'usb_boot_fifo_kib': '128'}
+        stack['vms'][f'{PREFIX}-dpu-1']['nics'].pop()
+        del stack['networks'][f'{PREFIX}-tmfifo-1']
     for suffix, offset in (("", 0), ("b", 16)):
         for number in range(1, 17):
             stack["networks"][f"{PREFIX}-uplink-{number}{suffix}"] = {"mtu": 9216}

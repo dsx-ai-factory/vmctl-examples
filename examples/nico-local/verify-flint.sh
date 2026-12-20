@@ -17,7 +17,9 @@ for ((number=1; number<=NICO_LOCAL_HOST_COUNT; number++)); do
       select(any(.status.containerStatuses[]?; .name == "nico-dpu-agent" and .ready))] |
     first.metadata.name // error("no Ready NICo agent on " + $node)
   ' <<<"$pods")
-  host_report=$(timeout --kill-after=5s 30s "$VM_BIN" shell "$machine" -- sudo bash -c "$checks")
+  psid=VMCTL_SOFTWARE
+  if [[ $NICO_LOCAL_HARDWARE == mixed && $number == 1 ]]; then psid=MT_0000001875; fi
+  host_report=$(timeout --kill-after=5s 30s "$VM_BIN" shell "$machine" -- sudo bash -c "$checks" -- "$psid")
   VM_BIN="$VM_BIN" timeout --kill-after=5s 30s "$example_dir/guest-dpu-kubectl.sh" exec -n "$namespace" \
     "$pod" -c nico-dpu-agent -- bash -ec \
     'test "$(command -v flint)" = /usr/bin/flint; dpkg-query -S /usr/bin/flint; flint -v'

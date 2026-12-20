@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 
-def authorize(flavor, key, bridge):
+def authorize(flavor, key, bridge, *, bf4=False):
     fields = key.split()
     if len(fields) < 2 or fields[0] != 'ssh-ed25519':
         raise ValueError('expected the managed Ed25519 public key')
@@ -32,6 +32,25 @@ Restart=on-failure
 WantedBy=multi-user.target
 ''', '0644'),
     }
+    if bf4:
+        files['/var/lib/cloud/scripts/per-instance/20-vm-access'] = ("""#!/bin/bash
+set -eu
+id vm >/dev/null 2>&1 || useradd -m -s /bin/bash vm
+chown -R vm:vm /home/vm/.ssh
+chmod 0700 /home/vm/.ssh
+systemctl daemon-reload
+systemctl enable --now ssh.service vm-vsock-ssh.service
+systemctl enable --now nico-local-ovs-sockets.service nico-local-disable-gro.timer
+if ! command -v lldpd >/dev/null; then
+    opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+    apt-get "${opts[@]}" update
+    DEBIAN_FRONTEND=noninteractive apt-get "${opts[@]}" install -y --no-install-recommends lldpd
+fi
+systemctl enable --now lldpd
+""", '0755')
+        for path, (data, mode) in files.items():
+            flavor['configFiles'].append(dict(operation='override', path=path, permissions=mode, raw=data))
+        return flavor
     # Extend the supported post-install hook, retaining NICo/DPF's own setup.
     hook = '''
 eval "$(declare -f bfb_custom_action1 | sed '1s/bfb_custom_action1/nico_stock_platform_action/')"

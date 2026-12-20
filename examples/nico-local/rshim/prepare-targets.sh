@@ -16,6 +16,9 @@ for number in "$@"; do
   "$VM_BIN" kill "$host"
   "$VM_BIN" kill "$dpu"
   "$VM_BIN" machine detach-config-drive "$dpu"
+  if [[ ${NICO_LOCAL_HARDWARE:-bf3} == mixed && $number == 1 ]]; then
+    VM_BIN="$VM_BIN" python3 "$(dirname "$0")/bf4_firmware.py"
+  fi
   "$VM_BIN" start "$dpu"
   "$VM_BIN" start "$host"
 done

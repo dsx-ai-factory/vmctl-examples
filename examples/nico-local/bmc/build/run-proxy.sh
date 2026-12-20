@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 set -eu
 . /etc/vm/environment
+export NICO_LOCAL_BF4_PSID
 if [ "${NICO_LOCAL_BFB_MODE:-}" = stock-rshim ]; then
   export NICO_LOCAL_BFB_MODE
 fi

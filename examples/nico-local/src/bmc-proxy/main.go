@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -80,6 +81,7 @@ type statusResolver func(string, string) (string, error)
 
 type proxy struct {
 	registry     *http.Client
+	bf4Media     *bf4Transfer
 	security     *certificateStore
 	accountsPath string
 	instance     instance
@@ -132,6 +134,9 @@ func run(args []string) error {
 		Transport:     handler.security.registryTransport(dpfBFBRegistry),
 		Timeout:       120 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	if os.Getenv("NICO_LOCAL_BF4_PSID") != "" {
+		handler.bf4Media = &bf4Transfer{directory: filepath.Join(filepath.Dir(args[2]), "bf4-media")}
 	}
 	if _, err := handler.media.accepted(); err != nil {
 		return err
@@ -305,6 +310,30 @@ func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) e
 		writeJSONError(response, http.StatusBadRequest, err.Error())
 		return nil
 	}
+	if handled, err := p.serveBF4Transfer(response, request, requestBody); handled || err != nil {
+		return err
+	}
+	if os.Getenv("NICO_LOCAL_BF4_PSID") != "" && request.Method == http.MethodPatch &&
+		requestPath == "/redfish/v1/Chassis/BlueField_0/NetworkAdapters/BlueField_NIC_0/Oem/Nvidia/HostPrivilegeConfig/Settings" {
+		ok, err := p.certificateAdministrator(request)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			writeJSONError(response, http.StatusUnauthorized, "administrator certificate required")
+			return nil
+		}
+		var settings map[string]string
+		if json.Unmarshal(requestBody, &settings) != nil || len(settings) != 1 || settings["PrivilegeMode"] != "Restricted" {
+			writeJSONError(response, http.StatusBadRequest, "expected Restricted privilege mode")
+			return nil
+		}
+		cmd := exec.CommandContext(request.Context(), "/usr/local/libexec/vm-bmc-virsh", "require-host-privilege", "power-target", "Restricted")
+		if output, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("verify restricted BF4 board policy: %w: %s", err, output)
+		}
+		return writeJSON(response, http.StatusOK, settings)
+	}
 	upstream, err := p.upstreamURL(request.Context(), request.URL.RequestURI())
 	if err != nil {
 		return err
@@ -388,7 +417,19 @@ func (p *proxy) serveHTTP(response http.ResponseWriter, request *http.Request) e
 		_, statErr := os.Stat("/dev/rshim0/boot")
 		return writeJSON(response, http.StatusOK, map[string]any{"BmcRShim": map[string]bool{"BmcRShimEnabled": statErr == nil}})
 	}
-	if request.Method == http.MethodGet && requestPath == systemPath && upstreamResponse.StatusCode == http.StatusOK {
+	// DPF reads the BF4 NIC PSID from the Redfish computer system's AssetTag.
+	if psid := os.Getenv("NICO_LOCAL_BF4_PSID"); psid != "" && request.Method == http.MethodGet &&
+		strings.HasPrefix(requestPath, "/redfish/v1/Systems/") && upstreamResponse.StatusCode == http.StatusOK {
+		var inventory map[string]any
+		if err := json.Unmarshal(body, &inventory); err == nil && inventory["Model"] == "BlueField-4" && inventory["@odata.id"] == requestPath {
+			inventory["AssetTag"] = psid
+			body, err = json.Marshal(inventory)
+			if err != nil {
+				return fmt.Errorf("encode BF4 inventory: %w", err)
+			}
+		}
+	}
+	if p.bf4Media == nil && request.Method == http.MethodGet && requestPath == systemPath && upstreamResponse.StatusCode == http.StatusOK {
 		var system map[string]any
 		if err := json.Unmarshal(body, &system); err != nil {
 			return fmt.Errorf("decode virtual BMC system inventory: %w", err)
