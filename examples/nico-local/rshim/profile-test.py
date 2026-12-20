@@ -472,6 +472,17 @@ print(json.dumps({'Version': inventory[sys.argv[-1].rsplit('/', 1)[-1]]}))
             self.assertEqual(spec.stat().st_mode & 0o777, 0o600)
             self.assertEqual(list(root.iterdir()), [spec])
 
+    def test_bf3_keeps_balanced_irqs_off_ovs_polling_cpu(self):
+        flavor = load(HERE / 'prepare-flavor.py').prepare(REPO)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.install_platform(flavor, root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            policy = root / 'etc/systemd/system/irqbalance.service.d/90-nico-local-pmd.conf'
+            self.assertEqual(policy.read_text().splitlines(), [
+                '[Service]', 'Environment=IRQBALANCE_BANNED_CPULIST=7'])
+            self.assertEqual(policy.stat().st_mode & 0o777, 0o644)
+
     def test_flavor_leaves_os_up_to_the_stock_driver(self):
         module = load(HERE / 'prepare-flavor.py')
         flavor = module.prepare(REPO)
