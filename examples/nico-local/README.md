@@ -27,6 +27,13 @@ with empty disks and use native discovery, provisioning, and tenant allocation.
 The supported deployment is native ARM64/KVM with the unified mlx5 device,
 vendor DOCA OVS, stock HBN 3.4.0, and the unchanged vendor OVS CNI.
 
+The HBN 3.4.0 image calls `killall` after rotating NVUE logs but lacks the
+executable. On both board types, kubelet starts a timer that checks for new
+HBN containers every 30 seconds. When `killall` is missing, the lab adapts
+the three NVUE post-rotation hooks in the container's writable layer. They
+verify the PID file against the running process name and send SIGHUP only
+to that rsyslog daemon. The image and AppArmor confinement stay intact.
+
 Before tenant allocation, the example adds the current stack public key to
 the `vm` user's cloud-init configuration on the NICo tenant OS definition.
 It preserves unrelated keys. Existing instances need separate key rotation.

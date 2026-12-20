@@ -62,6 +62,21 @@ class StockProfileTest(unittest.TestCase):
         self.assertNotRegex(ovs, r'flow-limit=1\b')
         self.assertFalse(any('rshim' in f['path'] for f in flavor['configFiles']))
 
+    def test_hbn_rotation_in_both_installers(self):
+        prepare = load(HERE / 'prepare-flavor.py').prepare
+        files = {f['path']: f['raw'] for f in prepare(REPO, bf4=True)['configFiles']}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.install_platform(prepare(REPO), root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for path in ('/usr/local/libexec/nico-local-hbn-logrotate',
+                         '/etc/systemd/system/nico-local-hbn-logrotate.service',
+                         '/etc/systemd/system/nico-local-hbn-logrotate.timer',
+                         '/etc/systemd/system/kubelet.service.d/20-nico-local.conf'):
+                self.assertEqual((root / path[1:]).read_text(), files[path])
+        self.assertIn('Wants=nico-local-hbn-logrotate.timer',
+                      files['/etc/systemd/system/kubelet.service.d/20-nico-local.conf'])
+
     def test_bf4_hbn_policy_before_agent_start(self):
         spec = load(HERE / 'prepare-flavor.py').prepare(REPO, bf4=True)
         files = {entry['path']: entry['raw'] for entry in spec['configFiles']}

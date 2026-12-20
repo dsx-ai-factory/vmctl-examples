@@ -91,7 +91,27 @@ RemainAfterExit=yes
 [Install]
 WantedBy=sysinit.target
 ''')
-    add('/etc/systemd/system/kubelet.service.d/20-nico-local.conf', '''[Service]
+    add('/usr/local/libexec/nico-local-hbn-logrotate', (example / 'hbn-logrotate.py').read_text(), '0755')
+    add('/etc/systemd/system/nico-local-hbn-logrotate.service', '''[Unit]
+Description=Configure NVUE log rotation for each new HBN container
+After=containerd.service
+[Service]
+Type=oneshot
+RuntimeDirectory=nico-local-hbn-logrotate
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/local/libexec/nico-local-hbn-logrotate
+TimeoutStartSec=30s
+''')
+    add('/etc/systemd/system/nico-local-hbn-logrotate.timer', '''[Unit]
+Description=Check for replacement HBN containers
+[Timer]
+OnActiveSec=10s
+OnUnitInactiveSec=30s
+AccuracySec=1s
+''')
+    add('/etc/systemd/system/kubelet.service.d/20-nico-local.conf', '''[Unit]
+Wants=nico-local-hbn-logrotate.timer
+[Service]
 ExecStartPre=/usr/bin/rdma system set netns exclusive
 ExecStartPre=/usr/local/libexec/nico-local-configure-kubelet-node-ip
 EnvironmentFile=-/etc/default/kubelet
